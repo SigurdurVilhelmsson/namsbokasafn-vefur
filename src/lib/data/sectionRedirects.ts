@@ -53,6 +53,175 @@ export const SECTION_REDIRECTS: SectionRedirect[] = [
 		moduleId: 'm68848'
 	},
 
+	// efni rebuilt chemistry's preview track from its Fable layer (branch
+	// content/chem-fable-rebuild-2026-12-06; §C291 D2 takes each slug from the faithful or
+	// pure-MT title, never from Fable). scripts/check-content-renames.js, run from the
+	// deploy lane's live content to that tree, paired the pages on data-module-id and
+	// printed these 20 rows. They land BEFORE the sync that retires the old pages, so
+	// they stay inert until their targets are published. Six appendix renames need no
+	// row (an appendix keeps its letter address). Re-run the check after efni's §C292
+	// title re-request: it may change a label, never a slug.
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '01',
+		fromSlug: '1-2-efnishamur-og-flokkun-efnis',
+		toChapter: '01',
+		toSlug: '1-2-efnishamir-og-flokkun-efnis',
+		moduleId: 'm68667'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '01',
+		fromSlug: '1-6-staerdfraedileg-medferd-nidurstadna-maelinga',
+		toChapter: '01',
+		toSlug: '1-6-staerdfraedileg-medferd-a-nidurstodum-maelinga',
+		moduleId: 'm68683'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '02',
+		fromSlug: '2-3-bygging-atoms-og-taknmal',
+		toChapter: '02',
+		toSlug: '2-3-atombygging-og-taknmal',
+		moduleId: 'm68692'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '02',
+		fromSlug: '2-6-jona-og-sameindaefnasambond',
+		toChapter: '02',
+		toSlug: '2-6-jonaefni-og-sameindaefni',
+		moduleId: 'm68696'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '02',
+		fromSlug: '2-7-nafnakerfi-efna',
+		toChapter: '02',
+		toSlug: '2-7-nafnakerfi-efnafraedinnar',
+		moduleId: 'm68698'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '05',
+		fromSlug: '5-1-grunnatridi-orku',
+		toChapter: '05',
+		toSlug: '5-1-grundvallaratridi-orku',
+		moduleId: 'm68724'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '06',
+		fromSlug: '6-2-likan-bors',
+		toChapter: '06',
+		toSlug: '6-2-likan-bohrs',
+		moduleId: 'm68732'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '08',
+		fromSlug: '8-2-blendingssvigrum-frumeinda',
+		toChapter: '08',
+		toSlug: '8-2-blendingssvigrum-atoma',
+		moduleId: 'm68745'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '08',
+		fromSlug: '8-3-fjolfold-tengi',
+		toChapter: '08',
+		toSlug: '8-3-margfold-tengi',
+		moduleId: 'm68746'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '10',
+		fromSlug: '10-1-addrattarkraftar-milli-sameinda',
+		toChapter: '10',
+		toSlug: '10-1-millisameindakraftar',
+		moduleId: 'm68761'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '12',
+		fromSlug: '12-3-hradajofnur',
+		toChapter: '12',
+		toSlug: '12-3-hradalogmal',
+		moduleId: 'm68789'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '12',
+		fromSlug: '12-6-hvarfgangar-efnahvarfa',
+		toChapter: '12',
+		toSlug: '12-6-hvarfgangar',
+		moduleId: 'm68794'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '16',
+		fromSlug: '16-1-sjalfsprotti',
+		toChapter: '16',
+		toSlug: '16-1-sjalfgengi',
+		moduleId: 'm68816'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '17',
+		fromSlug: '17-2-rafefnafrumur',
+		toChapter: '17',
+		toSlug: '17-2-galvaniker',
+		moduleId: 'm68822'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '18',
+		fromSlug: '18-2-tilvist-og-framleidsla-daemigerdra-malma',
+		toChapter: '18',
+		toSlug: '18-2-tilvist-og-framleidsla-adalflokkamalma',
+		moduleId: 'm68830'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '19',
+		fromSlug: '19-3-litrofs-og-segulfraedilegir-eiginleikar-hnitfloka',
+		toChapter: '19',
+		toSlug: '19-3-litrofs-og-seguleiginleikar-girdisambanda',
+		moduleId: 'm68844'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '20',
+		fromSlug: '20-1-kolvetni',
+		toChapter: '20',
+		toSlug: '20-1-vetniskolefni',
+		moduleId: 'm68846'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '20',
+		fromSlug: '20-2-alkohol-og-etrar',
+		toChapter: '20',
+		toSlug: '20-2-alkohol-og-eterar',
+		moduleId: 'm68847'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '21',
+		fromSlug: '21-3-geislavirk-hrornun',
+		toChapter: '21',
+		toSlug: '21-3-geislasundrun',
+		moduleId: 'm68854'
+	},
+	{
+		bookSlug: 'efnafraedi-2e',
+		fromChapter: '21',
+		fromSlug: '21-4-umskipting-og-kjarnorka',
+		toChapter: '21',
+		toSlug: '21-4-frumefnabreyting-og-kjarnorka',
+		moduleId: 'm68856'
+	},
+
 	// edlisfraedi-2e ch04 — FOUR renames, landed here BEFORE the sync that
 	// activates them. All four old slugs are live on namsbokasafn.is and in the
 	// deployed sitemap today; efni's mt-preview already carries the new names,

@@ -88,6 +88,57 @@ describe('SECTION_REDIRECTS data invariants', () => {
 	});
 });
 
+describe("efnafraedi-2e renames from efni's Fable rebuild (2026-12-06, pre-sync)", () => {
+	// efni rebuilt chemistry's preview track from its Fable layer (efni branch
+	// content/chem-fable-rebuild-2026-12-06). scripts/check-content-renames.js, run from
+	// the deploy lane's live content to that tree, paired pages on data-module-id and
+	// found these 20 section renames. They land before the sync, so they stay inert
+	// until their targets are published (exactSectionExists).
+	it.each([
+		['m68667', '01', '1-2-efnishamur-og-flokkun-efnis', '1-2-efnishamir-og-flokkun-efnis'],
+		['m68683', '01', '1-6-staerdfraedileg-medferd-nidurstadna-maelinga', '1-6-staerdfraedileg-medferd-a-nidurstodum-maelinga'],
+		['m68692', '02', '2-3-bygging-atoms-og-taknmal', '2-3-atombygging-og-taknmal'],
+		['m68696', '02', '2-6-jona-og-sameindaefnasambond', '2-6-jonaefni-og-sameindaefni'],
+		['m68698', '02', '2-7-nafnakerfi-efna', '2-7-nafnakerfi-efnafraedinnar'],
+		['m68724', '05', '5-1-grunnatridi-orku', '5-1-grundvallaratridi-orku'],
+		['m68732', '06', '6-2-likan-bors', '6-2-likan-bohrs'],
+		['m68745', '08', '8-2-blendingssvigrum-frumeinda', '8-2-blendingssvigrum-atoma'],
+		['m68746', '08', '8-3-fjolfold-tengi', '8-3-margfold-tengi'],
+		['m68761', '10', '10-1-addrattarkraftar-milli-sameinda', '10-1-millisameindakraftar'],
+		['m68789', '12', '12-3-hradajofnur', '12-3-hradalogmal'],
+		['m68794', '12', '12-6-hvarfgangar-efnahvarfa', '12-6-hvarfgangar'],
+		['m68816', '16', '16-1-sjalfsprotti', '16-1-sjalfgengi'],
+		['m68822', '17', '17-2-rafefnafrumur', '17-2-galvaniker'],
+		['m68830', '18', '18-2-tilvist-og-framleidsla-daemigerdra-malma', '18-2-tilvist-og-framleidsla-adalflokkamalma'],
+		['m68844', '19', '19-3-litrofs-og-segulfraedilegir-eiginleikar-hnitfloka', '19-3-litrofs-og-seguleiginleikar-girdisambanda'],
+		['m68846', '20', '20-1-kolvetni', '20-1-vetniskolefni'],
+		['m68847', '20', '20-2-alkohol-og-etrar', '20-2-alkohol-og-eterar'],
+		['m68854', '21', '21-3-geislavirk-hrornun', '21-3-geislasundrun'],
+		['m68856', '21', '21-4-umskipting-og-kjarnorka', '21-4-frumefnabreyting-og-kjarnorka'],
+	])('records %s: %s/%s -> %s', (moduleId, chapter, fromSlug, toSlug) => {
+		expect(SECTION_REDIRECTS).toContainEqual({
+			bookSlug: 'efnafraedi-2e',
+			fromChapter: chapter,
+			fromSlug,
+			toChapter: chapter,
+			toSlug,
+			moduleId
+		});
+	});
+
+	// A row whose target is another row's source would send a reader through two
+	// hops, and the second hop is inert until a later sync.
+	it('chains no redirect into another', () => {
+		const sources = new Set(
+			SECTION_REDIRECTS.map((r) => `${r.bookSlug}/${r.fromChapter}/${r.fromSlug}`)
+		);
+		const chained = SECTION_REDIRECTS.filter((r) =>
+			sources.has(`${r.bookSlug}/${r.toChapter}/${r.toSlug}`)
+		);
+		expect(chained).toEqual([]);
+	});
+});
+
 describe('findSectionRedirect', () => {
 	it('resolves the old slug to the new one', () => {
 		const r = findSectionRedirect('efnafraedi-2e', '10', '10-5-fast-astand-efnis');
