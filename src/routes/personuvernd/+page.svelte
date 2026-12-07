@@ -100,8 +100,8 @@
 				     (version.pollInterval's default). nginx keeps no log of /_app/ (measured
 				     2026-11-09; the 2026-11-10 version.json block keeps it off), so this must not
 				     say the checks are recorded (docs/decisions/2026-11-09-kit3-lib-alias-privacy-line-and-buildsw.md).
-				     When [USER] approves it, 'Síðast uppfært' below moves to the train's date.
-				     D20: proposed -->
+				     Checked by [USER] as D20 (2026-12-07). The kit 3 train moves 'Síðast uppfært'
+				     below to its own date. -->
 				<p>
 					Meðan síða er opin spyr vafrinn vefþjóninn líka hvort ný útgáfa vefsins sé komin út, þegar
 					þú kemur aftur að síðunni og á klukkutíma fresti; sú beiðni sækir aðeins litla skrá með
@@ -170,7 +170,8 @@
 				<p>Þessi síða lýsir því hvernig vefurinn virkar. Hún er ekki lögfræðiráðgjöf.</p>
 				<p>Spurningar? Sendu okkur línu með <a href="/feedback/">endurgjafarforminu</a>.</p>
 				<!-- The date moves with the erase item's change (bl-erase-workbox-expiration; checked by
-				     [USER] as D20 batch 10, 2026-11-07). -->
+				     [USER] as D20 batch 10, 2026-11-07). The kit 3 train moves it to the train's date,
+				     for the version-check sentence above ([USER], 2026-12-07). -->
 				<p class="updated">Síðast uppfært 4. nóvember 2026.</p>
 			</section>
 		</div>
