@@ -95,6 +95,19 @@
 					Þær eru notaðar til að gæta öryggis vefsins og koma auga á misnotkun, til að finna og laga
 					villur og til að fylgjast með álagi á vefþjóninn.
 				</p>
+				<!-- SvelteKit 3 asks our server for /_app/version.json, to learn that a new build is out,
+				     when the tab regains focus or becomes visible and on its hourly poll
+				     (version.pollInterval's default). nginx keeps no log of /_app/ (measured
+				     2026-11-09; the 2026-11-10 version.json block keeps it off), so this must not
+				     say the checks are recorded (docs/decisions/2026-11-09-kit3-lib-alias-privacy-line-and-buildsw.md).
+				     When [USER] approves it, 'Síðast uppfært' below moves to the train's date.
+				     D20: proposed -->
+				<p>
+					Meðan síða er opin spyr vafrinn vefþjóninn líka hvort ný útgáfa vefsins sé komin út, þegar
+					þú kemur aftur að síðunni og á klukkutíma fresti; sú beiðni sækir aðeins litla skrá með
+					útgáfunúmeri og ber ekkert um þig nema það sem allar beiðnir á netinu bera, IP-tölu og
+					upplýsingar um vafrann.
+				</p>
 				<h3>Talning síðuflettinga</h3>
 				<p>
 					Við teljum síðuflettingar með
