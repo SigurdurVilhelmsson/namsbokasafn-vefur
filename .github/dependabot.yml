@@ -68,7 +68,7 @@ updates:
       # hand (npx sv migrate sveltekit-3) and deletes the `cookie` override:
       # it exists for kit 2's cookie ^0.6.0, and kit 3 declares ^2.0.1, which
       # the override would hold at 0.7.2. Until then the full-tree audit keeps
-      # kit's open advisories (six alerts on 2026-12-07): two low ones, fixed
+      # kit's open advisories (four alerts on 2026-12-07): two low ones, fixed
       # in 3.0.0, and a medium and a high one, fixed in 3.1.1, which need the
       # experimental remote functions. None reaches this site (CLAUDE.md,
       # "SvelteKit 3").
