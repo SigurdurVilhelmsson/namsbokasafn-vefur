@@ -125,7 +125,9 @@ describe('pdfBookInfo: the author follows the translation method', () => {
 				chemistry.attribution.translators
 			)}`
 		);
-		expect(author).toContain('Vélþýðing: Erlendur (Miðeind)');
+		// The rich block's engine credit, not the compact one ('Erlendur, Miðeind'). It names the
+		// engine only: the wording around it is a provisional ruling (2026-12-08), so not pinned.
+		expect(author).toContain('Erlendur (Miðeind)');
 	});
 
 	// Biology names a human translator in book.ts but ships machine translation
