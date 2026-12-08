@@ -150,15 +150,12 @@
           <li><strong>Ytri tenglar:</strong> Tenglar á ytri síður (t.d. Wikipedia) vísa á enskar síður.</li>
         </ul>
 
-        <!-- In place of 'Efni sem vantar' ([USER], 2026-12-08), whose two items were out of date: efni
-             15e2d9865 publishes all 21 chapters, each with its introduction, exercises, answer key,
-             summary and key terms, the preface and the 13 appendices. The 'Innri tenglar' item above
-             went because its stated cause is gone (no part of the book is left untranslated); links
-             themselves were not checked. D20: proposed -->
-        <h3>Efni bókarinnar</h3>
-        <ul>
-          <li>Allir kaflar bókarinnar eru birtir, með inngangi, æfingum og svarlykli, ásamt formála og viðaukum.</li>
-        </ul>
+        <!-- 'Efni sem vantar' stood here and went ([USER], 2026-12-08): its two items were out of date,
+             and with nothing missing it is not a known problem. Efni 15e2d9865 publishes all 21
+             chapters, each with its introduction, exercises, answer key, summary and key terms, the
+             preface and the 13 appendices. The 'Innri tenglar' item above went because its stated
+             cause is gone (no part of the book is left untranslated); links themselves were not
+             checked. A removal, so no string here for the D20 check. -->
 
         <div class="highlight-box">
           <p><strong>Ef þú finnur vandamál:</strong> Vinsamlegast <a href="/feedback">sendu okkur línu</a> svo við getum lagfært það. Allar ábendingar eru vel þegnar!</p>
