@@ -57,7 +57,9 @@ test.describe('Practice review keeps the whole problem (S3.1)', () => {
 
 		await page.goto(`/${BOOK}/prof/`);
 		const q = question(page);
-		await expect(q).toContainText('prósentunýtni');
+		// The marker the problem was found by, not a word the translation may change: the
+		// question once began 'Hver er prósentunýtni', and since efni #945 'Hverjar eru prósentuheimtur'
+		await expect(q).toContainText('gasinu Freon');
 		await expect(q.locator('math[display="block"]')).toHaveCount(1);
 		await expect(q.locator('sub')).not.toHaveCount(0);
 		// The live page adds 'LaTeX', '🔗' and '⊕' buttons to every equation (equations.ts).
