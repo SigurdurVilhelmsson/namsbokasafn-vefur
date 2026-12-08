@@ -32,8 +32,12 @@ export const faqItems: FaqItem[] = [
 	{
 		id: 'thyding',
 		question: 'Hvernig er efnið þýtt?',
+		// The method only, and no review claims ([USER], 2026-12-08): the answer said experts review
+		// the MT and that teachers hand-translated some content, and neither is true of any published
+		// book. Chemistry's text is [USER]'s wording, "vélþýðing yfirfarin af gervigreind"; the paused
+		// books publish Erlendur's MT with no AI pass. D20: proposed
 		answer:
-			'Flestar þýðingar eru blanda af gervigreindarþýðingu (Miðeind/Erlendur) og yfirlestri sérfræðinga. Vélþýðing gefur góðan grunn sem yfirlesari með sérþekkingu á efninu fer yfir og lagar. Þetta tryggir bæði hröð afköst og gæði, sérstaklega hvað varðar faghugtök í raungreinum. Í einhverjum tilfellum hafa kennarar þó lagt til eigin frumþýðingar á efni frá OpenStax — þá er textinn handþýddur frá grunni fremur en vélþýddur.'
+			'Efnið er vélþýtt með Erlendi, vélþýðingarvél Miðeindar. Í efnafræðibókinni er textinn vélþýðing yfirfarin af gervigreind; í hinum bókunum birtist vélþýðingin án þeirrar yfirferðar.'
 	},
 	{
 		id: 'forskodun',
