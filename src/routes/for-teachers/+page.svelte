@@ -130,10 +130,13 @@
         <p>Hér eru helstu takmörkunum sem nemendur og kennarar gætu rekist á meðan á tilraunaverkefninu stendur:</p>
 
         <h3>Myndir og skýringarmyndir</h3>
+        <!-- True of the chemistry efni 15e2d9865 publishes ([USER], 2026-12-08): 710 of its 1,147 images are
+             translated copies. The other 437 were not examined for text; 7 of them are retired copies,
+             known to leave English text in place, so 7 is a floor, not a count. It replaces three items
+             saying most figures, and all text inside figures, were still in English. No count here, so
+             it does not go stale with the next figure run. D20: proposed -->
         <ul>
-          <li><strong>Myndir á ensku:</strong> Flestar skýringarmyndir eru enn á ensku, þar með talið myndir með texta og merkilappum.</li>
-          <li><strong>Myndir af töflum:</strong> Sumar töflur eru sem myndir og texti í þeim er ekki þýddur.</li>
-          <li><strong>Myndatextar:</strong> Myndatextar undir myndum eru þýddir en texti innan mynda er ekki.</li>
+          <li><strong>Texti í myndum:</strong> Texti í flestum myndum bókarinnar hefur verið þýddur, en í sumum myndum er hann enn á ensku.</li>
         </ul>
 
         <h3>Stærðfræðijöfnur</h3>
@@ -144,14 +147,17 @@
 
         <h3>Tenglar og tilvísanir</h3>
         <ul>
-          <li><strong>Innri tenglar:</strong> Sumir tenglar á aðra hluta bókarinnar virka kannski ekki ef sá hluti er ekki enn þýddur.</li>
           <li><strong>Ytri tenglar:</strong> Tenglar á ytri síður (t.d. Wikipedia) vísa á enskar síður.</li>
         </ul>
 
-        <h3>Efni sem vantar</h3>
+        <!-- In place of 'Efni sem vantar' ([USER], 2026-12-08), whose two items were out of date: efni
+             15e2d9865 publishes all 21 chapters, each with its introduction, exercises, answer key,
+             summary and key terms, the preface and the 13 appendices. The 'Innri tenglar' item above
+             went because its stated cause is gone (no part of the book is left untranslated); links
+             themselves were not checked. D20: proposed -->
+        <h3>Efni bókarinnar</h3>
         <ul>
-          <li><strong>Kafli 1:</strong> Vantar inngangskafla og æfingar (væntanlegt).</li>
-          <li><strong>Kaflar 5-21:</strong> Ekki þýddir enn, en væntanlegir á næstu mánuðum.</li>
+          <li>Allir kaflar bókarinnar eru birtir, með inngangi, æfingum og svarlykli, ásamt formála og viðaukum.</li>
         </ul>
 
         <div class="highlight-box">
