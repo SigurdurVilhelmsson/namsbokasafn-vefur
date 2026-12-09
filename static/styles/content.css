@@ -68,6 +68,25 @@ article.cnx-module {
   color: var(--os-text-body);
 }
 
+/* Chapter-end pages (summary, exercises, answer key) take the reader's chosen face
+   too. Without this they inherited the book layout's wrapper, whose `font-serif` or
+   `font-sans` class is also a Tailwind utility of the same name: by default they
+   showed Tailwind's serif stack instead of Literata, and with OpenDyslexic chosen
+   (no utility of that name) they fell through to body's Literata. Reader only: the
+   /print pages that the PDFs are made from set no --font-family-base, so there this
+   rule's sans fallback would replace the Literata chapter-end pages get from
+   print.css (module pages there already take the fallback of the rule above); they
+   have no reading area, so the rule does not reach them. */
+div.reading-content article.chapter-resource {
+  font-family: var(
+    --font-family-base,
+    "Neue Helvetica W01",
+    Helvetica,
+    Arial,
+    sans-serif
+  );
+}
+
 article.cnx-module header h1 {
   font-size: 32px;
   font-weight: 700;
@@ -283,8 +302,10 @@ article.cnx-module figure img {
   margin: 0 auto;
 }
 
+/* Captions and tables follow the reader's text size: 14px at the default (16px)
+   setting, as before, and 7/8 of whatever size the reader chose. */
 article.cnx-module figure figcaption {
-  font-size: 14px;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   font-style: italic;
   color: var(--os-text-body);
   margin-top: 10px;
@@ -648,7 +669,7 @@ article.cnx-module table {
   width: 100%;
   border-collapse: collapse;
   margin: 20px 0;
-  font-size: 14px;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   display: block;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -672,7 +693,7 @@ article.cnx-module table tbody tr:nth-child(even) {
 
 article.cnx-module table caption {
   caption-side: bottom;
-  font-size: 14px;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   font-style: italic;
   color: var(--os-text-body);
   margin-top: 6px;
@@ -1005,6 +1026,64 @@ article.cnx-module strong {
 }
 
 /* ==============================================
+   READING AREA: NOTHING CUT OFF AT THE SIDE (screen)
+   ============================================== */
+
+/* The book layout's <main> clips sideways (overflow-x: clip), so anything wider
+   than the text column was cut off, with no way to scroll to it: inline maths
+   most of all, on phones. Give each paragraph, definition and caption that holds
+   maths a scroll box of its own, and each list whose items hold maths directly
+   (the list, not the item, so its numbers stay visible), and let long words
+   break, as OpenStax does. Any article in the reading area: module pages and
+   chapter-end pages alike. e2e/reading-area.spec.ts checks the result and fails
+   without these rules.
+   Known costs: a scroll box clips the focus ring of what can take focus inside
+   it: a link's, mostly on one side and by a few pixels, and the right side of
+   a display equation's, which spans the box; a list that becomes a scroll box
+   no longer collapses margins through itself, so it can sit a few pixels
+   taller; and a word too long for its line breaks mid-word.
+   Screen only, and the reading area only: on paper a scroll box would cut its
+   overflow off for good. Ctrl+P prints with print media; the PDFs are made from
+   the /print pages under screen media, and those have no reading area. */
+@media screen {
+  div.reading-content article :is(p, dd, figcaption):has(mjx-container) {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  div.reading-content
+    article
+    :is(ol, ul):has(> li > mjx-container, > li > span > mjx-container) {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  div.reading-content {
+    overflow-wrap: break-word;
+  }
+}
+
+/* From 1280px app.css lets a display equation grow past the column, centred on it.
+   Inside one of the boxes above it cannot (the box clips it), and centred, a wide
+   one would hang past the box's left edge, where no scroll reaches: keep it in the
+   column there, as below 1280px, where its own .equation-content scrolls. */
+@media screen and (min-width: 1280px) {
+  div.reading-content
+    article
+    :is(p, dd, figcaption):has(mjx-container)
+    .equation-wrapper,
+  div.reading-content
+    article
+    :is(ol, ul):has(> li > mjx-container, > li > span > mjx-container)
+    .equation-wrapper {
+    width: auto;
+    max-width: none;
+    left: auto;
+    transform: none;
+  }
+}
+
+/* ==============================================
    DARK MODE
    ============================================== */
 
@@ -1067,10 +1146,33 @@ article.cnx-module strong {
   border-left-color: #5bb8d8;
 }
 
-/* Answer key entries */
-.dark article.cnx-module .answer-key-entry {
-  background-color: #1e1e26;
+/* Answer key entries. The rule this replaces named `.answer-key-entry` under
+   `.cnx-module`, which no page has, so dark mode kept the light #f5f5f5 box under
+   light text (1.16:1). --bg-secondary is a surface token: tokens.test.ts holds
+   --text-primary to 4.5:1 on it. */
+.dark article.chapter-resource.answer-key .answer-entry {
+  background-color: var(--bg-secondary);
   border-left-color: var(--os-green);
+}
+
+/* The drawings in the answers (Lewis structures and the like) are line art on a
+   transparent background, which the dark box would swallow: they get the white
+   card that figures get (app.css, `.dark .reading-content figure img`, which also
+   says why the padding sits outside the image's size). A scaled-down drawing keeps
+   its 60%, which the card's max-width would otherwise override. */
+.dark article.chapter-resource.answer-key .answer-entry .media-inline img {
+  background-color: #ffffff;
+  padding: 0.5rem;
+  box-sizing: content-box;
+  max-width: calc(100% - 1rem);
+}
+
+.dark
+  article.chapter-resource.answer-key
+  .answer-entry
+  .media-inline.scaled-down
+  img {
+  max-width: 60%;
 }
 
 /* Key equations section */
