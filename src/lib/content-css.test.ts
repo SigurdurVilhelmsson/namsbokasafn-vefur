@@ -114,6 +114,8 @@ const forScreenOnly = (block: string) =>
 
 const CSS_WITHOUT_COMMENTS = CONTENT_CSS.replace(/\/\*[\s\S]*?\*\//g, '');
 const RULES = rulesOf(CSS_WITHOUT_COMMENTS);
+/** app.css, where the focus ring is drawn (*:focus-visible) */
+const APP_CSS = readFileSync(join(process.cwd(), 'src/app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 /** The body of the rule whose selectors include `selector` exactly ('' if there is none). */
 const ruleFor = (selector: string) => RULES.find((r) => r.selectors.includes(selector))?.body ?? '';
 
@@ -172,6 +174,204 @@ describe('content.css reading-area scroll boxes', () => {
 			/(^|[\s;])transform:\s*none\s*(;|$)/
 		])
 			expect(resets[0].body).toMatch(undo);
+	});
+
+	/*
+	 * Room for the focus ring. A box cuts what passes its padding edge, the ring app.css draws
+	 * 4px outside a focused link, term or equation included, so each box gets padding at its sides
+	 * with an equal negative margin: the edge moves out, the text stays put. A room is a rule on
+	 * screen whose inline end margin is negative.
+	 */
+	const rooms = screen
+		.flatMap((block) => rulesOf(insideOf(block)))
+		.filter((rule) => inline(rule.body, 'margin')[1] < 0);
+	/** The prelude of the @media block a screen rule sits in (the innermost, should one ever be nested). */
+	const blockOf = new Map(
+		[...screen]
+			.sort((a, b) => b.length - a.length)
+			.flatMap((block) =>
+				rulesOf(insideOf(block)).map((rule): [string, string] => [JSON.stringify(rule), preludeOf(block)])
+			)
+	);
+
+	it('keeps the boxes and their rooms in one plain @media screen block, which no width narrows', () => {
+		// A room in a block scoped to some widths would leave the boxes without it at the others, with
+		// their rings cut again there; the boxes themselves exist at every width on screen
+		const boxRules = screen
+			.flatMap((block) => rulesOf(insideOf(block)))
+			.filter((rule) => /overflow-x:\s*auto/.test(rule.body) && rule.selectors.some((s) => BY_MATHS.test(s)));
+		expect(boxRules.length).toBeGreaterThan(0);
+		expect(rooms.length).toBeGreaterThan(0);
+		for (const rule of [...boxRules, ...rooms])
+			expect(blockOf.get(JSON.stringify(rule)), rule.selectors[0]).toBe('@media screen');
+	});
+
+	it("gives each room at least the reach of app.css's focus ring", () => {
+		// app.css's *:focus-visible draws the ring its outline-offset plus its outline outside the
+		// element (or a box-shadow's spread, if that reaches further). A room narrower than that still
+		// cuts it. A list's start side is the padding that holds its numbers, not a room.
+		const ring = rulesOf(APP_CSS).find((r) => r.selectors.includes('*:focus-visible'))?.body ?? '';
+		const reach = Math.max(
+			px(decl(ring, 'outline-offset')) + px(decl(ring, 'outline').split(/\s+/)[0]),
+			px(decl(ring, 'box-shadow').split(/\s+/)[3] ?? '0')
+		);
+		expect(reach).toBeGreaterThan(0);
+		for (const rule of rooms) {
+			const [padStart, padEnd] = inline(rule.body, 'padding');
+			expect(padEnd, rule.selectors[0]).toBeGreaterThanOrEqual(reach);
+			if (!rule.selectors.some((s) => s.includes(':is(ol, ul)')))
+				expect(padStart, rule.selectors[0]).toBeGreaterThanOrEqual(reach);
+		}
+	});
+
+	it('gives each box room for the focus ring at its sides', () => {
+		const roomed = (box: string) =>
+			rooms.some((rule) => rule.selectors.some((s) => s === box || s.startsWith(`${box}:not(`)));
+		expect(boxes.filter((s) => BY_MATHS.test(s) && !roomed(s))).toEqual([]);
+	});
+
+	it('pairs each room with an equal negative margin, so the text stays where it was', () => {
+		// A key term's definition is indented by its own rule: its room comes out of that indent
+		const indent = (selector: string) =>
+			selector.includes(' section.glossary dd')
+				? sides(decl(ruleFor('article.cnx-module section.glossary dd'), 'margin')).left
+				: 0;
+		for (const rule of rooms) {
+			const [padStart, padEnd] = inline(rule.body, 'padding');
+			const [marginStart, marginEnd] = inline(rule.body, 'margin');
+			expect(padEnd, rule.selectors[0]).toBeGreaterThan(0);
+			expect(padEnd + marginEnd, rule.selectors[0]).toBe(0);
+			for (const selector of rule.selectors)
+				expect(padStart + marginStart, selector).toBe(indent(selector));
+		}
+	});
+
+	it('gives a room of their own to the boxes whose own margin the generic room would break', () => {
+		// The answer key's margin: 0 outranks the generic room, which would leave its padding without
+		// the negative margin; the generic room outranks a key term's 20px indent, which it would
+		// take away. Either way the text would move, so each gets a room keyed on its own rule.
+		const own = rooms.flatMap((rule) => rule.selectors);
+		for (const page of ['article.chapter-resource.answer-key .answer-entry p', 'article.cnx-module section.glossary dd']) {
+			expect(decl(ruleFor(page), 'margin'), page).not.toBe('');
+			expect(own, page).toContain(`div.reading-content ${page}:has(mjx-container)`);
+		}
+	});
+
+	it("keeps a list's left padding, which holds its numbers: its room is at the end only", () => {
+		const lists = rooms.filter((rule) => rule.selectors.some((s) => s.includes(':is(ol, ul)')));
+		expect(lists.length).toBeGreaterThan(0);
+		for (const rule of lists) {
+			expect(inline(rule.body, 'padding')[0]).toBe(0);
+			expect(inline(rule.body, 'margin')[0]).toBe(0);
+		}
+	});
+
+	it('leaves the paragraphs of notes and examples their own padding, which holds the ring', () => {
+		const generic = rooms.find((rule) =>
+			rule.selectors.some((s) => s.startsWith('div.reading-content article :is(p, dd, figcaption)'))
+		);
+		// However prettier wraps the :not( … ), as one selector
+		expect(generic?.selectors.map((s) => s.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')'))).toEqual([
+			'div.reading-content article :is(p, dd, figcaption):has(mjx-container):not(aside.note p, aside.example p)'
+		]);
+		// Their own padding, at every width, is at least the room the others get
+		const room = inline(generic!.body, 'padding')[1];
+		const own = RULES.filter((rule) =>
+			rule.selectors.some((s) =>
+				['article.cnx-module aside.note p', 'article.cnx-module aside.example p'].includes(s)
+			)
+		);
+		expect(own.length).toBeGreaterThanOrEqual(2);
+		for (const rule of own) {
+			const { left, right } = sides(decl(rule.body, 'padding'));
+			expect(Math.min(left, right), rule.selectors.join(', ')).toBeGreaterThanOrEqual(room);
+		}
+	});
+
+	it('keeps every room on screen and in the reading area', () => {
+		expect(rooms.flatMap((rule) => rule.selectors).filter((s) => !s.startsWith('div.reading-content '))).toEqual(
+			[]
+		);
+		expect(outside).not.toMatch(/margin-inline(-start|-end)?\s*:[^;{}]*-\d/);
+	});
+});
+
+/** A rule body's declarations in source order, as [property, value]. */
+const declarations = (body: string): [string, string][] =>
+	body
+		.split(';')
+		.map((d) => d.match(/^\s*([-\w]+)\s*:\s*([\s\S]*?)\s*$/))
+		.filter((m): m is RegExpMatchArray => m !== null)
+		.map((m) => [m[1], m[2]]);
+
+/** The value of `prop` in a rule body, the last one if it is set twice (as the cascade has it); '' if it is not set. */
+function decl(body: string, prop: string): string {
+	return declarations(body).filter(([p]) => p === prop).pop()?.[1] ?? '';
+}
+
+/** A px length, e.g. '-6px' → -6; 0 for '0', NaN for anything else. */
+const px = (value: string) => (value === '0' ? 0 : /^-?\d+(\.\d+)?px$/.test(value) ? parseFloat(value) : NaN);
+
+/**
+ * A rule's inline [start, end] margin or padding in px, as the cascade resolves it within the rule:
+ * each side takes the last declaration that sets it, in any form (the physical shorthand, the
+ * logical shorthand and longhands, the physical sides; the text runs left to right). 0 if none does.
+ */
+function inline(body: string, box: 'margin' | 'padding'): [number, number] {
+	let [start, end] = [0, 0];
+	for (const [prop, value] of declarations(body)) {
+		const v = value.split(/\s+/).filter(Boolean).map(px);
+		if (prop === box) [start, end] = [v[3] ?? v[1] ?? v[0], v[1] ?? v[0]];
+		else if (prop === `${box}-inline`) [start, end] = [v[0], v[1] ?? v[0]];
+		else if (prop === `${box}-inline-start` || prop === `${box}-left`) start = v[0];
+		else if (prop === `${box}-inline-end` || prop === `${box}-right`) end = v[0];
+	}
+	return [start, end];
+}
+
+/** The left and right of a physical margin or padding shorthand ('5px 0 0 20px'), in px. */
+function sides(shorthand: string): { left: number; right: number } {
+	const v = shorthand.split(/\s+/).filter(Boolean).map(px);
+	return { right: v[1] ?? v[0], left: v[3] ?? v[1] ?? v[0] };
+}
+
+/**
+ * Chapter-end tables (article.chapter-resource) scroll as module tables do. Before, only app.css's
+ * phone rule gave them a scroll box, so from 641px a table wider than the column ran past it, and
+ * was cut off where it also passed the edge of <main>. On paper a scroll box cuts a table off for
+ * good, so the rule stays on screen and in the reading area: in the boxes' own @media screen block,
+ * which no width can narrow.
+ */
+describe('content.css chapter-end tables', () => {
+	const screen = blocksOf(CSS_WITHOUT_COMMENTS, '@media').filter(forScreenOnly);
+	const outside = screen.reduce((css, block) => css.replace(block, ''), CSS_WITHOUT_COMMENTS);
+	const chapterEnd = screen
+		.flatMap((block) => rulesOf(insideOf(block)))
+		.filter((rule) => rule.selectors.includes('div.reading-content article.chapter-resource table'));
+
+	it('gives them the scroll box module tables have, on screen and in the reading area', () => {
+		expect(chapterEnd).toHaveLength(1);
+		// In a block scoped to some widths, a table would be cut off again at the others
+		const holding = screen.filter((block) =>
+			rulesOf(insideOf(block)).some((rule) =>
+				rule.selectors.includes('div.reading-content article.chapter-resource table')
+			)
+		);
+		expect(holding.map(preludeOf)).toEqual(['@media screen']);
+		const module = ruleFor('article.cnx-module table');
+		for (const prop of ['display', 'overflow-x', '-webkit-overflow-scrolling']) {
+			expect(decl(module, prop), prop).not.toBe('');
+			expect(decl(chapterEnd[0].body, prop), prop).toBe(decl(module, prop));
+		}
+	});
+
+	it('has no rule outside @media screen that makes them scroll', () => {
+		const scrolling = rulesOf(outside).filter(
+			(rule) =>
+				rule.selectors.some((s) => /article\.chapter-resource\b.*\btable\b/.test(s)) &&
+				/overflow(-x)?\s*:/.test(rule.body)
+		);
+		expect(scrolling).toEqual([]);
 	});
 });
 

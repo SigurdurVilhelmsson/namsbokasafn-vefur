@@ -1,9 +1,11 @@
 /**
- * The reading area: nothing in the book text is cut off, and the reader's settings reach the
- * chapter-end pages, tables and captions (fix/reading-area-overflow-and-settings, 2026-12-09).
+ * The reading area: nothing in the book text is cut off, a focus ring inside a scroll box keeps
+ * its sides, and the reader's settings reach the chapter-end pages, tables and captions
+ * (fix/reading-area-overflow-and-settings, 2026-12-09).
  *
  * Each test here fails without the fix it guards: on main, or, for the equation in a list, with
- * the first version of these rules, which let a centred equation hang past a list's left edge.
+ * the first version of these rules, which let a centred equation hang past a list's left edge;
+ * for the focus ring and the chapter-end tables, without the rules content.css adds for them.
  * <main> clips sideways (overflow-x: clip, the book layout), so maths wider than the text column
  * was cut off with no way to scroll to it, and the old phone test (phone-layout.spec.ts) could
  * not see that: the page itself never widened, only its content was cut. The detector below
@@ -15,6 +17,7 @@ import { chapterEndPagesScored, sectionsScored } from './helpers/content-fixture
 import { seedSettings } from './helpers/seedSettings';
 import { textContrast } from './helpers/contrast';
 import { findCutContent } from './helpers/cutContent';
+import { findRingCuts } from './helpers/focusRing';
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
@@ -78,6 +81,45 @@ const RECENTRE = `div.reading-content article :is(p, dd, figcaption, ol, ul) .eq
   width: fit-content !important; max-width: min(58rem, calc(100vw - 6rem)) !important;
   left: 50% !important; transform: translateX(-50%) !important; }`;
 
+/** Maths paragraphs holding a link or a glossary term: something that takes focus inside a box. */
+const focusablesInMaths = (html: string): number =>
+	html
+		.split(/<p\b/)
+		.slice(1)
+		.filter((chunk) => {
+			const para = chunk.slice(0, chunk.indexOf('</p>'));
+			return para.includes('<mjx-container') && /<a\s[^>]*href|<dfn\b/.test(para);
+		}).length;
+
+/**
+ * Display equations in lists that become boxes (all the list-equation pages: not every one has a
+ * list box, so the test asserts that some list box was checked), terms and links in maths
+ * paragraphs, and the exercises page with the most of those, where at phone width links lose a side
+ * of their ring without the room.
+ */
+const RING_EXERCISES = chapterEndPagesScored('exercises', focusablesInMaths, 1);
+const RING_PAGES = [
+	...new Set([...LIST_EQUATION_PAGES, ...sectionsScored(focusablesInMaths, 2), ...RING_EXERCISES])
+];
+
+const mathsCount = (html: string) => html.split('<mjx-container').length - 1;
+/**
+ * A page for each place the room is written differently. The section with the most maths has only
+ * note and example paragraphs in its boxes, which keep their own padding and get no room: it checks
+ * that the room stays out of them. The widest list-equation page carries the room in module text
+ * and in a list that is a box. Then exercises; the answer key, whose own rule sets margin: 0; and
+ * key terms, whose definitions are indented.
+ */
+const ROOM_PAGES = [
+	...new Set([
+		...sectionsScored(mathsCount, 1),
+		...LIST_EQUATION_PAGES.slice(0, 1),
+		...chapterEndPagesScored('exercises', mathsCount, 1),
+		...chapterEndPagesScored('answer-key', mathsCount, 1),
+		...chapterEndPagesScored('glossary', mathsCount, 1)
+	])
+];
+
 /** A reader page in a fresh context: scrolled (so every block is laid out) unless `settings` says otherwise. */
 async function openReader(
 	browser: Browser,
@@ -129,6 +171,67 @@ async function settled(page: Page, ...classes: string[]) {
 	const root = page.locator('div.min-h-screen:has(#main-content)');
 	for (const cls of classes) await expect(root).toHaveClass(new RegExp(`(^|\\s)${cls}(\\s|$)`));
 	return root;
+}
+
+/**
+ * Takes out the room content.css gives the boxes for the focus ring, or puts it back, and returns
+ * how many rules it changed: the reading-area rules whose inline end margin is negative. Through
+ * the CSSOM, so exactly those declarations go, and every box keeps its own padding and margins.
+ */
+async function setRoom(page: Page, on: boolean): Promise<number> {
+	return page.evaluate((on) => {
+		const store = window as unknown as { roomTakenOut?: [CSSStyleRule, string][] };
+		if (on) {
+			const taken = store.roomTakenOut ?? [];
+			for (const [rule, text] of taken) rule.style.cssText = text;
+			store.roomTakenOut = [];
+			return taken.length;
+		}
+		const taken: [CSSStyleRule, string][] = [];
+		const walk = (rules: CSSRuleList) => {
+			for (const rule of rules) {
+				if (rule instanceof CSSStyleRule) {
+					const end = rule.style.getPropertyValue('margin-inline-end').trim();
+					if (rule.selectorText.startsWith('div.reading-content') && end.startsWith('-')) {
+						taken.push([rule, rule.style.cssText]);
+						rule.style.removeProperty('padding-inline');
+						rule.style.removeProperty('margin-inline');
+					}
+				} else if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
+			}
+		};
+		for (const sheet of document.styleSheets)
+			if (sheet.href && new URL(sheet.href).pathname.endsWith('/styles/content.css'))
+				walk(sheet.cssRules);
+		store.roomTakenOut = taken;
+		return taken.length;
+	}, on);
+}
+
+/**
+ * Where every text run and every formula drawing of the article is, relative to the article; and
+ * the side padding of each reading-area box, to show whether there was room to take out.
+ */
+function textLayout(): { runs: { sample: string; box: number[] }[]; padding: string[] } {
+	const article = document.querySelector('div.reading-content article')!;
+	const origin = article.getBoundingClientRect();
+	const at = (r: DOMRect) => [r.left, r.top, r.right, r.bottom].map((v, i) => v - (i % 2 ? origin.top : origin.left));
+	const runs: { sample: string; box: number[] }[] = [];
+	const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+	const range = document.createRange();
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		const text = node.textContent ?? '';
+		if (!text.trim() || node.parentElement?.closest('mjx-container, script, style')) continue;
+		range.selectNodeContents(node);
+		for (const rect of range.getClientRects()) runs.push({ sample: text.trim().slice(0, 40), box: at(rect) });
+	}
+	for (const svg of article.querySelectorAll('mjx-container > svg'))
+		runs.push({ sample: 'formula', box: at(svg.getBoundingClientRect()) });
+	const padding = [...article.querySelectorAll('p, dd, figcaption, ol, ul')]
+		.map((el) => getComputedStyle(el))
+		.filter((cs) => cs.overflowX === 'auto')
+		.map((cs) => `${cs.paddingLeft} ${cs.paddingRight}`);
+	return { runs, padding };
 }
 
 test.describe('Reading area: nothing cut off', () => {
@@ -342,6 +445,127 @@ test.describe('Reading area: nothing cut off', () => {
 		});
 		await expect(page.locator(`[id="${id}"]`)).toBeVisible();
 		expect(await cutsOn(page, `${url}#${id} paged`)).toEqual([]);
+	});
+});
+
+test.describe('Reading area: a focus ring in a scroll box', () => {
+	test.skip(RING_PAGES.length === 0, 'No synced page has something that takes focus in a box');
+
+	test('keeps its left and right sides', async ({ browser }) => {
+		test.setTimeout(420000);
+		const found: string[] = [];
+		let checked = 0;
+		let inList = 0;
+		let onExercises = 0;
+		let cutWithoutRoom = 0;
+		for (const url of RING_PAGES) {
+			for (const viewport of [PHONE, DESKTOP]) {
+				const page = await openReader(browser, url, viewport);
+				await revealAnswers(page);
+				expect(await setRoom(page, false), 'content.css gives the boxes no room').toBeGreaterThan(0);
+				cutWithoutRoom += (await page.evaluate(findRingCuts)).cuts.length;
+				await setRoom(page, true);
+				const rings = await page.evaluate(findRingCuts);
+				expect(rings.drawn, `${url}: a focused element drew no ring`).toBe(rings.checked);
+				checked += rings.checked;
+				inList += (rings.inBox.ol ?? 0) + (rings.inBox.ul ?? 0);
+				if (RING_EXERCISES.includes(url) && viewport === PHONE) onExercises += rings.checked;
+				found.push(
+					...rings.cuts.map(
+						(c) => `${url} (${viewport.width}px): ${c.what} cut ${c.px}px at the ${c.side} by ${c.by}`
+					)
+				);
+				await page.context().close();
+			}
+		}
+		expect(checked, 'no box holds anything that takes focus').toBeGreaterThan(0);
+		expect(inList, 'no list box holds anything that takes focus').toBeGreaterThan(0);
+		if (RING_EXERCISES.length)
+			expect(onExercises, 'the exercises page has nothing that takes focus in a box at phone width').toBeGreaterThan(0);
+		// Counterfactual: without the room these rings are cut at the side, so the clean result
+		// below is about the room
+		expect(cutWithoutRoom, 'without the room no ring is cut at the side').toBeGreaterThan(0);
+		expect(found).toEqual([]);
+	});
+
+	test('the room for it moves no text', async ({ browser }) => {
+		test.setTimeout(240000);
+		const moved: string[] = [];
+		const roomed = new Set<string>();
+		for (const url of ROOM_PAGES) {
+			for (const viewport of [PHONE, DESKTOP]) {
+				const page = await openReader(browser, url, viewport);
+				await revealAnswers(page);
+				const withRoom = await page.evaluate(textLayout);
+				expect(await setRoom(page, false), 'content.css gives the boxes no room').toBeGreaterThan(0);
+				const withoutRoom = await page.evaluate(textLayout);
+				await setRoom(page, true);
+				// A page whose boxes all keep their own padding (notes, examples) has no room to take
+				// out; across the pages, some must, or an unmoved text below would mean nothing
+				if (withRoom.padding.some((sides, i) => sides !== withoutRoom.padding[i])) roomed.add(url);
+				const where = `${url} (${viewport.width}px)`;
+				expect(withoutRoom.runs.length, `${where}: lines broke differently`).toBe(withRoom.runs.length);
+				withRoom.runs.forEach((run, i) => {
+					const by = Math.max(...run.box.map((v, k) => Math.abs(v - withoutRoom.runs[i].box[k])));
+					if (by > 0.5) moved.push(`${where}: "${run.sample}" moved ${by.toFixed(1)}px`);
+				});
+				await page.context().close();
+			}
+		}
+		expect(roomed.size, 'no page has a box with room to take out').toBeGreaterThan(0);
+		expect(moved).toEqual([]);
+	});
+});
+
+test.describe('Reading area: chapter-end tables', () => {
+	const tableCount = (html: string) => html.split('<table').length - 1;
+	const TABLE_PAGES = [
+		...chapterEndPagesScored('exercises', tableCount, 20),
+		...chapterEndPagesScored('answer-key', tableCount, 20),
+		...chapterEndPagesScored('summary', tableCount, 20)
+	];
+	/** Takes back content.css's rule for these tables: no scroll box, as before. */
+	const UNBOX = `div.reading-content article.chapter-resource table {
+  display: table !important; overflow: visible !important; }`;
+	test.skip(TABLE_PAGES.length === 0, 'No synced chapter-end page has a table');
+
+	test('above phone width, a table too wide for the column scrolls instead of being cut off', async ({
+		browser
+	}) => {
+		test.setTimeout(360000);
+		const found: string[] = [];
+		const cutWithoutRule: Record<string, number> = {};
+		// Above 640px, where app.css's phone rule stops: just above it at the default settings, and
+		// where the chosen face and the text size make them wider than the column
+		const SETTINGS = [
+			{ width: 641, lineWidth: 'medium', xlargeOpenDyslexic: false },
+			{ width: 1024, lineWidth: 'medium', xlargeOpenDyslexic: true },
+			{ width: 1280, lineWidth: 'narrow', xlargeOpenDyslexic: true }
+		];
+		for (const { width, lineWidth, xlargeOpenDyslexic } of SETTINGS) {
+			const setting = `${width}px, ${xlargeOpenDyslexic ? 'xlarge OpenDyslexic' : 'default size and face'}, ${lineWidth}`;
+			cutWithoutRule[setting] = 0;
+			for (const url of TABLE_PAGES) {
+				const page = await openReader(
+					browser,
+					url,
+					{ width, height: 900 },
+					xlargeOpenDyslexic ? { fontSize: 'xlarge', fontFamily: 'opendyslexic', lineWidth } : { lineWidth }
+				);
+				if (xlargeOpenDyslexic) await settled(page, 'font-size-xlarge', 'font-opendyslexic');
+				await expect(page.locator('html')).toHaveAttribute('data-line-width', lineWidth);
+				const unbox = await page.addStyleTag({ content: UNBOX });
+				cutWithoutRule[setting] += (await cutsOn(page, url)).length;
+				await unbox.evaluate((el) => (el as ChildNode).remove());
+				found.push(...(await cutsOn(page, `${url} (${setting})`)));
+				await page.context().close();
+			}
+		}
+		// Counterfactual, for each setting: without the rule these pages lose table text there, so the
+		// clean result below is about the rule at each of them
+		for (const [setting, cuts] of Object.entries(cutWithoutRule))
+			expect(cuts, `${setting}: no table is cut even without the rule`).toBeGreaterThan(0);
+		expect(found).toEqual([]);
 	});
 });
 

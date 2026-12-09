@@ -143,8 +143,11 @@ function sectionsBy(count: (html: string) => number, limit: number): string[] {
 		.map((f) => f.url);
 }
 
-/** A chapter-end page: an exercises or summary rollup (its TOC type), or an answer key. */
-export type ChapterEndKind = 'exercises' | 'summary' | 'answer-key';
+/**
+ * A chapter-end page: an exercises, summary or key-terms rollup (its TOC type; key terms are
+ * 'glossary'), or an answer key.
+ */
+export type ChapterEndKind = 'exercises' | 'summary' | 'glossary' | 'answer-key';
 
 /**
  * Reader URLs of the chapter-end pages of one kind whose published HTML `count` scores above 0,
