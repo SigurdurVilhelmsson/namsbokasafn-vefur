@@ -1037,11 +1037,16 @@ article.cnx-module strong {
    break, as OpenStax does. Any article in the reading area: module pages and
    chapter-end pages alike. e2e/reading-area.spec.ts checks the result and fails
    without these rules.
-   Known costs: a scroll box clips the focus ring of what can take focus inside
-   it: a link's, mostly on one side and by a few pixels, and the right side of
-   a display equation's, which spans the box; a list that becomes a scroll box
-   no longer collapses margins through itself, so it can sit a few pixels
-   taller; and a word too long for its line breaks mid-word.
+   A scroll box also cuts the focus ring app.css draws 4px outside a focused
+   link, term or display equation, where that passes the box's padding edge. So
+   the boxes get 6px of padding at the sides with an equal negative margin: the
+   edge moves out and the text stays where it was. Room a box already has is
+   kept: a note's or an example's paragraphs have 10-30px of padding, and a
+   list's left padding holds its numbers.
+   Known costs: the ring is still cut above and below, where what takes focus
+   is on a box's first or last line; a list that becomes a scroll box no longer
+   collapses margins through itself, so it can sit a few pixels taller; and a
+   word too long for its line breaks mid-word.
    Screen only, and the reading area only: on paper a scroll box would cut its
    overflow off for good. Ctrl+P prints with print media; the PDFs are made from
    the /print pages under screen media, and those have no reading area. */
@@ -1058,8 +1063,67 @@ article.cnx-module strong {
     overflow-y: hidden;
   }
 
+  /* Room for the ring at the sides. The paragraphs of notes and examples keep
+     their own padding. */
+  div.reading-content
+    article
+    :is(p, dd, figcaption):has(mjx-container):not(
+      aside.note p,
+      aside.example p
+    ) {
+    padding-inline: 6px;
+    margin-inline: -6px;
+  }
+
+  /* The answer key's own rule sets margin: 0 and outranks the rule above,
+     which would then add the padding without the negative margin and move the
+     text. */
+  div.reading-content
+    article.chapter-resource.answer-key
+    .answer-entry
+    p:has(mjx-container) {
+    padding-inline: 6px;
+    margin-inline: -6px;
+  }
+
+  /* A key term's definition is indented 20px (section.glossary dd, above): its
+     room comes out of that indent. */
+  div.reading-content
+    article.cnx-module
+    section.glossary
+    dd:has(mjx-container) {
+    padding-inline: 6px;
+    margin-inline: 14px -6px;
+  }
+
+  /* A list's left padding holds its numbers: room at the end only, where a
+     display equation spans its item. */
+  div.reading-content
+    article
+    :is(ol, ul):has(> li > mjx-container, > li > span > mjx-container) {
+    padding-inline-end: 6px;
+    margin-inline-end: -6px;
+  }
+
   div.reading-content {
     overflow-wrap: break-word;
+  }
+}
+
+/* Chapter-end tables scroll as module tables do (article.cnx-module table,
+   above). Before, only app.css's phone rule gave them a scroll box, so from
+   641px a table wider than the column ran past it: whole where the margin
+   beside a narrow column held it, cut off where it also passed the edge of
+   <main> (12-exercises from 641px; the reader's face and text size, which now
+   reach these pages, widen them). Now it scrolls inside the column, in the
+   margin too. As on module pages, a table that fits no longer stretches to the
+   column's width. Screen and the reading area only, as above: printed and in
+   the PDFs a table stays whole. */
+@media screen {
+  div.reading-content article.chapter-resource table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
