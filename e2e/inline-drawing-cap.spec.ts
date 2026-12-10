@@ -116,6 +116,46 @@ const tableWith = (cell: string) =>
 	'</td>' +
 	'</tr></tbody></table>';
 
+/** The background colour of each `<img>` in `markup`, put at the top of the section's article. */
+async function groundsOf(page: Page, markup: string): Promise<Record<string, string>> {
+	return page.evaluate((markup) => {
+		const holder = document.createElement('div');
+		holder.innerHTML = markup;
+		document.querySelector('.reading-content article.cnx-module')!.prepend(holder);
+		return Object.fromEntries(
+			Array.from(holder.querySelectorAll('img')).map((img) => [img.id, getComputedStyle(img).backgroundColor])
+		);
+	}, markup);
+}
+
+/**
+ * A drawing that stays inside a paragraph or a table cell sits on white, as an inline drawing
+ * between paragraphs does: most are line art on a transparent background, which the dark page
+ * would swallow. efni writes one as `span.scaled-down`, or unclassed, as a bare image in the
+ * paragraph or cell.
+ */
+test.describe('A drawing inside a paragraph or a table cell', () => {
+	test.skip(!SECTION, 'No synced module section');
+
+	for (const theme of ['light', 'dark'] as const) {
+		test(`in the ${theme} theme sits on white`, async ({ page }) => {
+			await openInTheme(page, theme);
+			const grounds = await groundsOf(
+				page,
+				'<p><span class="scaled-down"><img id="span" width="40" height="20" alt=""></span></p>' +
+					'<p>(a) <img id="bare" width="40" height="20" alt=""></p>' +
+					tableWith('<img id="cell" width="40" height="20" alt="">') +
+					'<div><img id="other" width="40" height="20" alt=""></div>'
+			);
+			expect(grounds.span).toBe('rgb(255, 255, 255)');
+			expect(grounds.bare).toBe('rgb(255, 255, 255)');
+			expect(grounds.cell).toBe('rgb(255, 255, 255)');
+			// The control: an image in none of those places gets no ground from this rule
+			expect(grounds.other).toBe('rgba(0, 0, 0, 0)');
+		});
+	}
+});
+
 test.describe('A scaled-down drawing inside a paragraph', () => {
 	test.skip(!SECTION, 'No synced module section');
 

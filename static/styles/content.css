@@ -660,6 +660,19 @@ article.cnx-module div.equation.unnumbered .equation-number {
   background-color: #ffffff;
 }
 
+/* A drawing that stays inside a paragraph or a table cell gets the white ground
+   an inline drawing between paragraphs gets (above). Many are line art on a
+   transparent background, which the dark page swallows (black on near-black),
+   and some use white as if it were the paper. efni writes one as
+   `span.scaled-down` in an example or exercise paragraph or a table cell, or
+   unclassed, as a bare image in the paragraph or cell. A ground only, in both
+   themes: the dark theme's card padding would move the line it sits in. */
+div.reading-content span.scaled-down img,
+div.reading-content p > img,
+div.reading-content :is(td, th) > img {
+  background-color: #ffffff;
+}
+
 /* A scaled-down drawing inside a paragraph gets the same 60% as one between
    paragraphs ([USER] ruling 2026-12-10, efni's B11a). efni writes a drawing that
    stays inside an example or exercise paragraph, or a table cell, as

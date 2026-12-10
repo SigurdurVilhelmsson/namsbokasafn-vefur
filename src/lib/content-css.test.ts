@@ -427,6 +427,21 @@ describe('content.css dark answer-key boxes', () => {
 });
 
 /**
+ * A drawing that stays inside a paragraph or a table cell gets the white ground an inline drawing
+ * between paragraphs gets: many are line art on a transparent background, black on the dark page.
+ * efni writes one as `span.scaled-down`, or unclassed, as a bare image in the paragraph or cell.
+ */
+describe('content.css drawings that stay inside a paragraph or a table cell', () => {
+	it('sit on white, whether efni wraps them in span.scaled-down or writes them bare', () => {
+		const rule = RULES.find((r) => r.selectors.includes('div.reading-content span.scaled-down img'));
+		expect(rule?.body).toMatch(/background-color:\s*#ffffff/);
+		expect(rule?.selectors).toEqual(
+			expect.arrayContaining(['div.reading-content p > img', 'div.reading-content :is(td, th) > img'])
+		);
+	});
+});
+
+/**
  * efni's B11a ([USER] ruling 2026-12-10): a scaled-down drawing that stays inside a paragraph
  * (`span.scaled-down`) gets the 60% cap a scaled-down drawing between paragraphs gets.
  */
