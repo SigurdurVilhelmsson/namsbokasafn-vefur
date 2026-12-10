@@ -1723,6 +1723,21 @@ td:has(> math.assistive-mathml) {
   max-width: calc(100% - 1rem);
 }
 
+/* Translated figures fill the column ([USER] ruling 2026-12-10, efni register
+   §C162). efni composes every translated figure as an SVG that declares its
+   print size in points (468 pt draws at 624 px), so on a desktop they were
+   drawn at 0.38–0.73 of the width live gives them; live's SVGs declare 1300 px
+   and fill the column. A vector picture scales without losing sharpness, so
+   the rule is keyed on `.svg`. Raster figures (OpenStax's own JPGs) keep their
+   natural size, as on live and on OpenStax, where enlarging them would blur
+   them. H1's width/height attributes still give the box its shape before the
+   image loads (they set the aspect ratio). In the dark theme the card's
+   max-width (above) keeps the picture to the column less the card's padding,
+   so the card stays inside the column. */
+.reading-content figure img[src$=".svg"] {
+  width: 100%;
+}
+
 .reading-content figcaption {
   margin-top: 1.25rem;
   font-size: calc(var(--font-size-base, 16px) * 0.875);
