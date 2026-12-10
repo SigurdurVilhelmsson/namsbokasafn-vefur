@@ -192,13 +192,24 @@ test.describe('Ctrl+P prints the formulas', () => {
 
 // fix/print-formulas, second part: paper does not scroll. At an A4 column, a formula wider than the
 // box around it was cut where that box ends (a paragraph's, an equation's, a table's, <main>'s), and
-// so was a table wider than the column, since module tables are scroll boxes. The case fails without
-// the formula rule
+// so was a table that the formulas in its cells held wider than the column, since module tables are
+// scroll boxes. The section's case fails without the formula rule; the exercises page's, without
+// the print tables' cell padding
 const A4_COLUMN = { width: 642, height: 1000 }; // A4 less @page's 2 cm margins, in CSS px
 const widestFormula = (html: string) =>
 	Math.max(0, ...[...html.matchAll(/<svg[^>]*?\bwidth="([\d.]+)ex"/g)].map((m) => Number(m[1])));
+const mostColumns = (html: string) =>
+	Math.max(
+		0,
+		...html
+			.split('<tr')
+			.slice(1)
+			.map((row) => row.split('</tr>')[0].split('<td').length - 1)
+	);
+const MOST_COLUMNS = chapterEndPagesScored('exercises', mostColumns, 1)[0];
 const A4_PAGES = [
-	['the section with the widest formula', sectionsScored(widestFormula, 1)[0]]
+	['the section with the widest formula', sectionsScored(widestFormula, 1)[0]],
+	['the exercises page with the most table columns', MOST_COLUMNS]
 ] as const;
 
 /** Under the media in effect: each drawn formula and each table that passes the edge of a box that clips it */
@@ -259,4 +270,40 @@ test.describe('Ctrl+P on an A4 page cuts nothing off', () => {
 			expect(printed.cuts).toEqual([]);
 		});
 	}
+});
+
+// fix/print-tables: an A4 column printed above 100% (or A5, or wider margins) is under 640px, where
+// app.css's phone rules make every table a scroll box that does not wrap. Paper does not scroll, so
+// in print the reading area's tables stay tables, and wrap
+const A4_AT_110 = { width: 584, height: 1000 };
+
+test.describe('Ctrl+P at 110% keeps the tables as tables', () => {
+	test.use({ viewport: A4_AT_110, serviceWorkers: 'block' });
+
+	test('the exercises page with the most table columns: no table is a scroll box, and each wraps', async ({
+		page
+	}) => {
+		test.skip(!MOST_COLUMNS, 'No such page synced');
+		await page.goto(MOST_COLUMNS!);
+		await expect(page.locator('article').first()).toBeAttached({ timeout: 15000 });
+		const tables = () =>
+			page.evaluate(() =>
+				[...document.querySelectorAll('div.reading-content article table')].map((t, i) => {
+					const cs = getComputedStyle(t);
+					return `table ${i}: ${cs.display}, overflow-x ${cs.overflowX}, white-space ${cs.whiteSpace}`;
+				})
+			);
+		// The control: on screen, at this width, the phone rules make them scroll boxes
+		const onScreen = await tables();
+		expect(
+			onScreen.filter((t) => t.endsWith('white-space nowrap')).length,
+			'tables that do not wrap on screen'
+		).toBeGreaterThan(0);
+		await page.emulateMedia({ media: 'print' });
+		const printed = await tables();
+		expect(printed.length, 'tables checked').toBeGreaterThan(0);
+		expect(printed.filter((t) => !t.endsWith(': table, overflow-x visible, white-space normal'))).toEqual(
+			[]
+		);
+	});
 });

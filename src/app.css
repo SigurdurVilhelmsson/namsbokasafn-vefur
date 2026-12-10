@@ -2372,6 +2372,27 @@ figure[data-figure-review]::before {
     text-align: left;
   }
 
+  /* The book's tables. content.css's screen sizes outrank the sizes above (it loads later and
+     its selectors are as specific or more), and its module tables are scroll boxes, which on
+     paper cut whatever passes the column's edge; under 640px, which an A4 column reaches when
+     printed above 100% (584px at 110%), app.css's phone rules make every table a scroll box
+     that does not wrap. So in the reading area a table is a table that wraps, in the 10pt type
+     above and in cells tighter than its 8pt 10pt, at which two of chapter 12's exercise tables
+     are still wider than an A4 column. On the 195 pages with maths or tables, at 110%, 66
+     tables were cut and 8 are; at 100%, 13 and 3 */
+  div.reading-content article table {
+    display: table;
+    overflow: visible;
+    width: 100%;
+    max-width: 100%;
+    font-size: 10pt;
+    white-space: normal;
+  }
+
+  div.reading-content article table :is(th, td) {
+    padding: 3pt 4pt;
+  }
+
   /* ----------------------------------------
    * IMAGES AND FIGURES
    * ---------------------------------------- */
