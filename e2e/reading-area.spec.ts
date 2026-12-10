@@ -698,3 +698,38 @@ test.describe('Reading area: the reader settings reach every page', () => {
 		expect(grounds.filter((g) => g.contrast < 3)).toEqual([]);
 	});
 });
+
+// fix/reader-print-and-layout: the answer-key route wrapped ContentRenderer, which is the reading
+// area (div.reading-content), in a second one, so the reading area's padding counted twice: the
+// text column was 32px narrower than any other page's on a phone, 48px on a desktop
+test.describe('Reading area: the answer key has the column every other page has', () => {
+	const answerKey = chapterEndPagesScored(
+		'answer-key',
+		(html) => html.split('class="answer-entry"').length - 1,
+		1
+	)[0];
+	const exercises = chapterEndPagesScored('exercises', mathsCount, 1)[0];
+
+	for (const [label, viewport] of [
+		['phone', PHONE],
+		['desktop', DESKTOP]
+	] as const) {
+		test(`${label}: the answer key's text column is as wide as an exercises page's`, async ({
+			browser
+		}) => {
+			test.skip(!answerKey || !exercises, 'No synced answer key or exercises page');
+			const widths: number[] = [];
+			for (const url of [answerKey, exercises]) {
+				const page = await openReader(browser, url, viewport);
+				widths.push(
+					await page
+						.locator('div.reading-content article')
+						.first()
+						.evaluate((a) => a.getBoundingClientRect().width)
+				);
+				await page.context().close();
+			}
+			expect(widths[0], `${answerKey} against ${exercises}`).toBe(widths[1]);
+		});
+	}
+});
