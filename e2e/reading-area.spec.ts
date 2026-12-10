@@ -605,7 +605,7 @@ test.describe('Reading area: the reader settings reach every page', () => {
 	 * Many drawings are black line art on a transparent ground, so they show whatever they sit on;
 	 * others bring their own ground. For each image the selector finds: the share of its picture that
 	 * is see-through (drawn in a canvas at its own size; lazy images are loaded for it), and the
-	 * contrast with black of the nearest background behind it
+	 * nearest background behind it: its colour, and its contrast with black
 	 */
 	const seeThroughGrounds = (page: Page, selector: string) =>
 		page.evaluate(async (sel) => {
@@ -645,12 +645,21 @@ test.describe('Reading area: the reader settings reach every page', () => {
 				}
 				return 1;
 			};
+			const ground = (img: Element) => {
+				for (let el: Element | null = img; el; el = el.parentElement) {
+					const colour = getComputedStyle(el).backgroundColor;
+					const [, , , a = 1] = (colour.match(/[\d.]+/g) ?? []).map(Number);
+					if (a > 0) return colour;
+				}
+				return 'none';
+			};
 			const images = [...document.querySelectorAll<HTMLImageElement>(sel)];
 			const all = await Promise.all(
 				images.map(async (img) => ({
 					src: img.getAttribute('src'),
 					clear: await clearShare(img),
-					contrast: contrast(img)
+					contrast: contrast(img),
+					ground: ground(img)
 				}))
 			);
 			// Line art on a transparent ground is three quarters see-through or more; a drawing with its
@@ -760,6 +769,23 @@ test.describe('Reading area: the reader settings reach every page', () => {
 		);
 		expect(grounds.filter((g) => g.contrast < 3)).toEqual([]);
 	});
+
+	// fix/reader-print-and-layout: figures are drawn for a white page, and some use white as if it
+	// were the paper (white boxes behind molecules, white haloes around spheres), which the warm page
+	// and the notes' grounds showed as white shapes. The page has see-through figures, two of them in
+	// a note
+	for (const [kind, selector] of [
+		['figures', 'div.reading-content article figure img']
+	] as const) {
+		test(`see-through ${kind} sit on white in the light theme`, async ({ browser }) => {
+			test.skip(!sectionDrawings, 'No synced section has a drawing between paragraphs');
+			const page = await openReader(browser, sectionDrawings, PHONE, { theme: 'light' });
+			await expect(page.locator('html')).not.toHaveClass(/(^|\s)dark(\s|$)/);
+			const grounds = await seeThroughGrounds(page, selector);
+			expect(grounds.length, `the page has no see-through ${kind}`).toBeGreaterThan(0);
+			expect(grounds.filter((g) => g.ground !== 'rgb(255, 255, 255)')).toEqual([]);
+		});
+	}
 });
 
 // fix/reader-print-and-layout: the answer-key route wrapped ContentRenderer, which is the reading

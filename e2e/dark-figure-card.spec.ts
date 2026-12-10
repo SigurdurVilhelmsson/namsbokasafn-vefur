@@ -2,8 +2,9 @@
  * Figure images sit on a white card in the dark theme (efni C140 ㊶).
  *
  * Every composed vector figure from efni is line art on a transparent background, so on
- * the dark page its black lines would be drawn straight onto near-black. Raster figures
- * are opaque white already. The light theme leaves images as they are.
+ * the dark page its black lines would be drawn straight onto near-black. The light theme
+ * gives them the same white ground without the card's padding (fix/reader-print-and-layout:
+ * some figures use white as if it were the paper, which the warm page showed as white shapes).
  */
 
 import { test, expect, type Page } from '@playwright/test';
@@ -112,9 +113,10 @@ test.describe('Figure images in the dark theme', () => {
 		expect(await figureImage(page)).toEqual({ background: 'rgb(255, 255, 255)', padding: '8px' });
 	});
 
-	test('the light theme leaves them as they are', async ({ page }) => {
+	// The control: the card's padding is the dark theme's alone. The white ground is both themes'
+	test('the light theme gives them the white ground without the card', async ({ page }) => {
 		await openInTheme(page, 'light');
-		expect(await figureImage(page)).toEqual({ background: 'rgba(0, 0, 0, 0)', padding: '0px' });
+		expect(await figureImage(page)).toEqual({ background: 'rgb(255, 255, 255)', padding: '0px' });
 	});
 
 	// The card's padding must sit outside the size the attributes give. Tailwind's preflight

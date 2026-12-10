@@ -1693,17 +1693,23 @@ td:has(> math.assistive-mathml) {
   padding: 0;
 }
 
+/* Figure images sit on white in both themes. efni's figures are drawn for a white
+   page: line art on a transparent ground, and some use white as if it were the
+   paper (white boxes behind molecules, white haloes around spheres), which the
+   warm page and the notes' grounds would show as white shapes. A background
+   paints only the image's own box: nothing moves. */
 .reading-content figure img {
   display: block;
   max-width: 100%;
   height: auto;
   border-radius: 0.5rem;
+  background-color: #ffffff;
 }
 
-/* Dark theme: figure images sit on a white card. Every composed vector figure
-   from efni is line art on a transparent background, which would otherwise
-   draw black lines straight onto the dark page (efni C140 ㊶). Raster figures
-   are opaque white already, so with the card all figures look alike.
+/* Dark theme: the white ground gets padding, so it reads as a card around the
+   picture. Every composed vector figure from efni is line art on a transparent
+   background, which would otherwise draw black lines straight onto the dark
+   page (efni C140 ㊶); with the card, all figures look alike.
    The card's padding sits outside the image's size: efni's H1 gives each image
    width/height attributes (register §C201), and under Tailwind's border-box the
    padding would go inside them and draw the picture 1rem smaller. content-box
