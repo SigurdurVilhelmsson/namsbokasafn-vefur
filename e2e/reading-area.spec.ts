@@ -770,12 +770,13 @@ test.describe('Reading area: the reader settings reach every page', () => {
 		expect(grounds.filter((g) => g.contrast < 3)).toEqual([]);
 	});
 
-	// fix/reader-print-and-layout: figures are drawn for a white page, and some use white as if it
-	// were the paper (white boxes behind molecules, white haloes around spheres), which the warm page
-	// and the notes' grounds showed as white shapes. The page has see-through figures, two of them in
-	// a note
+	// fix/reader-print-and-layout: figures and drawings are drawn for a white page, and some use white
+	// as if it were the paper (white boxes behind molecules, white haloes around spheres), which the
+	// warm page and the notes' grounds showed as white shapes. The page has see-through ones of both
+	// kinds, two of the figures in a note
 	for (const [kind, selector] of [
-		['figures', 'div.reading-content article figure img']
+		['figures', 'div.reading-content article figure img'],
+		['drawings between paragraphs', 'div.reading-content article .media-inline img']
 	] as const) {
 		test(`see-through ${kind} sit on white in the light theme`, async ({ browser }) => {
 			test.skip(!sectionDrawings, 'No synced section has a drawing between paragraphs');

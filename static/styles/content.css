@@ -652,9 +652,12 @@ article.cnx-module div.equation.unnumbered .equation-number {
   text-align: center;
 }
 
+/* On white, as figures are (app.css, `.reading-content figure img`, says why):
+   some drawings use white as if it were the paper. */
 .media-inline img {
   max-width: 100%;
   height: auto;
+  background-color: #ffffff;
 }
 
 .media-inline.scaled-down img {

@@ -413,6 +413,12 @@ describe('content.css dark answer-key boxes', () => {
 		);
 	});
 
+	it('puts inline drawings on white in the light theme too, as figures are', () => {
+		// Some are drawn for a white page and use white as if it were the paper, which the warm
+		// page and the notes' grounds show as white shapes
+		expect(ruleFor('.media-inline img')).toMatch(/background-color:\s*#ffffff/);
+	});
+
 	it('keeps a scaled-down drawing at 60% on that card', () => {
 		expect(ruleFor('.dark div.reading-content .media-inline.scaled-down img')).toMatch(
 			/max-width:\s*60%/
