@@ -676,6 +676,17 @@ span.scaled-down img {
   max-width: 60%;
 }
 
+/* Except in a table cell, where the drawing keeps its own size up to the cell's
+   width. There the 60% resolves against the cell, and the cell is as wide as our
+   table layout makes it, which in chemistry's appendices H and I is narrower
+   than OpenStax's. Measured at 1280 px (efni's round-3 image-rulings evidence),
+   19 of those 20 structures draw at OpenStax's width without the cap; with it,
+   six draw at 0.60-0.81 of OpenStax's width. (On a phone both are wider than
+   OpenStax's.) */
+:is(td, th) span.scaled-down img {
+  max-width: 100%;
+}
+
 /* ==============================================
    TABLES
    ============================================== */

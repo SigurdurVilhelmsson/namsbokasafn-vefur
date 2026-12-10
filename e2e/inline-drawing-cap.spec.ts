@@ -1,6 +1,7 @@
 /**
  * A scaled-down drawing inside a paragraph is capped at 60% of the box it sits in, as one between
- * paragraphs is ([USER] ruling 2026-12-10, efni's B11a).
+ * paragraphs is ([USER] ruling 2026-12-10, efni's B11a), except in a table cell, where it keeps its
+ * own size up to the cell's width (efni's B11a-td).
  *
  * efni writes a drawing that stays inside an example or exercise paragraph, or a table cell, as
  * `<span class="scaled-down"><img width height></span>`. For a drawing of class `scaled-down` its
@@ -151,15 +152,22 @@ test.describe('A scaled-down drawing inside a paragraph', () => {
 		expect(Math.abs(narrow.width - narrow.attrWidth)).toBeLessThanOrEqual(0.5);
 	});
 
-	// In a table cell the 60% resolves against the cell. The drawing is wider than the whole article,
-	// so it is wider than 60% of any cell the table can give it, whatever the cell's width
-	test('in a table cell draws at 60% of the cell', async ({ page }) => {
+	// In a table cell the 60% would resolve against the cell, which our table layout makes narrower
+	// than OpenStax's, so there the drawing keeps its own size up to the cell's width (efni's
+	// B11a-td). The drawing is wider than the whole article, so it is wider than any cell the table
+	// can give it; the same markup in a paragraph of the same article is the control
+	test('in a table cell keeps its own size up to the cell, where a paragraph caps it', async ({
+		page
+	}) => {
 		await openInTheme(page, 'light');
-		const { cell } = await placeAndMeasure(
+		const { cell, para } = await placeAndMeasure(
 			page,
-			tableWith('<span class="scaled-down"><img id="cell" data-w="1.2" data-h="0.3"></span>')
+			tableWith('<span class="scaled-down"><img id="cell" data-w="1.2" data-h="0.3"></span>') +
+				'<p><span class="scaled-down"><img id="para" data-w="1.2" data-h="0.3"></span></p>'
 		);
 		expect(cell.attrWidth).toBeGreaterThan(cell.box);
-		expect(Math.abs(cell.width - 0.6 * cell.box)).toBeLessThanOrEqual(1);
+		expect(Math.abs(cell.width - cell.box)).toBeLessThanOrEqual(1);
+		expect(Math.abs(cell.height - heightAt(cell))).toBeLessThanOrEqual(1);
+		expect(Math.abs(para.width - 0.6 * para.box)).toBeLessThanOrEqual(1);
 	});
 });

@@ -439,4 +439,10 @@ describe('content.css scaled-down drawings inside paragraphs', () => {
 		const rule = RULES.find((r) => r.selectors.includes('span.scaled-down img'));
 		expect(rule?.selectors).toContain('.media-inline.scaled-down img');
 	});
+
+	// In a table cell the 60% would resolve against the cell, which our table layout makes
+	// narrower than OpenStax's (efni's B11a-td): there the drawing keeps Tailwind's 100%
+	it('but not in a table cell', () => {
+		expect(ruleFor(':is(td, th) span.scaled-down img')).toMatch(/max-width:\s*100%/);
+	});
 });
