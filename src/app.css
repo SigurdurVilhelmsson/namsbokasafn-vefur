@@ -2012,10 +2012,12 @@ figure[data-figure-review]::before {
     display: none !important;
   }
 
-  /* Skip links and screen reader elements */
+  /* Skip links and screen reader elements. A formula's drawing is not one: MathJax marks it
+     aria-hidden because the MathML beside it, clipped to 1px, is what a screen reader reads, so
+     hiding it printed every page without its formulas */
   .skip-link,
   .sr-only,
-  [aria-hidden="true"] {
+  [aria-hidden="true"]:not(mjx-container) {
     display: none !important;
   }
 
@@ -2307,6 +2309,15 @@ figure[data-figure-review]::before {
 
   mjx-container[jax="SVG"] {
     font-size: 11pt !important;
+  }
+
+  /* Paper does not scroll: a formula wider than the box it sits in (a paragraph, an equation,
+     a table cell) is shrunk to that box, keeping its proportions; a narrower one keeps its size.
+     At an A4 column, without it, 132 formulas on 41 pages were cut; with it, 33 on 2 pages, all
+     in a table too wide for the column */
+  mjx-container[jax="SVG"] > svg {
+    max-width: 100%;
+    height: auto;
   }
 
   .equation-wrapper {
