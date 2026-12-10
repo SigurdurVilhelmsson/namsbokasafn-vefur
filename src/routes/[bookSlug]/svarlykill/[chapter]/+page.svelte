@@ -58,17 +58,17 @@
 		</div>
 	</header>
 
-	<!-- Answer key content -->
-	<div class="reading-content">
-		<ContentRenderer
-			content={data.section.content}
-			bookSlug={data.bookSlug}
-			chapterSlug={chapterSlug}
-			sectionSlug="{data.chapterNumber}-answer-key"
-			chapterNumber={data.chapterNumber}
-			sectionType="answer-key"
-		/>
-	</div>
+	<!-- Answer key content. ContentRenderer is the reading area (div.reading-content), as on every
+	     other page: a second one around it doubled its padding, and the column was 32px narrower on
+	     a phone than any other page's -->
+	<ContentRenderer
+		content={data.section.content}
+		bookSlug={data.bookSlug}
+		chapterSlug={chapterSlug}
+		sectionSlug="{data.chapterNumber}-answer-key"
+		chapterNumber={data.chapterNumber}
+		sectionType="answer-key"
+	/>
 
 	<!-- Navigation between answer key pages -->
 	{#if data.navigation.previous || data.navigation.next}
