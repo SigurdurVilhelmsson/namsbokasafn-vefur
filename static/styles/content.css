@@ -660,7 +660,19 @@ article.cnx-module div.equation.unnumbered .equation-number {
   background-color: #ffffff;
 }
 
-.media-inline.scaled-down img {
+/* A scaled-down drawing inside a paragraph gets the same 60% as one between
+   paragraphs ([USER] ruling 2026-12-10, efni's B11a). efni writes a drawing that
+   stays inside an example or exercise paragraph, or a table cell, as
+   `span.scaled-down`; without this its only cap was Tailwind's 100%, so on a
+   phone it could fill the column where OpenStax's stops at 60% of it. OpenStax
+   draws a scaled-down drawing at 60% of the box it sits in where that is less
+   than its own size, and efni's renderer gives a `scaled-down` drawing 60% of
+   its original picture's width (its B1b, B1c), so the two together draw
+   OpenStax's 0.6 x min(own width, box). efni writes a paragraph's
+   `scaled-down-30` drawings as `span.scaled-down` too, at their print size, so
+   the cap reaches them as well, and on a small phone narrows them (efni's B7). */
+.media-inline.scaled-down img,
+span.scaled-down img {
   max-width: 60%;
 }
 

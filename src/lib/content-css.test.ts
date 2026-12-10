@@ -425,3 +425,18 @@ describe('content.css dark answer-key boxes', () => {
 		);
 	});
 });
+
+/**
+ * efni's B11a ([USER] ruling 2026-12-10): a scaled-down drawing that stays inside a paragraph
+ * (`span.scaled-down`) gets the 60% cap a scaled-down drawing between paragraphs gets.
+ */
+describe('content.css scaled-down drawings inside paragraphs', () => {
+	it('caps them at 60%', () => {
+		expect(ruleFor('span.scaled-down img')).toMatch(/max-width:\s*60%/);
+	});
+
+	it('with the very rule that caps one between paragraphs', () => {
+		const rule = RULES.find((r) => r.selectors.includes('span.scaled-down img'));
+		expect(rule?.selectors).toContain('.media-inline.scaled-down img');
+	});
+});
