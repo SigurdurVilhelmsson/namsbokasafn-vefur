@@ -596,6 +596,67 @@ test.describe('Reading area: the reader settings reach every page', () => {
 		(html) => html.split('class="media-inline').length - 1,
 		1
 	)[0];
+	const sectionDrawings = sectionsScored(
+		(html) => html.split('class="media-inline').length - 1,
+		1
+	)[0];
+
+	/**
+	 * Many drawings are black line art on a transparent ground, so they show whatever they sit on;
+	 * others bring their own ground. For each image the selector finds: the share of its picture that
+	 * is see-through (drawn in a canvas at its own size; lazy images are loaded for it), and the
+	 * contrast with black of the nearest background behind it
+	 */
+	const seeThroughGrounds = (page: Page, selector: string) =>
+		page.evaluate(async (sel) => {
+			const channel = (c: number) => {
+				const s = c / 255;
+				return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+			};
+			const clearShare = async (img: HTMLImageElement) => {
+				const probe = new Image();
+				probe.src = img.src;
+				try {
+					await probe.decode();
+				} catch {
+					return 0;
+				}
+				const w = probe.naturalWidth || 300;
+				const h = probe.naturalHeight || 150;
+				const canvas = document.createElement('canvas');
+				canvas.width = w;
+				canvas.height = h;
+				const ctx = canvas.getContext('2d')!;
+				ctx.drawImage(probe, 0, 0, w, h);
+				const data = ctx.getImageData(0, 0, w, h).data;
+				let clear = 0;
+				for (let i = 3; i < data.length; i += 4) if (data[i] < 16) clear++;
+				return clear / (w * h);
+			};
+			const contrast = (img: Element) => {
+				for (let el: Element | null = img; el; el = el.parentElement) {
+					const [r, g, b, a = 1] = (
+						getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []
+					).map(Number);
+					if (a > 0) {
+						const lum = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+						return (lum + 0.05) / 0.05;
+					}
+				}
+				return 1;
+			};
+			const images = [...document.querySelectorAll<HTMLImageElement>(sel)];
+			const all = await Promise.all(
+				images.map(async (img) => ({
+					src: img.getAttribute('src'),
+					clear: await clearShare(img),
+					contrast: contrast(img)
+				}))
+			);
+			// Line art on a transparent ground is three quarters see-through or more; a drawing with its
+			// own ground, less than a tenth
+			return all.filter((g) => g.clear >= 0.3);
+		}, selector);
 
 	for (const fontFamily of ['serif', 'sans', 'opendyslexic'] as const) {
 		test(`chapter-end pages use the chosen face (${fontFamily})`, async ({ browser }) => {
@@ -672,29 +733,31 @@ test.describe('Reading area: the reader settings reach every page', () => {
 		test.skip(!drawings, 'No synced answer key has a drawing');
 		const page = await openReader(browser, drawings, PHONE, { theme: 'dark' });
 		await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
-		// The drawings are black line art on a transparent ground, so they show whatever they sit
-		// on: the nearest background behind each one must set black off by WCAG's 3:1 for graphics
-		const grounds = await page.evaluate(() => {
-			const channel = (c: number) => {
-				const s = c / 255;
-				return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-			};
-			return [
-				...document.querySelectorAll('div.reading-content .answer-entry .media-inline img')
-			].map((img) => {
-				for (let el: Element | null = img; el; el = el.parentElement) {
-					const [r, g, b, a = 1] = (
-						getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []
-					).map(Number);
-					if (a > 0) {
-						const lum = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-						return { src: img.getAttribute('src'), contrast: (lum + 0.05) / 0.05 };
-					}
-				}
-				return { src: img.getAttribute('src'), contrast: 1 };
-			});
-		});
-		expect(grounds.length, 'the page has no drawing in an answer').toBeGreaterThan(0);
+		// The nearest background behind each see-through one must set black off by WCAG's 3:1 for
+		// graphics
+		const grounds = await seeThroughGrounds(
+			page,
+			'div.reading-content .answer-entry .media-inline img'
+		);
+		expect(grounds.length, 'the page has no see-through drawing in an answer').toBeGreaterThan(0);
+		expect(grounds.filter((g) => g.contrast < 3)).toEqual([]);
+	});
+
+	// fix/reader-print-and-layout: the card was the answer keys' alone, so the see-through drawings
+	// between paragraphs (98 of the 270 inline images outside figures and answer keys, on 32 pages)
+	// put black ink on the dark page. The page has the most inline images; the browser decides which
+	// of them are see-through
+	test('drawings between paragraphs stay visible in the dark theme', async ({ browser }) => {
+		test.skip(!sectionDrawings, 'No synced section has a drawing between paragraphs');
+		const page = await openReader(browser, sectionDrawings, PHONE, { theme: 'dark' });
+		await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
+		const grounds = await seeThroughGrounds(
+			page,
+			'div.reading-content article .media-inline img'
+		);
+		expect(grounds.length, 'the page has no see-through drawing between paragraphs').toBeGreaterThan(
+			0
+		);
 		expect(grounds.filter((g) => g.contrast < 3)).toEqual([]);
 	});
 });

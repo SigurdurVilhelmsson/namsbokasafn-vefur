@@ -1219,23 +1219,20 @@ article.cnx-module strong {
   border-left-color: var(--os-green);
 }
 
-/* The drawings in the answers (Lewis structures and the like) are line art on a
-   transparent background, which the dark box would swallow: they get the white
-   card that figures get (app.css, `.dark .reading-content figure img`, which also
-   says why the padding sits outside the image's size). A scaled-down drawing keeps
-   its 60%, which the card's max-width would otherwise override. */
-.dark article.chapter-resource.answer-key .answer-entry .media-inline img {
+/* Many drawings between paragraphs and in the answers (Lewis symbols, skeletal
+   formulas) are line art on a transparent background, which the dark page or the
+   dark answer box would swallow: inline images get the white card that figures
+   get (app.css, `.dark .reading-content figure img`, which also says why the
+   padding sits outside the image's size). A scaled-down drawing keeps its 60%,
+   which the card's max-width would otherwise override. */
+.dark div.reading-content .media-inline img {
   background-color: #ffffff;
   padding: 0.5rem;
   box-sizing: content-box;
   max-width: calc(100% - 1rem);
 }
 
-.dark
-  article.chapter-resource.answer-key
-  .answer-entry
-  .media-inline.scaled-down
-  img {
+.dark div.reading-content .media-inline.scaled-down img {
   max-width: 60%;
 }
 

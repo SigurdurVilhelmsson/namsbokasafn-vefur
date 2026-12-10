@@ -405,16 +405,17 @@ describe('content.css dark answer-key boxes', () => {
 		expect(CSS_WITHOUT_COMMENTS).not.toContain('answer-key-entry');
 	});
 
-	it('puts the drawings in an answer on a white card, as figures are', () => {
-		// Black line art on a transparent ground: on the dark box it was 1.27:1
-		expect(
-			ruleFor('.dark article.chapter-resource.answer-key .answer-entry .media-inline img')
-		).toMatch(/background-color:\s*#ffffff/);
+	it('puts the drawings in an answer, and every other inline drawing, on a white card, as figures are', () => {
+		// Black line art on a transparent ground: on the dark answer box it was 1.27:1, and on the
+		// dark page, between a section's paragraphs, 1.17:1
+		expect(ruleFor('.dark div.reading-content .media-inline img')).toMatch(
+			/background-color:\s*#ffffff/
+		);
 	});
 
 	it('keeps a scaled-down drawing at 60% on that card', () => {
-		expect(
-			ruleFor('.dark article.chapter-resource.answer-key .answer-entry .media-inline.scaled-down img')
-		).toMatch(/max-width:\s*60%/);
+		expect(ruleFor('.dark div.reading-content .media-inline.scaled-down img')).toMatch(
+			/max-width:\s*60%/
+		);
 	});
 });
