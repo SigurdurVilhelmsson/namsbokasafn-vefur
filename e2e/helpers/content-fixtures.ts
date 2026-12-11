@@ -40,7 +40,7 @@ interface Toc {
 		sections?: { file?: string; title?: string; reviewed?: boolean; type?: string; metadata?: { objectives?: string[] } }[];
 	}[];
 	frontMatter?: { file?: string }[];
-	answerKey?: { chapter: number | string }[];
+	answerKey?: { chapter: number | string; file?: string }[];
 }
 
 function readToc(slug: string): Toc | null {
@@ -135,6 +135,52 @@ function sectionsBy(count: (html: string) => number, limit: number): string[] {
 					found.push({ url: `/${slug}/kafli/${chapter.name}/${file.slice(0, -5)}/`, count: score });
 				}
 			}
+		}
+	}
+	return found
+		.sort((a, b) => b.count - a.count || a.url.localeCompare(b.url))
+		.slice(0, limit)
+		.map((f) => f.url);
+}
+
+/**
+ * A chapter-end page: an exercises, summary or key-terms rollup (its TOC type; key terms are
+ * 'glossary'), or an answer key.
+ */
+export type ChapterEndKind = 'exercises' | 'summary' | 'glossary' | 'answer-key';
+
+/**
+ * Reader URLs of the chapter-end pages of one kind whose published HTML `count` scores above 0,
+ * most first, ties by URL: sectionsScored's twin for the pages it skips. Rollups are the TOC
+ * sections of that type, answer keys the entries of toc.answerKey, so every URL is one the
+ * reader routes.
+ */
+export function chapterEndPagesScored(kind: ChapterEndKind, count: (html: string) => number, limit: number): string[] {
+	const found: { url: string; count: number }[] = [];
+	for (const slug of syncedBooks()) {
+		const toc = readToc(slug);
+		const pages: { url: string; file: string }[] = [];
+		if (kind === 'answer-key') {
+			for (const entry of toc?.answerKey ?? []) {
+				if (!entry.file) continue;
+				pages.push({ url: `/${slug}/svarlykill/${entry.chapter}/`, file: join(CONTENT_DIR, slug, 'chapters', entry.file) });
+			}
+		} else {
+			for (const chapter of toc?.chapters ?? []) {
+				const number = String(chapter.number).padStart(2, '0');
+				for (const section of chapter.sections ?? []) {
+					if (section.type !== kind || !section.file) continue;
+					pages.push({
+						url: `/${slug}/kafli/${number}/${section.file.slice(0, -5)}/`,
+						file: join(CONTENT_DIR, slug, 'chapters', chapter.slug || number, section.file)
+					});
+				}
+			}
+		}
+		for (const page of pages) {
+			if (!existsSync(page.file)) continue;
+			const score = count(readFileSync(page.file, 'utf-8'));
+			if (score > 0) found.push({ url: page.url, count: score });
 		}
 	}
 	return found

@@ -174,7 +174,7 @@ const SECTION = (() => {
 	return book ? firstModuleSection(book) : null;
 })();
 
-/** A page whose .reading-content is prerendered (a section's arrives only after the app fetches it) */
+/** A page whose book layout, with its default width class, is prerendered */
 const ANSWER_KEY = (() => {
 	const book = publishedBook();
 	return book ? firstAnswerKeyPage(book) : null;
@@ -225,8 +225,24 @@ test.describe('Pre-paint: the stored theme and line width apply before the app r
 			return value;
 		}, name);
 
+	/**
+	 * The max-width a reading area gets where the book layout puts one. No page prerenders a reading
+	 * area: a section's and an answer key's arrive when the app renders them. (The answer key's used
+	 * to be prerendered empty, a second one around the app's, which doubled its padding.) So a probe
+	 * stands in for it, inside the element that carries the layout's prerendered width class, which
+	 * the stored width must outrank
+	 */
 	const readingWidth = (page: Page) =>
-		page.locator('.reading-content').first().evaluate((el) => getComputedStyle(el).maxWidth);
+		page.evaluate(() => {
+			const layout = document.querySelector('[class*="line-width-"]');
+			if (!layout) return 'no prerendered book layout';
+			const probe = document.createElement('div');
+			probe.className = 'reading-content';
+			layout.append(probe);
+			const value = getComputedStyle(probe).maxWidth;
+			probe.remove();
+			return value;
+		});
 
 	test("with the app's JavaScript blocked, a stored 'dark' makes <html> dark at DOMContentLoaded", async ({
 		page

@@ -1486,11 +1486,14 @@ td:has(> math.assistive-mathml) {
 /* TABLES                                    */
 /* ========================================== */
 
+/* Table and caption text follows the reader's text size (15px and 14px at the default 16px,
+   as before). content.css sizes module-page tables and captions the same way; these rules
+   are what chapter-end pages and every table header get. */
 .reading-content table {
   width: 100%;
   border-collapse: collapse;
   margin: 2rem 0;
-  font-size: 0.9375rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.9375);
   line-height: 1.5;
 }
 
@@ -1509,7 +1512,7 @@ td:has(> math.assistive-mathml) {
 .reading-content th {
   background-color: var(--bg-tertiary);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   text-transform: uppercase;
   letter-spacing: 0.025em;
   color: var(--text-primary);
@@ -1528,7 +1531,7 @@ td:has(> math.assistive-mathml) {
 .reading-content table caption {
   caption-side: bottom;
   padding: 0.75rem 0;
-  font-size: 0.9375rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.9375);
   font-style: italic;
   color: var(--text-secondary);
   text-align: left;
@@ -1690,17 +1693,23 @@ td:has(> math.assistive-mathml) {
   padding: 0;
 }
 
+/* Figure images sit on white in both themes. efni's figures are drawn for a white
+   page: line art on a transparent ground, and some use white as if it were the
+   paper (white boxes behind molecules, white haloes around spheres), which the
+   warm page and the notes' grounds would show as white shapes. A background
+   paints only the image's own box: nothing moves. */
 .reading-content figure img {
   display: block;
   max-width: 100%;
   height: auto;
   border-radius: 0.5rem;
+  background-color: #ffffff;
 }
 
-/* Dark theme: figure images sit on a white card. Every composed vector figure
-   from efni is line art on a transparent background, which would otherwise
-   draw black lines straight onto the dark page (efni C140 ㊶). Raster figures
-   are opaque white already, so with the card all figures look alike.
+/* Dark theme: the white ground gets padding, so it reads as a card around the
+   picture. Every composed vector figure from efni is line art on a transparent
+   background, which would otherwise draw black lines straight onto the dark
+   page (efni C140 ㊶); with the card, all figures look alike.
    The card's padding sits outside the image's size: efni's H1 gives each image
    width/height attributes (register §C201), and under Tailwind's border-box the
    padding would go inside them and draw the picture 1rem smaller. content-box
@@ -1714,9 +1723,24 @@ td:has(> math.assistive-mathml) {
   max-width: calc(100% - 1rem);
 }
 
+/* Translated figures fill the column ([USER] ruling 2026-12-10, efni register
+   §C162). efni composes every translated figure as an SVG that declares its
+   print size in points (468 pt draws at 624 px), so on a desktop they were
+   drawn at 0.38–0.73 of the width live gives them; live's SVGs declare 1300 px
+   and fill the column. A vector picture scales without losing sharpness, so
+   the rule is keyed on `.svg`. Raster figures (OpenStax's own JPGs) keep their
+   natural size, as on live and on OpenStax, where enlarging them would blur
+   them. H1's width/height attributes still give the box its shape before the
+   image loads (they set the aspect ratio). In the dark theme the card's
+   max-width (above) keeps the picture to the column less the card's padding,
+   so the card stays inside the column. */
+.reading-content figure img[src$=".svg"] {
+  width: 100%;
+}
+
 .reading-content figcaption {
   margin-top: 1.25rem;
-  font-size: 0.875rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   font-style: italic;
   line-height: 1.5;
   color: var(--text-secondary);
@@ -2009,10 +2033,12 @@ figure[data-figure-review]::before {
     display: none !important;
   }
 
-  /* Skip links and screen reader elements */
+  /* Skip links and screen reader elements. A formula's drawing is not one: MathJax marks it
+     aria-hidden because the MathML beside it, clipped to 1px, is what a screen reader reads, so
+     hiding it printed every page without its formulas */
   .skip-link,
   .sr-only,
-  [aria-hidden="true"] {
+  [aria-hidden="true"]:not(mjx-container) {
     display: none !important;
   }
 
@@ -2306,6 +2332,15 @@ figure[data-figure-review]::before {
     font-size: 11pt !important;
   }
 
+  /* Paper does not scroll: a formula wider than the box it sits in (a paragraph, an equation,
+     a table cell) is shrunk to that box, keeping its proportions; a narrower one keeps its size.
+     At an A4 column, without it, 132 formulas on 41 pages were cut; with it, 33 on 2 pages, all
+     in a table too wide for the column */
+  mjx-container[jax="SVG"] > svg {
+    max-width: 100%;
+    height: auto;
+  }
+
   .equation-wrapper {
     page-break-inside: avoid;
     margin: 12pt 0;
@@ -2356,6 +2391,27 @@ figure[data-figure-review]::before {
     font-size: 10pt;
     font-style: italic;
     text-align: left;
+  }
+
+  /* The book's tables. content.css's screen sizes outrank the sizes above (it loads later and
+     its selectors are as specific or more), and its module tables are scroll boxes, which on
+     paper cut whatever passes the column's edge; under 640px, which an A4 column reaches when
+     printed above 100% (584px at 110%), app.css's phone rules make every table a scroll box
+     that does not wrap. So in the reading area a table is a table that wraps, in the 10pt type
+     above and in cells tighter than its 8pt 10pt, at which two of chapter 12's exercise tables
+     are still wider than an A4 column. On the 195 pages with maths or tables, at 110%, 66
+     tables were cut and 8 are; at 100%, 13 and 3 */
+  div.reading-content article table {
+    display: table;
+    overflow: visible;
+    width: 100%;
+    max-width: 100%;
+    font-size: 10pt;
+    white-space: normal;
+  }
+
+  div.reading-content article table :is(th, td) {
+    padding: 3pt 4pt;
   }
 
   /* ----------------------------------------

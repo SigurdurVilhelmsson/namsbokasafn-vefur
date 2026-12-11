@@ -68,6 +68,25 @@ article.cnx-module {
   color: var(--os-text-body);
 }
 
+/* Chapter-end pages (summary, exercises, answer key) take the reader's chosen face
+   too. Without this they inherited the book layout's wrapper, whose `font-serif` or
+   `font-sans` class is also a Tailwind utility of the same name: by default they
+   showed Tailwind's serif stack instead of Literata, and with OpenDyslexic chosen
+   (no utility of that name) they fell through to body's Literata. Reader only: the
+   /print pages that the PDFs are made from set no --font-family-base, so there this
+   rule's sans fallback would replace the Literata chapter-end pages get from
+   print.css (module pages there already take the fallback of the rule above); they
+   have no reading area, so the rule does not reach them. */
+div.reading-content article.chapter-resource {
+  font-family: var(
+    --font-family-base,
+    "Neue Helvetica W01",
+    Helvetica,
+    Arial,
+    sans-serif
+  );
+}
+
 article.cnx-module header h1 {
   font-size: 32px;
   font-weight: 700;
@@ -283,8 +302,10 @@ article.cnx-module figure img {
   margin: 0 auto;
 }
 
+/* Captions and tables follow the reader's text size: 14px at the default (16px)
+   setting, as before, and 7/8 of whatever size the reader chose. */
 article.cnx-module figure figcaption {
-  font-size: 14px;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   font-style: italic;
   color: var(--os-text-body);
   margin-top: 10px;
@@ -631,13 +652,52 @@ article.cnx-module div.equation.unnumbered .equation-number {
   text-align: center;
 }
 
+/* On white, as figures are (app.css, `.reading-content figure img`, says why):
+   some drawings use white as if it were the paper. */
 .media-inline img {
   max-width: 100%;
   height: auto;
+  background-color: #ffffff;
 }
 
-.media-inline.scaled-down img {
+/* A drawing that stays inside a paragraph or a table cell gets the white ground
+   an inline drawing between paragraphs gets (above). Many are line art on a
+   transparent background, which the dark page swallows (black on near-black),
+   and some use white as if it were the paper. efni writes one as
+   `span.scaled-down` in an example or exercise paragraph or a table cell, or
+   unclassed, as a bare image in the paragraph or cell. A ground only, in both
+   themes: the dark theme's card padding would move the line it sits in. */
+div.reading-content span.scaled-down img,
+div.reading-content p > img,
+div.reading-content :is(td, th) > img {
+  background-color: #ffffff;
+}
+
+/* A scaled-down drawing inside a paragraph gets the same 60% as one between
+   paragraphs ([USER] ruling 2026-12-10, efni's B11a). efni writes a drawing that
+   stays inside an example or exercise paragraph, or a table cell, as
+   `span.scaled-down`; without this its only cap was Tailwind's 100%, so on a
+   phone it could fill the column where OpenStax's stops at 60% of it. OpenStax
+   draws a scaled-down drawing at 60% of the box it sits in where that is less
+   than its own size, and efni's renderer gives a `scaled-down` drawing 60% of
+   its original picture's width (its B1b, B1c), so the two together draw
+   OpenStax's 0.6 x min(own width, box). efni writes a paragraph's
+   `scaled-down-30` drawings as `span.scaled-down` too, at their print size, so
+   the cap reaches them as well, and on a small phone narrows them (efni's B7). */
+.media-inline.scaled-down img,
+span.scaled-down img {
   max-width: 60%;
+}
+
+/* Except in a table cell, where the drawing keeps its own size up to the cell's
+   width. There the 60% resolves against the cell, and the cell is as wide as our
+   table layout makes it, which in chemistry's appendices H and I is narrower
+   than OpenStax's. Measured at 1280 px (efni's round-3 image-rulings evidence),
+   19 of those 20 structures draw at OpenStax's width without the cap; with it,
+   six draw at 0.60-0.81 of OpenStax's width. (On a phone both are wider than
+   OpenStax's.) */
+:is(td, th) span.scaled-down img {
+  max-width: 100%;
 }
 
 /* ==============================================
@@ -648,7 +708,7 @@ article.cnx-module table {
   width: 100%;
   border-collapse: collapse;
   margin: 20px 0;
-  font-size: 14px;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   display: block;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -672,7 +732,7 @@ article.cnx-module table tbody tr:nth-child(even) {
 
 article.cnx-module table caption {
   caption-side: bottom;
-  font-size: 14px;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   font-style: italic;
   color: var(--os-text-body);
   margin-top: 6px;
@@ -1005,6 +1065,128 @@ article.cnx-module strong {
 }
 
 /* ==============================================
+   READING AREA: NOTHING CUT OFF AT THE SIDE (screen)
+   ============================================== */
+
+/* The book layout's <main> clips sideways (overflow-x: clip), so anything wider
+   than the text column was cut off, with no way to scroll to it: inline maths
+   most of all, on phones. Give each paragraph, definition and caption that holds
+   maths a scroll box of its own, and each list whose items hold maths directly
+   (the list, not the item, so its numbers stay visible), and let long words
+   break, as OpenStax does. Any article in the reading area: module pages and
+   chapter-end pages alike. e2e/reading-area.spec.ts checks the result and fails
+   without these rules.
+   A scroll box also cuts the focus ring app.css draws 4px outside a focused
+   link, term or display equation, where that passes the box's padding edge. So
+   the boxes get 6px of padding at the sides with an equal negative margin: the
+   edge moves out and the text stays where it was. Room a box already has is
+   kept: a note's or an example's paragraphs have 10-30px of padding, and a
+   list's left padding holds its numbers.
+   Known costs: the ring is still cut above and below, where what takes focus
+   is on a box's first or last line; a list that becomes a scroll box no longer
+   collapses margins through itself, so it can sit a few pixels taller; and a
+   word too long for its line breaks mid-word.
+   Screen only, and the reading area only: on paper a scroll box would cut its
+   overflow off for good. Ctrl+P prints with print media; the PDFs are made from
+   the /print pages under screen media, and those have no reading area. */
+@media screen {
+  div.reading-content article :is(p, dd, figcaption):has(mjx-container) {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  div.reading-content
+    article
+    :is(ol, ul):has(> li > mjx-container, > li > span > mjx-container) {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  /* Room for the ring at the sides. The paragraphs of notes and examples keep
+     their own padding. */
+  div.reading-content
+    article
+    :is(p, dd, figcaption):has(mjx-container):not(
+      aside.note p,
+      aside.example p
+    ) {
+    padding-inline: 6px;
+    margin-inline: -6px;
+  }
+
+  /* The answer key's own rule sets margin: 0 and outranks the rule above,
+     which would then add the padding without the negative margin and move the
+     text. */
+  div.reading-content
+    article.chapter-resource.answer-key
+    .answer-entry
+    p:has(mjx-container) {
+    padding-inline: 6px;
+    margin-inline: -6px;
+  }
+
+  /* A key term's definition is indented 20px (section.glossary dd, above): its
+     room comes out of that indent. */
+  div.reading-content
+    article.cnx-module
+    section.glossary
+    dd:has(mjx-container) {
+    padding-inline: 6px;
+    margin-inline: 14px -6px;
+  }
+
+  /* A list's left padding holds its numbers: room at the end only, where a
+     display equation spans its item. */
+  div.reading-content
+    article
+    :is(ol, ul):has(> li > mjx-container, > li > span > mjx-container) {
+    padding-inline-end: 6px;
+    margin-inline-end: -6px;
+  }
+
+  div.reading-content {
+    overflow-wrap: break-word;
+  }
+}
+
+/* Chapter-end tables scroll as module tables do (article.cnx-module table,
+   above). Before, only app.css's phone rule gave them a scroll box, so from
+   641px a table wider than the column ran past it: whole where the margin
+   beside a narrow column held it, cut off where it also passed the edge of
+   <main> (12-exercises from 641px; the reader's face and text size, which now
+   reach these pages, widen them). Now it scrolls inside the column, in the
+   margin too. As on module pages, a table that fits no longer stretches to the
+   column's width. Screen and the reading area only, as above: printed and in
+   the PDFs a table stays whole. */
+@media screen {
+  div.reading-content article.chapter-resource table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* From 1280px app.css lets a display equation grow past the column, centred on it.
+   Inside one of the boxes above it cannot (the box clips it), and centred, a wide
+   one would hang past the box's left edge, where no scroll reaches: keep it in the
+   column there, as below 1280px, where its own .equation-content scrolls. */
+@media screen and (min-width: 1280px) {
+  div.reading-content
+    article
+    :is(p, dd, figcaption):has(mjx-container)
+    .equation-wrapper,
+  div.reading-content
+    article
+    :is(ol, ul):has(> li > mjx-container, > li > span > mjx-container)
+    .equation-wrapper {
+    width: auto;
+    max-width: none;
+    left: auto;
+    transform: none;
+  }
+}
+
+/* ==============================================
    DARK MODE
    ============================================== */
 
@@ -1067,10 +1249,30 @@ article.cnx-module strong {
   border-left-color: #5bb8d8;
 }
 
-/* Answer key entries */
-.dark article.cnx-module .answer-key-entry {
-  background-color: #1e1e26;
+/* Answer key entries. The rule this replaces named `.answer-key-entry` under
+   `.cnx-module`, which no page has, so dark mode kept the light #f5f5f5 box under
+   light text (1.16:1). --bg-secondary is a surface token: tokens.test.ts holds
+   --text-primary to 4.5:1 on it. */
+.dark article.chapter-resource.answer-key .answer-entry {
+  background-color: var(--bg-secondary);
   border-left-color: var(--os-green);
+}
+
+/* Many drawings between paragraphs and in the answers (Lewis symbols, skeletal
+   formulas) are line art on a transparent background, which the dark page or the
+   dark answer box would swallow: inline images get the white card that figures
+   get (app.css, `.dark .reading-content figure img`, which also says why the
+   padding sits outside the image's size). A scaled-down drawing keeps its 60%,
+   which the card's max-width would otherwise override. */
+.dark div.reading-content .media-inline img {
+  background-color: #ffffff;
+  padding: 0.5rem;
+  box-sizing: content-box;
+  max-width: calc(100% - 1rem);
+}
+
+.dark div.reading-content .media-inline.scaled-down img {
+  max-width: 60%;
 }
 
 /* Key equations section */
