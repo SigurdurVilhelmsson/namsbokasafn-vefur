@@ -36,7 +36,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
-    "@vite-pwa/sveltekit": "^1.1.0",
+    "@vite-pwa/sveltekit": "^2.0.6",
     "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "0.28.2",
     "eslint": "^10.16.0",
