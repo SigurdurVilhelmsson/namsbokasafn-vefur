@@ -10,8 +10,11 @@
  * other book gets a method-accurate one-liner derived from its existing data.
  *
  * Accuracy principle (method-based, not blanket): the chemistry first draft is MACHINE
- * translation (Erlendur/Miðeind) that humans then edit — so the machine is the
- * translator and the humans are ritstjórn/yfirlestur. Raw machine-translated previews
+ * translation (Erlendur/Miðeind), and the text its preview publishes is that MT reviewed
+ * by an AI pass (efni's Fable layer, efni decision 2026-12-04-chemistry-preview-publishes-
+ * fable-layer). No human review has happened yet, so the block credits the machine and the
+ * AI pass and names no one for ritstjórn/yfirlestur ([USER], 2026-12-08); a reviewer line
+ * comes back when that review happens. Raw machine-translated previews
  * credit the machine only (no reviewer claim). Manually translated content credits the
  * human translator, but no published book is manually translated today: biology, the one
  * book that names a human translator, moved to machine translation first under efni's
@@ -51,20 +54,19 @@ export const BOOK_CREDITS: Record<string, BookCreditDetail> = {
 	'efnafraedi-2e': {
 		prefaceParagraphs: [
 			'Þetta er íslensk þýðing á Chemistry 2e frá OpenStax (Rice University), sem gefin er út undir Creative Commons Attribution 4.0 (CC BY 4.0). Þýðingin er sjálfstætt afleitt verk á ábyrgð Námsbókasafns og er hvorki gefin út né samþykkt af OpenStax.',
-			'Frumþýðing var unnin með vélþýðingarvélinni Erlendi frá Miðeind. Faghugtök byggja á Íðorðabankanum (Stofnun Árna Magnússonar í íslenskum fræðum) og orðasafni Efnafræðifélags Íslands. Vélþýðingin var síðan yfirfarin, leiðrétt og staðfærð af kennurum með sérþekkingu á efninu.'
+			// The last sentence carries [USER]'s wording, "vélþýðing yfirfarin af gervigreind"
+			// (2026-12-08), in place of the teachers' review, which has not happened. D20: proposed
+			'Frumþýðing var unnin með vélþýðingarvélinni Erlendi frá Miðeind. Faghugtök byggja á Íðorðabankanum (Stofnun Árna Magnússonar í íslenskum fræðum) og orðasafni Efnafræðifélags Íslands. Textinn sem hér birtist er vélþýðing yfirfarin af gervigreind.'
 		],
 		creditList: [
 			{ label: 'Frumtexti', value: 'OpenStax, Rice University (CC BY 4.0)' },
 			{ label: 'Vélþýðing', value: 'Erlendur (Miðeind)' },
-			{ label: 'Íðorð', value: 'Íðorðabankinn (Árnastofnun), Efnafræðifélag Íslands' },
-			{
-				label: 'Ritstjórn og fagyfirlestur',
-				value: 'Guðrún Ingibjörg Stefánsdóttir, Sigurður Einar Vilhelmsson'
-			}
+			{ label: 'Íðorð', value: 'Íðorðabankinn (Árnastofnun), Efnafræðifélag Íslands' }
 		],
 		note: 'Kaflar merktir „forskoðun" hafa ekki enn farið í gegnum yfirlestur.',
-		summary:
-			'Vélþýðing: Erlendur (Miðeind). Ritstjórn og fagyfirlestur: Guðrún Ingibjörg Stefánsdóttir, Sigurður Einar Vilhelmsson.'
+		// The book home's, the print routes' and the PDFs' one line: [USER]'s wording
+		// (2026-12-08), then the engine; no ritstjórn line until review happens. D20: proposed
+		summary: 'Vélþýðing yfirfarin af gervigreind. Frumþýðing: Erlendur (Miðeind).'
 	}
 };
 

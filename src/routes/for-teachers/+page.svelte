@@ -109,39 +109,11 @@
           Staða efnis
         </h2>
 
-        <p>Efnið er á mismunandi stigum yfirferðar. Hér er yfirlit yfir núverandi stöðu:</p>
-
-        <table class="status-table">
-          <thead>
-            <tr>
-              <th>Kafli</th>
-              <th>Titill</th>
-              <th>Staða</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>1</td>
-              <td>Grunnhugtök efnafræðinnar</td>
-              <td><span class="status-badge reviewed">Yfirfarið</span></td>
-            </tr>
-            <tr>
-              <td>2</td>
-              <td>Atóm, sameindir og jónir</td>
-              <td><span class="status-badge mt">Vélþýtt</span></td>
-            </tr>
-            <tr>
-              <td>3</td>
-              <td>Efnatengi og sameindagerð</td>
-              <td><span class="status-badge mt">Vélþýtt</span></td>
-            </tr>
-            <tr>
-              <td>4</td>
-              <td>Efnaformúlur og mólmassi</td>
-              <td><span class="status-badge mt">Vélþýtt</span></td>
-            </tr>
-          </tbody>
-        </table>
+        <!-- No chapter's review status is written here: the reader marks every part that has not been
+             reviewed ('Vélþýtt efni'). The table that stood here marked chapter 1 'Yfirfarið', a review
+             that has not happened ([USER], 2026-12-08). The first sentence is [USER]'s wording.
+             D20: proposed -->
+        <p>Texti efnafræðibókarinnar er vélþýðing yfirfarin af gervigreind. Hver hluti sem hefur ekki farið í gegnum yfirlestur ber merkið „Vélþýtt efni“.</p>
 
         <div class="highlight-box warning">
           <p><strong>Athugið:</strong> Kaflar merktir sem "Vélþýtt" hafa ekki verið yfirfarnir af mönnum. Þeir geta innihaldið þýðingarvillur. Vinsamlegast tilkynna villur gegnum endurgjafar eyðublaðið.</p>
@@ -158,10 +130,13 @@
         <p>Hér eru helstu takmörkunum sem nemendur og kennarar gætu rekist á meðan á tilraunaverkefninu stendur:</p>
 
         <h3>Myndir og skýringarmyndir</h3>
+        <!-- True of the chemistry efni 15e2d9865 publishes ([USER], 2026-12-08): 710 of its 1,147 images are
+             translated copies. The other 437 were not examined for text; 7 of them are retired copies,
+             known to leave English text in place, so 7 is a floor, not a count. It replaces three items
+             saying most figures, and all text inside figures, were still in English. No count here, so
+             it does not go stale with the next figure run. D20: proposed -->
         <ul>
-          <li><strong>Myndir á ensku:</strong> Flestar skýringarmyndir eru enn á ensku, þar með talið myndir með texta og merkilappum.</li>
-          <li><strong>Myndir af töflum:</strong> Sumar töflur eru sem myndir og texti í þeim er ekki þýddur.</li>
-          <li><strong>Myndatextar:</strong> Myndatextar undir myndum eru þýddir en texti innan mynda er ekki.</li>
+          <li><strong>Texti í myndum:</strong> Texti í flestum myndum bókarinnar hefur verið þýddur, en í sumum myndum er hann enn á ensku.</li>
         </ul>
 
         <h3>Stærðfræðijöfnur</h3>
@@ -172,15 +147,15 @@
 
         <h3>Tenglar og tilvísanir</h3>
         <ul>
-          <li><strong>Innri tenglar:</strong> Sumir tenglar á aðra hluta bókarinnar virka kannski ekki ef sá hluti er ekki enn þýddur.</li>
           <li><strong>Ytri tenglar:</strong> Tenglar á ytri síður (t.d. Wikipedia) vísa á enskar síður.</li>
         </ul>
 
-        <h3>Efni sem vantar</h3>
-        <ul>
-          <li><strong>Kafli 1:</strong> Vantar inngangskafla og æfingar (væntanlegt).</li>
-          <li><strong>Kaflar 5-21:</strong> Ekki þýddir enn, en væntanlegir á næstu mánuðum.</li>
-        </ul>
+        <!-- 'Efni sem vantar' stood here and went ([USER], 2026-12-08): its two items were out of date,
+             and with nothing missing it is not a known problem. Efni 15e2d9865 publishes all 21
+             chapters, each with its introduction, exercises, answer key, summary and key terms, the
+             preface and the 13 appendices. The 'Innri tenglar' item above went because its stated
+             cause is gone (no part of the book is left untranslated); links themselves were not
+             checked. A removal, so no string here for the D20 check. -->
 
         <div class="highlight-box">
           <p><strong>Ef þú finnur vandamál:</strong> Vinsamlegast <a href="/feedback">sendu okkur línu</a> svo við getum lagfært það. Allar ábendingar eru vel þegnar!</p>
@@ -194,13 +169,11 @@
           Gæði þýðinga
         </h2>
 
-        <h3>Yfirfarið efni</h3>
-        <p>Kaflar merktir sem "Yfirfarið" hafa verið:</p>
-        <ul>
-          <li>Þýddir af vélþýðingakerfi</li>
-          <li>Yfirfarnir af íslenskum fagaðila</li>
-          <li>Staðfestir fyrir íslenskan fræðaheimild</li>
-        </ul>
+        <!-- [USER]'s wording (2026-12-08) in place of 'Yfirfarið efni', which listed a review by an
+             Icelandic expert that has not happened. The heading is the ruled phrase; the paragraph is
+             new. D20: proposed -->
+        <h3>Vélþýðing yfirfarin af gervigreind</h3>
+        <p>Í efnafræðibókinni fór gervigreind yfir vélþýðinguna frá Erlendi (Miðeind) áður en textinn var birtur. Sú yfirferð er ekki yfirlestur kennara, og hlutar sem hafa ekki farið í gegnum yfirlestur bera áfram merkið „Vélþýtt efni“.</p>
 
         <h3>Vélþýtt efni</h3>
         <p>Kaflar merktir sem "Vélþýtt" nota háþróaða vélþýðingu en hafa ekki verið yfirfarnir af mönnum. Þetta þýðir:</p>
@@ -549,62 +522,6 @@
     border-radius: 0.25rem;
     font-size: 0.875rem;
     color: var(--accent-strong);
-  }
-
-  /* Status table */
-  .status-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-    margin: 1rem 0;
-  }
-
-  .status-table th,
-  .status-table td {
-    padding: 0.75rem;
-    text-align: left;
-    border-bottom: 1px solid var(--border-color);
-  }
-
-  .status-table th {
-    font-weight: 500;
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-  }
-
-  .status-table td {
-    color: var(--text-primary);
-  }
-
-  .status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 500;
-  }
-
-  .status-badge.reviewed {
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  .status-badge.mt {
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  :global(.dark) .status-badge.reviewed {
-    background: rgba(22, 163, 74, 0.2);
-    color: #86efac;
-  }
-
-  :global(.dark) .status-badge.mt {
-    background: rgba(217, 119, 6, 0.2);
-    color: #fcd34d;
   }
 
   /* Feedback link */
