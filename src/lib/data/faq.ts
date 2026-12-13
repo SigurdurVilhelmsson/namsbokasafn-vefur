@@ -35,15 +35,19 @@ export const faqItems: FaqItem[] = [
 		// The method only, and no review claims ([USER], 2026-12-08): the answer said experts review
 		// the MT and that teachers hand-translated some content, and neither is true of any published
 		// book. Chemistry's text is [USER]'s wording, "vélþýðing yfirfarin af gervigreind"; the paused
-		// books publish Erlendur's MT with no AI pass. D20: proposed
+		// books publish Erlendur's MT with no AI pass. Checked by [USER] on 2026-12-13 (chemistry
+		// sync decision 22), who changed the engine's name to 'þýðingarvél'.
 		answer:
-			'Efnið er vélþýtt með Erlendi, vélþýðingarvél Miðeindar. Í efnafræðibókinni er textinn vélþýðing yfirfarin af gervigreind; í hinum bókunum birtist vélþýðingin án þeirrar yfirferðar.'
+			'Efnið er vélþýtt með Erlendi, þýðingarvél Miðeindar. Í efnafræðibókinni er textinn vélþýðing yfirfarin af gervigreind; í hinum bókunum birtist vélþýðingin án þeirrar yfirferðar.'
 	},
 	{
 		id: 'forskodun',
-		question: 'Hvað eru vélþýddir kaflar (forskoðun)?',
+		// Both marks: 'Vélþýtt efni' on a section and 'Forskoðun' on the front page's sample books.
+		// The old answer spoke of chapters marked „forskoðun“, which implied the rest were
+		// reviewed. [USER]'s words (2026-12-13, chemistry sync decision 21).
+		question: 'Hvað þýða merkin „Vélþýtt efni“ og „Forskoðun“?',
 		answer:
-			'Sumir kaflar eru merktir sem „forskoðun" — þeir hafa verið vélþýddir en hafa ekki farið í gegnum yfirlestur. Gæði þeirra eru því misjöfn, en þeir gefa góða hugmynd um efnið. Ef þú hefur áhuga á að taka þátt í að lesa yfir efni, hafðu samband!'
+			'Kaflahlutar með merkinu „Vélþýtt efni“ og bækur merktar „Forskoðun“ hafa verið vélþýdd en hafa ekki farið í gegnum yfirlestur. Gæðin eru því misjöfn, en textinn gefur góða hugmynd um efnið. Ef þú hefur áhuga á að taka þátt í að lesa yfir efni, hafðu samband!'
 	},
 	{
 		id: 'gervigreind',

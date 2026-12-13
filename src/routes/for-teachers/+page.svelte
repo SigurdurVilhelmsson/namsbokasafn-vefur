@@ -59,9 +59,11 @@
           <div class="book-icon chemistry">
             <Icon name="flask-conical" size="lg" class="text-[var(--on-accent)]" />
           </div>
+          <!-- All 21 chapters are published. No chapter titles on this page, because they may
+               still change ([USER], 2026-12-13, chemistry sync decision 21). -->
           <div class="book-info">
             <strong>Efnafræði</strong>
-            <span>Kaflar 1-4 tiltækir</span>
+            <span>Kaflar 1–21 tiltækir</span>
           </div>
           <Icon name="chevron-right" size="md" class="text-[var(--text-secondary)] group-hover:text-[var(--accent-strong)]" />
         </a>
@@ -73,11 +75,15 @@
 
         <h3>Beintenglar á kafla</h3>
         <p>Þú getur deilt beintengla á sérstaka kafla með nemendum:</p>
+        <!-- Chapter numbers only: the titles may still change ([USER], 2026-12-13, chemistry sync
+             decision 21), and those of chapters 1, 3 and 4 already differed from the synced
+             toc.json (efni d966748d0). The chapter route takes a two-digit number: /kafli/1 is a
+             404. -->
         <ul class="link-list">
-          <li><code>/efnafraedi-2e/kafli/1</code> - Kafli 1: Grunnhugtök</li>
-          <li><code>/efnafraedi-2e/kafli/2</code> - Kafli 2: Atóm, sameindir og jónir</li>
-          <li><code>/efnafraedi-2e/kafli/3</code> - Kafli 3: Efnatengi og sameindagerð</li>
-          <li><code>/efnafraedi-2e/kafli/4</code> - Kafli 4: Efnaformúlur</li>
+          <li><code>/efnafraedi-2e/kafli/01</code> - Kafli 1</li>
+          <li><code>/efnafraedi-2e/kafli/02</code> - Kafli 2</li>
+          <li><code>/efnafraedi-2e/kafli/03</code> - Kafli 3</li>
+          <li><code>/efnafraedi-2e/kafli/04</code> - Kafli 4</li>
         </ul>
       </section>
 
@@ -112,11 +118,14 @@
         <!-- No chapter's review status is written here: the reader marks every part that has not been
              reviewed ('Vélþýtt efni'). The table that stood here marked chapter 1 'Yfirfarið', a review
              that has not happened ([USER], 2026-12-08). The first sentence is [USER]'s wording.
-             D20: proposed -->
-        <p>Texti efnafræðibókarinnar er vélþýðing yfirfarin af gervigreind. Hver hluti sem hefur ekki farið í gegnum yfirlestur ber merkið „Vélþýtt efni“.</p>
+             Checked by [USER] on 2026-12-13 (chemistry sync decision 22). -->
+        <p>Texti efnafræðibókarinnar er vélþýðing yfirfarin af gervigreind. Hver kaflahluti sem hefur ekki farið í gegnum yfirlestur ber merkið „Vélþýtt efni“.</p>
 
+        <!-- The reader's 'Vélþýtt efni' notice, word for word, with its warning to check facts
+             (PreviewBanner.svelte; [USER], 2026-12-13, chemistry sync decision 19). It replaces
+             'Athugið: Kaflar merktir sem "Vélþýtt" …'. 'Tilkynna villu' opens the feedback form. -->
         <div class="highlight-box warning">
-          <p><strong>Athugið:</strong> Kaflar merktir sem "Vélþýtt" hafa ekki verið yfirfarnir af mönnum. Þeir geta innihaldið þýðingarvillur. Vinsamlegast tilkynna villur gegnum endurgjafar eyðublaðið.</p>
+          <p><strong>Vélþýtt efni.</strong> Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær. <a href="/feedback">Tilkynna villu</a></p>
         </div>
       </section>
 
@@ -134,7 +143,8 @@
              translated copies. The other 437 were not examined for text; 7 of them are retired copies,
              known to leave English text in place, so 7 is a floor, not a count. It replaces three items
              saying most figures, and all text inside figures, were still in English. No count here, so
-             it does not go stale with the next figure run. D20: proposed -->
+             it does not go stale with the next figure run. Checked by [USER] on 2026-12-13
+             (chemistry sync decision 22). -->
         <ul>
           <li><strong>Texti í myndum:</strong> Texti í flestum myndum bókarinnar hefur verið þýddur, en í sumum myndum er hann enn á ensku.</li>
         </ul>
@@ -171,9 +181,10 @@
 
         <!-- [USER]'s wording (2026-12-08) in place of 'Yfirfarið efni', which listed a review by an
              Icelandic expert that has not happened. The heading is the ruled phrase; the paragraph is
-             new. D20: proposed -->
+             new. Checked by [USER] on 2026-12-13 (chemistry sync decision 22), as one text whose
+             first sentence is this heading. -->
         <h3>Vélþýðing yfirfarin af gervigreind</h3>
-        <p>Í efnafræðibókinni fór gervigreind yfir vélþýðinguna frá Erlendi (Miðeind) áður en textinn var birtur. Sú yfirferð er ekki yfirlestur kennara, og hlutar sem hafa ekki farið í gegnum yfirlestur bera áfram merkið „Vélþýtt efni“.</p>
+        <p>Í efnafræðibókinni fór gervigreind yfir vélþýðinguna frá Erlendi (Miðeind) áður en textinn var birtur. Sú yfirferð er ekki yfirlestur kennara og kaflahlutar sem hafa ekki farið í gegnum yfirlestur bera áfram merkið „Vélþýtt efni“.</p>
 
         <h3>Vélþýtt efni</h3>
         <p>Kaflar merktir sem "Vélþýtt" nota háþróaða vélþýðingu en hafa ekki verið yfirfarnir af mönnum. Þetta þýðir:</p>

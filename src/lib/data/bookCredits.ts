@@ -55,7 +55,8 @@ export const BOOK_CREDITS: Record<string, BookCreditDetail> = {
 		prefaceParagraphs: [
 			'Þetta er íslensk þýðing á Chemistry 2e frá OpenStax (Rice University), sem gefin er út undir Creative Commons Attribution 4.0 (CC BY 4.0). Þýðingin er sjálfstætt afleitt verk á ábyrgð Námsbókasafns og er hvorki gefin út né samþykkt af OpenStax.',
 			// The last sentence carries [USER]'s wording, "vélþýðing yfirfarin af gervigreind"
-			// (2026-12-08), in place of the teachers' review, which has not happened. D20: proposed
+			// (2026-12-08), in place of the teachers' review, which has not happened. Checked by
+			// [USER] on 2026-12-13 (chemistry sync decision 22).
 			'Frumþýðing var unnin með vélþýðingarvélinni Erlendi frá Miðeind. Faghugtök byggja á Íðorðabankanum (Stofnun Árna Magnússonar í íslenskum fræðum) og orðasafni Efnafræðifélags Íslands. Textinn sem hér birtist er vélþýðing yfirfarin af gervigreind.'
 		],
 		creditList: [
@@ -63,9 +64,13 @@ export const BOOK_CREDITS: Record<string, BookCreditDetail> = {
 			{ label: 'Vélþýðing', value: 'Erlendur (Miðeind)' },
 			{ label: 'Íðorð', value: 'Íðorðabankinn (Árnastofnun), Efnafræðifélag Íslands' }
 		],
-		note: 'Kaflar merktir „forskoðun" hafa ekki enn farið í gegnum yfirlestur.',
+		// In place of the line about „forskoðun“: the appendices, answer keys and glossary carry
+		// no 'Vélþýtt efni' notice, so this page says it for them, with the notice's warning to
+		// check facts. [USER]'s words (2026-12-13, chemistry sync decision 19).
+		note: 'Kaflahlutar merktir „Vélþýtt efni“ hafa ekki enn farið í gegnum yfirlestur og það sama á við um viðauka, svarlykla og orðasafn. Textinn kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær.',
 		// The book home's, the print routes' and the PDFs' one line: [USER]'s wording
-		// (2026-12-08), then the engine; no ritstjórn line until review happens. D20: proposed
+		// (2026-12-08), then the engine; no ritstjórn line until review happens. Checked by
+		// [USER] on 2026-12-13 (chemistry sync decision 22).
 		summary: 'Vélþýðing yfirfarin af gervigreind. Frumþýðing: Erlendur (Miðeind).'
 	}
 };

@@ -11,6 +11,11 @@
 
   'Tilkynna villu' opens /feedback with this section's book, chapter and
   section filled in (plan step S3.3, register PED-15).
+
+  The notice warns of factual errors as well as translation errors and asks
+  the reader to check what matters, as the AI provider's terms require
+  ([USER], 2026-12-13, chemistry sync decision 19). The pager's screen-reader
+  text (PagedReaderControls.svelte) and /for-teachers carry the same words.
 -->
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
@@ -24,7 +29,7 @@
 	<Icon name="triangle-alert" class="preview-banner__icon" />
 	<p class="preview-banner__text">
 		<strong>Vélþýtt efni.</strong>
-		Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur.
+		Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær.
 		<a class="preview-banner__report" href={feedbackHref({ bok: bookSlug, kafli: chapterSlug, hluti: sectionSlug })}
 			>Tilkynna villu</a
 		>

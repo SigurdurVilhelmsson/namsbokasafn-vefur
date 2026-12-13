@@ -1276,12 +1276,16 @@
 			<div class="paged-nav-sub">
 				{#if mtReport}
 					<!-- The machine-translation notice on every page (S9.4; UI-09, PED-15): the banner's
-					     own words, its name and sentence for screen readers, and its 'Tilkynna villu'.
-					     No new strings. -->
+					     own words, its name and sentences for screen readers, and its 'Tilkynna villu'.
+					     Keep the sentences the same as PreviewBanner.svelte's (warning to check facts:
+					     [USER], 2026-12-13, chemistry sync decision 19). The space before
+					     the sr-only span is load-bearing: Svelte drops whitespace at the start of an
+					     element, so with the space inside it the text ran together as 'Vélþýttefni'.
+					     The space sits at the end of the visible line, which drops it on screen. -->
 					<span class="paged-nav-mt" role="note" aria-label="Vélþýtt efni">
 						<Icon name="triangle-alert" size="sm" class="paged-nav-mt-icon" />
-						<span>Vélþýtt<span class="sr-only">
-								efni. Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur.</span
+						<span>Vélþýtt <span class="sr-only">
+								efni. Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær.</span
 							></span>
 						<a class="paged-nav-mt-report" href={mtReport}>Tilkynna villu</a>
 					</span>

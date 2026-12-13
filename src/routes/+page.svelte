@@ -390,7 +390,7 @@
         <!-- [USER]'s wording, "vélþýðing yfirfarin af gervigreind" (2026-12-08), said of chemistry
              alone: the paused preview books in the catalogue are machine translation with no AI
              pass. It replaces the teachers' review, which has not happened, and the line naming
-             biology. D20: proposed -->
+             biology. Checked by [USER] on 2026-12-13 (chemistry sync decision 22). -->
         <p>
           Efnafræðibókin er vélþýðing yfirfarin af gervigreind.
         </p>
