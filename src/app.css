@@ -1663,6 +1663,10 @@ td:has(> math.assistive-mathml) {
   object-fit: contain;
   transition: transform 0.2s ease-out;
   user-select: none;
+  /* A white ground, as in the text. Many of the book's drawings are dark line
+     art on a transparent background, which the black backdrop above swallows,
+     so an opened drawing looked empty. A photo or an opaque figure covers it. */
+  background-color: #ffffff;
 }
 
 .figure-lightbox-caption {

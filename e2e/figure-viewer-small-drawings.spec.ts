@@ -157,6 +157,10 @@ test.describe('A drawing in the text', () => {
 				await page.locator(`#${p.id}`).click();
 				if (p.opens) {
 					await expect.soft(lightbox(page), `${p.id} opens`).toHaveAttribute('aria-label', `Mynd: ${altOf(p)}`);
+					// On a white ground: much of the book's line art is transparent, and the backdrop is black
+					await expect
+						.soft(lightbox(page).locator('.figure-lightbox-image'), `${p.id}'s ground in the lightbox`)
+						.toHaveCSS('background-color', 'rgb(255, 255, 255)');
 					await page.keyboard.press('Escape');
 					await expect(lightbox(page)).toHaveCount(0);
 				} else {
