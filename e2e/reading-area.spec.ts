@@ -1,7 +1,8 @@
 /**
  * The reading area: nothing in the book text is cut off, a focus ring inside a scroll box keeps
  * its sides, and the reader's settings reach the chapter-end pages, tables and captions
- * (fix/reading-area-overflow-and-settings, 2026-12-09).
+ * (fix/reading-area-overflow-and-settings, 2026-12-09). Inside an example the ring's room comes
+ * out of the text, so a box there stays inside the example's border (ruled 2026-12-13).
  *
  * Each test here fails without the fix it guards: on main, or, for the equation in a list, with
  * the first version of these rules, which let a centred equation hang past a list's left edge;
@@ -103,12 +104,54 @@ const RING_PAGES = [
 ];
 
 const mathsCount = (html: string) => html.split('<mjx-container').length - 1;
+
+/** An aside, a list, a caption, a paragraph or a div opening or closing; or a formula. */
+const EXAMPLE_BOX_SCAN = /<(\/?)(aside|ol|ul|figcaption|p|div)\b([^>]*)>|<mjx-container\b/g;
+const EXAMPLE_CLASS = /\bclass="(?:[^"]*\s)?example(?:\s[^"]*)?"/;
+/**
+ * The lists and captions inside an example that are boxes: a caption holding maths, or a list
+ * holding a formula with nothing but its item between them (in a paragraph or an equation's own
+ * div it is not the list's). A formula in a span of its own counts as the item's, as the CSS has
+ * it. The test finds the boxes on the page itself; this only picks the pages.
+ */
+const boxesInExamples = (html: string): number => {
+	const open: { tag: string; example: boolean; maths: boolean }[] = [];
+	let count = 0;
+	for (const m of html.matchAll(EXAMPLE_BOX_SCAN)) {
+		if (!m[2]) {
+			let wrapped = false;
+			for (let i = open.length - 1; i >= 0; i--) {
+				const el = open[i];
+				if (el.tag === 'figcaption') el.maths = true;
+				else if (el.tag === 'ol' || el.tag === 'ul') {
+					if (!wrapped) el.maths = true;
+					wrapped = true;
+				} else if (el.tag === 'p' || el.tag === 'div') wrapped = true;
+			}
+		} else if (!m[1]) {
+			open.push({ tag: m[2], example: m[2] === 'aside' && EXAMPLE_CLASS.test(m[3]), maths: false });
+		} else {
+			const i = open.map((el) => el.tag).lastIndexOf(m[2]);
+			if (i < 0) continue;
+			const [el] = open.splice(i, 1);
+			const box = el.tag === 'figcaption' || el.tag === 'ol' || el.tag === 'ul';
+			if (box && el.maths && open.some((a) => a.example)) count++;
+		}
+	}
+	return count;
+};
+/**
+ * The sections with a list or caption that is a box inside an example. An example has no side
+ * padding of its own, so there a box's room is padding alone and its text moves in by it.
+ */
+const EXAMPLE_BOX_PAGES = sectionsScored(boxesInExamples, 8);
+
 /**
  * A page for each place the room is written differently. The section with the most maths has only
  * note and example paragraphs in its boxes, which keep their own padding and get no room: it checks
  * that the room stays out of them. The widest list-equation page carries the room in module text
- * and in a list that is a box. Then exercises; the answer key, whose own rule sets margin: 0; and
- * key terms, whose definitions are indented.
+ * and in a list that is a box. Then exercises; the answer key, whose own rule sets margin: 0; key
+ * terms, whose definitions are indented; and the lists and captions in examples.
  */
 const ROOM_PAGES = [
 	...new Set([
@@ -116,7 +159,8 @@ const ROOM_PAGES = [
 		...LIST_EQUATION_PAGES.slice(0, 1),
 		...chapterEndPagesScored('exercises', mathsCount, 1),
 		...chapterEndPagesScored('answer-key', mathsCount, 1),
-		...chapterEndPagesScored('glossary', mathsCount, 1)
+		...chapterEndPagesScored('glossary', mathsCount, 1),
+		...EXAMPLE_BOX_PAGES
 	])
 ];
 
@@ -209,29 +253,85 @@ async function setRoom(page: Page, on: boolean): Promise<number> {
 }
 
 /**
- * Where every text run and every formula drawing of the article is, relative to the article; and
- * the side padding of each reading-area box, to show whether there was room to take out.
+ * A reading-area box inside an example other than a paragraph (a list or a caption), by its left
+ * and right edges relative to the article: its border box, the edge it clips at (its padding box),
+ * its text (its content box), and the padding box of its example; its side padding; and its top
+ * and bottom.
  */
-function textLayout(): { runs: { sample: string; box: number[] }[]; padding: string[] } {
+interface ExampleBox {
+	what: string;
+	tag: string;
+	border: number[];
+	clip: number[];
+	content: number[];
+	example: number[];
+	padding: number[];
+	top: number;
+	bottom: number;
+}
+
+/**
+ * Where every text run and every formula drawing of the article is, relative to the article, and
+ * which box inside an example holds it (its index in `exampleBoxes`, or -1); the side padding of
+ * each reading-area box, to show whether there was room to take out; and the boxes inside examples.
+ */
+function textLayout(): {
+	runs: { sample: string; box: number[]; inExample: number }[];
+	padding: string[];
+	exampleBoxes: ExampleBox[];
+} {
 	const article = document.querySelector('div.reading-content article')!;
 	const origin = article.getBoundingClientRect();
 	const at = (r: DOMRect) => [r.left, r.top, r.right, r.bottom].map((v, i) => v - (i % 2 ? origin.top : origin.left));
-	const runs: { sample: string; box: number[] }[] = [];
+	const boxes = [...article.querySelectorAll('p, dd, figcaption, ol, ul')].filter(
+		(el) => getComputedStyle(el).overflowX === 'auto'
+	);
+	// A paragraph in an example keeps its own padding and gets no room: the lists and captions do
+	const inExamples = boxes.filter((el) => el.closest('aside.example') && !el.matches('p'));
+	const holder = (node: Node) => inExamples.findIndex((box) => box.contains(node));
+	const runs: { sample: string; box: number[]; inExample: number }[] = [];
 	const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
 	const range = document.createRange();
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 		const text = node.textContent ?? '';
 		if (!text.trim() || node.parentElement?.closest('mjx-container, script, style')) continue;
 		range.selectNodeContents(node);
-		for (const rect of range.getClientRects()) runs.push({ sample: text.trim().slice(0, 40), box: at(rect) });
+		for (const rect of range.getClientRects())
+			runs.push({ sample: text.trim().slice(0, 40), box: at(rect), inExample: holder(node) });
 	}
 	for (const svg of article.querySelectorAll('mjx-container > svg'))
-		runs.push({ sample: 'formula', box: at(svg.getBoundingClientRect()) });
-	const padding = [...article.querySelectorAll('p, dd, figcaption, ol, ul')]
+		runs.push({ sample: 'formula', box: at(svg.getBoundingClientRect()), inExample: holder(svg) });
+	const padding = boxes
 		.map((el) => getComputedStyle(el))
-		.filter((cs) => cs.overflowX === 'auto')
 		.map((cs) => `${cs.paddingLeft} ${cs.paddingRight}`);
-	return { runs, padding };
+	// Edges from the computed borders and padding, not clientLeft and clientWidth, which round
+	const sides = (el: Element, prefix: 'border' | 'padding') => {
+		const cs = getComputedStyle(el);
+		const side = (s: string) => parseFloat(cs.getPropertyValue(prefix === 'border' ? `border-${s}-width` : `padding-${s}`));
+		return [side('left'), side('right')];
+	};
+	const exampleBoxes = inExamples.map((el) => {
+		const example = el.closest('aside.example')!;
+		const r = el.getBoundingClientRect();
+		const e = example.getBoundingClientRect();
+		const [bl, br] = sides(el, 'border');
+		const [pl, pr] = sides(el, 'padding');
+		const [xl, xr] = sides(example, 'border');
+		const tag = el.tagName.toLowerCase();
+		const id = el.id || el.closest('figure')?.id || '';
+		return {
+			what: `${tag}${id ? ` (#${id})` : ''} in example #${example.id}`,
+			tag,
+			border: [r.left, r.right].map((v) => v - origin.left),
+			clip: [r.left + bl, r.right - br].map((v) => v - origin.left),
+			content: [r.left + bl + pl, r.right - br - pr].map((v) => v - origin.left),
+			example: [e.left + xl, e.right - xr].map((v) => v - origin.left),
+			padding: [pl, pr],
+			top: r.top - origin.top,
+			bottom: r.bottom - origin.top
+		};
+	});
+	return { runs, padding, exampleBoxes };
 }
 
 test.describe('Reading area: nothing cut off', () => {
@@ -488,10 +588,16 @@ test.describe('Reading area: a focus ring in a scroll box', () => {
 		expect(found).toEqual([]);
 	});
 
-	test('the room for it moves no text', async ({ browser }) => {
-		test.setTimeout(240000);
+	test('the room for it moves no text, except inside an example, where the text moves in by it', async ({
+		browser
+	}) => {
+		test.setTimeout(480000);
 		const moved: string[] = [];
+		const wrong: string[] = [];
 		const roomed = new Set<string>();
+		const inExamples: Record<string, number> = {};
+		const px = (sides: number[]) => sides.map((v) => v.toFixed(1)).join('/');
+		const off = (a: number, b: number) => Math.abs(a - b) > 0.5;
 		for (const url of ROOM_PAGES) {
 			for (const viewport of [PHONE, DESKTOP]) {
 				const page = await openReader(browser, url, viewport);
@@ -504,15 +610,48 @@ test.describe('Reading area: a focus ring in a scroll box', () => {
 				// out; across the pages, some must, or an unmoved text below would mean nothing
 				if (withRoom.padding.some((sides, i) => sides !== withoutRoom.padding[i])) roomed.add(url);
 				const where = `${url} (${viewport.width}px)`;
-				expect(withoutRoom.runs.length, `${where}: lines broke differently`).toBe(withRoom.runs.length);
-				withRoom.runs.forEach((run, i) => {
-					const by = Math.max(...run.box.map((v, k) => Math.abs(v - withoutRoom.runs[i].box[k])));
+
+				// Inside an example, which has no side padding of its own: the box keeps its edges, so
+				// it clips inside the example's border, and its text moves in by the room
+				const boxes = withRoom.exampleBoxes;
+				expect(withoutRoom.exampleBoxes.length, `${where}: the boxes in examples differ`).toBe(boxes.length);
+				boxes.forEach((box, i) => {
+					const bare = withoutRoom.exampleBoxes[i];
+					const room = [box.padding[0] - bare.padding[0], box.padding[1] - bare.padding[1]];
+					const name = `${where}: ${box.what}`;
+					inExamples[box.tag] = (inExamples[box.tag] ?? 0) + 1;
+					if (room[0] + room[1] <= 0) wrong.push(`${name} has no room`);
+					if (off(box.border[0], bare.border[0]) || off(box.border[1], bare.border[1]))
+						wrong.push(`${name}: its edges moved from ${px(bare.border)} to ${px(box.border)}`);
+					if (off(box.content[0], bare.content[0] + room[0]) || off(box.content[1], bare.content[1] - room[1]))
+						wrong.push(
+							`${name}: its text, at ${px(bare.content)}, moved to ${px(box.content)}, not in by the room (${px(room)})`
+						);
+					if (box.clip[0] < box.example[0] - 0.5 || box.clip[1] > box.example[1] + 0.5)
+						wrong.push(`${name}: it clips at ${px(box.clip)}, past the example's padding edge at ${px(box.example)}`);
+				});
+
+				// Elsewhere no text moves, but for the lines a box in an example re-wrapped, which move
+				// what follows it down by its change in height
+				const outside = withRoom.runs.filter((run) => run.inExample < 0);
+				const bareOutside = withoutRoom.runs.filter((run) => run.inExample < 0);
+				expect(bareOutside.length, `${where}: lines broke differently`).toBe(outside.length);
+				outside.forEach((run, i) => {
+					const bare = bareOutside[i];
+					const down = boxes.reduce((sum, box, j) => {
+						const b = withoutRoom.exampleBoxes[j];
+						return b.bottom <= bare.box[1] + 0.5 ? sum + (box.bottom - box.top) - (b.bottom - b.top) : sum;
+					}, 0);
+					const by = Math.max(...run.box.map((v, k) => Math.abs(v - bare.box[k] - (k % 2 ? down : 0))));
 					if (by > 0.5) moved.push(`${where}: "${run.sample}" moved ${by.toFixed(1)}px`);
 				});
 				await page.context().close();
 			}
 		}
 		expect(roomed.size, 'no page has a box with room to take out').toBeGreaterThan(0);
+		expect(inExamples.figcaption ?? 0, 'no caption in an example was measured').toBeGreaterThan(0);
+		expect((inExamples.ol ?? 0) + (inExamples.ul ?? 0), 'no list in an example was measured').toBeGreaterThan(0);
+		expect(wrong).toEqual([]);
 		expect(moved).toEqual([]);
 	});
 });
