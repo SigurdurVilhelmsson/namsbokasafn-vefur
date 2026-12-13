@@ -1079,13 +1079,17 @@ article.cnx-module strong {
    A scroll box also cuts the focus ring app.css draws 4px outside a focused
    link, term or display equation, where that passes the box's padding edge. So
    the boxes get 6px of padding at the sides with an equal negative margin: the
-   edge moves out and the text stays where it was. Room a box already has is
+   edge moves out and the text stays where it was. Not inside an example, which
+   has no side padding of its own: there the edge would move out over the
+   example's border, so the room is the padding alone. Room a box already has is
    kept: a note's or an example's paragraphs have 10-30px of padding, and a
    list's left padding holds its numbers.
-   Known costs: the ring is still cut above and below, where what takes focus
-   is on a box's first or last line; a list that becomes a scroll box no longer
-   collapses margins through itself, so it can sit a few pixels taller; and a
-   word too long for its line breaks mid-word.
+   Known costs: inside an example, the lines of a list or caption that is a box
+   are narrower and re-wrap, a list's by 6px at its end and a caption's by 12px,
+   6px at each side; the ring is still cut above and below, where what takes
+   focus is on a box's first or last line; a list that becomes a scroll box no
+   longer collapses margins through itself, so it can sit a few pixels taller;
+   and a word too long for its line breaks mid-word.
    Screen only, and the reading area only: on paper a scroll box would cut its
    overflow off for good. Ctrl+P prints with print media; the PDFs are made from
    the /print pages under screen media, and those have no reading area. */
@@ -1142,6 +1146,22 @@ article.cnx-module strong {
     :is(ol, ul):has(> li > mjx-container, > li > span > mjx-container) {
     padding-inline-end: 6px;
     margin-inline-end: -6px;
+  }
+
+  /* An example has no side padding (aside.example, above), so in one the
+     negative margin would put a box's edge 6px past the example's padding edge,
+     over its 2px border and 4px beyond, and maths that overflows the box would
+     paint there. Inside an example the room is the padding alone: the text moves
+     in by it. */
+  div.reading-content
+    article.cnx-module
+    aside.example
+    :is(dd, figcaption):has(mjx-container),
+  div.reading-content
+    article.cnx-module
+    aside.example
+    :is(ol, ul):has(> li > mjx-container, > li > span > mjx-container) {
+    margin-inline: 0;
   }
 
   div.reading-content {

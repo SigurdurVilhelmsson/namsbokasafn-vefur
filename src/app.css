@@ -2414,6 +2414,51 @@ figure[data-figure-review]::before {
     padding: 3pt 4pt;
   }
 
+  /* Three tables are wider than an A4 column even so, and were cut at the page's edge: 2.3's
+     (Tafla 2.4) by 68 px, 20.1's by 197 (its sixth column) and appendix M's by 138 (with 29 of
+     its formulas). By [USER]'s ruling of 2026-12-13 they print in smaller type, each in the
+     largest half point at which it fits the column, 610 px at A4 (the page area less the
+     layout's 16 px sides): 8.5pt, 7pt and 7.5pt, at which they need 599, 607 and 599 px. Their
+     header cells keep their 10.5 to 10 ratio to the body cells, their formulas the 11 to 10 of
+     the rule above (which this outranks), and their cell padding is the 3pt 4pt above at 10pt,
+     scaled with the type. Keyed on the tables' ids, which come from OpenStax's CNXML: CSS cannot
+     tell a table that will be cut from one that will not, so this way no other table changes.
+     If a source refresh renamed one, this would no longer reach it, and
+     e2e/print-wide-tables.spec.ts, which finds the three by id, fails when chemistry is synced
+     and an id is missing. The smallest glyphs are 20.1's formula subscripts, about 5.25pt */
+  div.reading-content article table#fs-idm87646592 {
+    font-size: 8.5pt;
+  }
+
+  div.reading-content article table#fs-idp53743808 {
+    font-size: 7pt;
+  }
+
+  div.reading-content article table#fs-idp343615296 {
+    font-size: 7.5pt;
+  }
+
+  div.reading-content
+    article
+    table:is(#fs-idm87646592, #fs-idp53743808, #fs-idp343615296)
+    th {
+    font-size: 1.05em;
+  }
+
+  div.reading-content
+    article
+    table:is(#fs-idm87646592, #fs-idp53743808, #fs-idp343615296)
+    :is(th, td) {
+    padding: 0.3em 0.4em;
+  }
+
+  div.reading-content
+    article
+    table:is(#fs-idm87646592, #fs-idp53743808, #fs-idp343615296)
+    mjx-container[jax="SVG"] {
+    font-size: 1.1em !important;
+  }
+
   /* ----------------------------------------
    * IMAGES AND FIGURES
    * ---------------------------------------- */

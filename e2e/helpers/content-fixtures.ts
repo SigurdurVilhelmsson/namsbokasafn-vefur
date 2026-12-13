@@ -302,8 +302,9 @@ export function firstModuleSection(slug: string): string | null {
 }
 
 /**
- * Reader URL of the book's first answer-key page, or null. Its `.reading-content` is in the
- * prerendered HTML; a section page's arrives only once the app has fetched the section.
+ * Reader URL of the book's first answer-key page, or null. Its prerendered HTML holds the book
+ * layout, with its default width class, but no `.reading-content`: the answer key's reading area,
+ * like a section's, arrives only when the app renders it.
  */
 export function firstAnswerKeyPage(slug: string): string | null {
 	const entry = readToc(slug)?.answerKey?.[0];
