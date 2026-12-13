@@ -77,8 +77,8 @@
         <p>Þú getur deilt beintengla á sérstaka kafla með nemendum:</p>
         <!-- Chapter numbers only: the titles may still change ([USER], 2026-12-13, chemistry sync
              decision 21), and those of chapters 1, 3 and 4 already differed from the synced
-             toc.json (efni d966748d0). The chapter route takes a two-digit number: /kafli/1 is a
-             404. -->
+             toc.json (efni d966748d0). The addresses use two digits, as the book's own links do;
+             the one-digit /kafli/1 opens chapter 1 too (checked on namsbokasafn.is, 2026-12-13). -->
         <ul class="link-list">
           <li><code>/efnafraedi-2e/kafli/01</code> - Kafli 1</li>
           <li><code>/efnafraedi-2e/kafli/02</code> - Kafli 2</li>
