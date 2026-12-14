@@ -371,6 +371,41 @@ export function openFigure(img: HTMLImageElement, opener?: HTMLElement): void {
 }
 
 /**
+ * Whether a drawing in the text opens in the lightbox: when it is drawn more than 100 px wide
+ * and more than 35 px high, or when it is drawn narrower than its own picture (by more than
+ * 1 px) and that picture is more than 100 px wide.
+ *
+ * The drawn-size gate keeps small icons out. The book draws its chemical drawings and formulas
+ * at their own size or at OpenStax's smaller size, many of them under 100 px high, so the height
+ * limit is 35 px, and a drawing shown smaller than its own picture opens at any height, because
+ * the lightbox shows it larger. The 100 px floor on the picture's own width keeps small icons
+ * out of that second rule. One-line formulas drawn at their own size stay in the text.
+ *
+ * It reads what a browser reports: `width` and `height` are the drawn size, `naturalWidth` the
+ * picture's own width, which is 0 until the picture has loaded, so until then only the drawn
+ * size counts.
+ */
+export function opensInViewer({
+	width,
+	height,
+	naturalWidth
+}: {
+	width: number;
+	height: number;
+	naturalWidth: number;
+}): boolean {
+	return (width > 100 && height > 35) || (naturalWidth > 100 && width < naturalWidth - 1);
+}
+
+/**
+ * The zoom cursor on a drawing that opens in the lightbox. app.css gives every image in the text
+ * the zoom cursor, so one that does not open takes its parent's cursor instead (a link's, in a link).
+ */
+function markZoomable(img: HTMLImageElement): void {
+	img.style.cursor = opensInViewer(img) ? 'zoom-in' : 'inherit';
+}
+
+/**
  * Svelte action for figure viewer
  * Attach to a container element to enable lightbox on all images within
  */
@@ -384,19 +419,22 @@ export function figureViewer(node: HTMLElement) {
 		// Check if clicked on an image
 		if (target.tagName === 'IMG') {
 			const img = target as HTMLImageElement;
-			// Don't open lightbox for small icons or decorative images
-			if (img.width > 100 && img.height > 100) {
+			// Small icons and one-line formulas stay in the text
+			if (opensInViewer(img)) {
 				event.preventDefault();
 				showLightbox(img, state);
 			}
 		}
 	}
 
-	// Add cursor style to images
-	const images = node.querySelectorAll('img');
-	images.forEach((img) => {
-		if (img.width > 100 && img.height > 100) {
-			img.style.cursor = 'zoom-in';
+	// The zoom cursor on each drawing that opens. A picture that has not loaded yet has no own
+	// size (and, without width and height attributes, no drawn size), so it is looked at again
+	// when it loads.
+	const loads = new AbortController();
+	node.querySelectorAll('img').forEach((img) => {
+		markZoomable(img);
+		if (!img.complete) {
+			img.addEventListener('load', () => markZoomable(img), { once: true, signal: loads.signal });
 		}
 	});
 
@@ -405,6 +443,7 @@ export function figureViewer(node: HTMLElement) {
 	return {
 		destroy() {
 			node.removeEventListener('click', handleClick);
+			loads.abort();
 			viewers.delete(node);
 			closeLightbox(state);
 		}
