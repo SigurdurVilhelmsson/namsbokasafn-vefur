@@ -75,8 +75,10 @@ export const books: BookConfig[] = [
       publisher: 'OpenStax, Rice University',
       sourceUrl: 'https://openstax.org/details/books/chemistry-2e',
       translators: MACHINE_TRANSLATION_CREDIT,
+      // No longer says the text was localised: metric units and Icelandic examples have not been
+      // done. The print pages and the PDFs render this ([USER], 2026-12-13, chemistry sync decision 20).
       modifications:
-        'Þýtt á íslensku og staðfært úr Chemistry 2e. Breytingarnar fela í sér þýðingu á texta, hugtökum, dæmum og myndatextum yfir á íslensku.',
+        'Þýtt á íslensku úr Chemistry 2e. Breytingarnar fela í sér þýðingu á texta, hugtökum, dæmum, myndatextum og texta í flestum myndum yfir á íslensku.',
       derivativeLicence: 'CC-BY-4.0',
       derivativeLicenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
       provenanceRef: '/provenance/provenance.md',
@@ -86,7 +88,8 @@ export const books: BookConfig[] = [
           obtained: '2025-09-01',
           licenceAtObtaining: 'CC-BY-4.0',
           licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
-          chaptersCovered: 'Frumþýðingargrunnur (Word-útgáfa)'
+          // What each source covers ([USER], 2026-12-13, chemistry sync decision 20)
+          chaptersCovered: 'Formáli (Word-útgáfa)'
         },
         {
           format: 'cnxml',
@@ -96,7 +99,7 @@ export const books: BookConfig[] = [
           upstreamRepo: 'osbooks-chemistry-bundle',
           collection: 'chemistry-2e',
           upstreamChangeCommit: 'd91a52cb (2026-04-23, eftir sókn — afritið helst CC BY)',
-          chaptersCovered: 'Yfirlesnir kaflar'
+          chaptersCovered: 'Allir kaflar og viðaukar'
         }
       ]
     },
@@ -142,8 +145,10 @@ export const books: BookConfig[] = [
       publisher: 'OpenStax, Rice University',
       sourceUrl: 'https://openstax.org/details/books/biology-2e',
       translators: 'Þórhallur Halldórsson',
+      // No longer says the text was localised, as for chemistry ([USER], 2026-12-13, chemistry sync
+      // decision 20); biology's licence page renders this
       modifications:
-        'Þýtt á íslensku og staðfært úr Biology 2e. Breytingarnar fela í sér þýðingu á texta, hugtökum, dæmum og myndatextum yfir á íslensku.',
+        'Þýtt á íslensku úr Biology 2e. Breytingarnar fela í sér þýðingu á texta, hugtökum, dæmum og myndatextum yfir á íslensku.',
       derivativeLicence: 'CC-BY-4.0',
       derivativeLicenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
       provenanceRef: '/provenance/provenance.md',

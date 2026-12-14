@@ -377,7 +377,10 @@ pages, which a plain touch test does not show. This is the check that matters mo
 - [ ] 'Samfellt skrun' is reached before the objectives. **After switching to it, a
       say-all reads the section to the end** (M9's acceptance).
 - [ ] The bar's marker reads "Vélþýtt efni. Þessi eining hefur ekki enn verið yfirlesin
-      og kann að innihalda þýðingarvillur."; 'Ljúka kafla' is announced as a button.
+      og kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar
+      upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær."
+      (the notice's words since 2026-12-13, chemistry sync decision 19);
+      'Ljúka kafla' is announced as a button.
 - [ ] In scrolled mode the section reads top to bottom as before.
 
 ---
