@@ -1486,11 +1486,14 @@ td:has(> math.assistive-mathml) {
 /* TABLES                                    */
 /* ========================================== */
 
+/* Table and caption text follows the reader's text size (15px and 14px at the default 16px,
+   as before). content.css sizes module-page tables and captions the same way; these rules
+   are what chapter-end pages and every table header get. */
 .reading-content table {
   width: 100%;
   border-collapse: collapse;
   margin: 2rem 0;
-  font-size: 0.9375rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.9375);
   line-height: 1.5;
 }
 
@@ -1509,7 +1512,7 @@ td:has(> math.assistive-mathml) {
 .reading-content th {
   background-color: var(--bg-tertiary);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   text-transform: uppercase;
   letter-spacing: 0.025em;
   color: var(--text-primary);
@@ -1528,7 +1531,7 @@ td:has(> math.assistive-mathml) {
 .reading-content table caption {
   caption-side: bottom;
   padding: 0.75rem 0;
-  font-size: 0.9375rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.9375);
   font-style: italic;
   color: var(--text-secondary);
   text-align: left;
@@ -1716,7 +1719,7 @@ td:has(> math.assistive-mathml) {
 
 .reading-content figcaption {
   margin-top: 1.25rem;
-  font-size: 0.875rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   font-style: italic;
   line-height: 1.5;
   color: var(--text-secondary);
