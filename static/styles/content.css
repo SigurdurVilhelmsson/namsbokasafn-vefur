@@ -660,8 +660,44 @@ article.cnx-module div.equation.unnumbered .equation-number {
   background-color: #ffffff;
 }
 
-.media-inline.scaled-down img {
+/* A drawing that stays inside a paragraph or a table cell gets the white ground
+   an inline drawing between paragraphs gets (above). Many are line art on a
+   transparent background, which the dark page swallows (black on near-black),
+   and some use white as if it were the paper. efni writes one as
+   `span.scaled-down` in an example or exercise paragraph or a table cell, or
+   unclassed, as a bare image in the paragraph or cell. A ground only, in both
+   themes: the dark theme's card padding would move the line it sits in. */
+div.reading-content span.scaled-down img,
+div.reading-content p > img,
+div.reading-content :is(td, th) > img {
+  background-color: #ffffff;
+}
+
+/* A scaled-down drawing inside a paragraph gets the same 60% as one between
+   paragraphs ([USER] ruling 2026-12-10, efni's B11a). efni writes a drawing that
+   stays inside an example or exercise paragraph, or a table cell, as
+   `span.scaled-down`; without this its only cap was Tailwind's 100%, so on a
+   phone it could fill the column where OpenStax's stops at 60% of it. OpenStax
+   draws a scaled-down drawing at 60% of the box it sits in where that is less
+   than its own size, and efni's renderer gives a `scaled-down` drawing 60% of
+   its original picture's width (its B1b, B1c), so the two together draw
+   OpenStax's 0.6 x min(own width, box). efni writes a paragraph's
+   `scaled-down-30` drawings as `span.scaled-down` too, at their print size, so
+   the cap reaches them as well, and on a small phone narrows them (efni's B7). */
+.media-inline.scaled-down img,
+span.scaled-down img {
   max-width: 60%;
+}
+
+/* Except in a table cell, where the drawing keeps its own size up to the cell's
+   width. There the 60% resolves against the cell, and the cell is as wide as our
+   table layout makes it, which in chemistry's appendices H and I is narrower
+   than OpenStax's. Measured at 1280 px (efni's round-3 image-rulings evidence),
+   19 of those 20 structures draw at OpenStax's width without the cap; with it,
+   six draw at 0.60-0.81 of OpenStax's width. (On a phone both are wider than
+   OpenStax's.) */
+:is(td, th) span.scaled-down img {
+  max-width: 100%;
 }
 
 /* ==============================================

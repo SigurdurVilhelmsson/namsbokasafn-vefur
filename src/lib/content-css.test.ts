@@ -425,3 +425,39 @@ describe('content.css dark answer-key boxes', () => {
 		);
 	});
 });
+
+/**
+ * A drawing that stays inside a paragraph or a table cell gets the white ground an inline drawing
+ * between paragraphs gets: many are line art on a transparent background, black on the dark page.
+ * efni writes one as `span.scaled-down`, or unclassed, as a bare image in the paragraph or cell.
+ */
+describe('content.css drawings that stay inside a paragraph or a table cell', () => {
+	it('sit on white, whether efni wraps them in span.scaled-down or writes them bare', () => {
+		const rule = RULES.find((r) => r.selectors.includes('div.reading-content span.scaled-down img'));
+		expect(rule?.body).toMatch(/background-color:\s*#ffffff/);
+		expect(rule?.selectors).toEqual(
+			expect.arrayContaining(['div.reading-content p > img', 'div.reading-content :is(td, th) > img'])
+		);
+	});
+});
+
+/**
+ * efni's B11a ([USER] ruling 2026-12-10): a scaled-down drawing that stays inside a paragraph
+ * (`span.scaled-down`) gets the 60% cap a scaled-down drawing between paragraphs gets.
+ */
+describe('content.css scaled-down drawings inside paragraphs', () => {
+	it('caps them at 60%', () => {
+		expect(ruleFor('span.scaled-down img')).toMatch(/max-width:\s*60%/);
+	});
+
+	it('with the very rule that caps one between paragraphs', () => {
+		const rule = RULES.find((r) => r.selectors.includes('span.scaled-down img'));
+		expect(rule?.selectors).toContain('.media-inline.scaled-down img');
+	});
+
+	// In a table cell the 60% would resolve against the cell, which our table layout makes
+	// narrower than OpenStax's (efni's B11a-td): there the drawing keeps Tailwind's 100%
+	it('but not in a table cell', () => {
+		expect(ruleFor(':is(td, th) span.scaled-down img')).toMatch(/max-width:\s*100%/);
+	});
+});
