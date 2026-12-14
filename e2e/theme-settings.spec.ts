@@ -174,7 +174,7 @@ const SECTION = (() => {
 	return book ? firstModuleSection(book) : null;
 })();
 
-/** A page whose .reading-content is prerendered (a section's arrives only after the app fetches it) */
+/** A page whose book layout, with its default width class, is prerendered */
 const ANSWER_KEY = (() => {
 	const book = publishedBook();
 	return book ? firstAnswerKeyPage(book) : null;
@@ -225,8 +225,32 @@ test.describe('Pre-paint: the stored theme and line width apply before the app r
 			return value;
 		}, name);
 
-	const readingWidth = (page: Page) =>
-		page.locator('.reading-content').first().evaluate((el) => getComputedStyle(el).maxWidth);
+	/**
+	 * With the app's JavaScript blocked: the max-width a reading area gets where the book layout puts
+	 * one. No page prerenders a reading area: a section's and an answer key's arrive when the app
+	 * renders them. (The answer key's used to be prerendered empty, a second one around the app's,
+	 * which doubled its padding.) So a probe stands in for it, inside the element that carries the
+	 * layout's prerendered width class, which the stored width must outrank. With the app running
+	 * the real one exists, and the test there reads it (realReadingWidth)
+	 */
+	const probeReadingWidth = (page: Page) =>
+		page.evaluate(() => {
+			const layout = document.querySelector('[class*="line-width-"]');
+			if (!layout) return 'no prerendered book layout';
+			const probe = document.createElement('div');
+			probe.className = 'reading-content';
+			layout.append(probe);
+			const value = getComputedStyle(probe).maxWidth;
+			probe.remove();
+			return value;
+		});
+
+	/** With the app running: the max-width of the reading area the app rendered, the one a reader sees */
+	async function realReadingWidth(page: Page) {
+		const area = page.locator('div.reading-content');
+		await expect(area, 'the reading area the app rendered').toHaveCount(1);
+		return area.evaluate((el) => getComputedStyle(el).maxWidth);
+	}
 
 	test("with the app's JavaScript blocked, a stored 'dark' makes <html> dark at DOMContentLoaded", async ({
 		page
@@ -255,7 +279,7 @@ test.describe('Pre-paint: the stored theme and line width apply before the app r
 		expect(await atDomContentLoaded(page)).toEqual({ dark: false, lineWidth: 'narrow' });
 		const narrow = await token(page, '--line-width-narrow');
 		expect(narrow, 'the prerendered default is a different width').not.toBe(await token(page, '--line-width-medium'));
-		expect(await readingWidth(page)).toBe(narrow);
+		expect(await probeReadingWidth(page)).toBe(narrow);
 	});
 
 	test('with the app running, a stored width still gives way to the reader\'s next choice', async ({ page }) => {
@@ -263,12 +287,12 @@ test.describe('Pre-paint: the stored theme and line width apply before the app r
 		await prepare(page, '{"_version":1,"_born":1,"lineWidth":"narrow"}');
 		await page.goto(SECTION!);
 		await page.waitForLoadState('networkidle');
-		expect(await readingWidth(page)).toBe(await token(page, '--line-width-narrow'));
+		expect(await realReadingWidth(page)).toBe(await token(page, '--line-width-narrow'));
 
 		await page.getByRole('button', { name: 'Stillingar', exact: true }).filter({ visible: true }).first().click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByRole('group', { name: 'Línubreidd', exact: true }).getByRole('radio', { name: /Breitt/ }).click();
-		await expect.poll(() => readingWidth(page)).toBe(await token(page, '--line-width-wide'));
+		await expect.poll(() => realReadingWidth(page)).toBe(await token(page, '--line-width-wide'));
 	});
 });
 
