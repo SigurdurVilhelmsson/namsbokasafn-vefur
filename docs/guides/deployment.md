@@ -207,8 +207,27 @@ deploy.
 A content deploy publishes new pages from efni. It runs in the lane too, so the
 lane is still the only place a deploy starts, and after it the lane's content
 is the server's again. Written 2026-11-05 for the chemistry release (efni
-register §C207). It has not run yet; correct it where the first run shows it
-wrong.
+register §C207). It first ran on 2026-12-15, for chemistry: efni `190a78642`
+with vefur `e16ffa0`, build `1797326145572`. Apart from step 1 (below), it ran
+as written, and the live checks matched the build. Correct it where a later
+run shows it wrong.
+
+**What the first run showed** (2026-12-15):
+
+- Step 1's `worktree add` fails when the release checkout is already there,
+  and it was, kept from earlier checks. Move the existing one to the commit
+  instead, after the fetch, with
+  `git -C ~/dev/repos/namsbokasafn-efni-release checkout --detach $sha`; the
+  two checks after it still apply.
+- Step 3's dry run lists files by size and time, so it cannot show a file whose
+  content changed but whose size did not: a picture redrawn at the same byte
+  size was listed at both efni commits. Step 6's checksum comparison is the
+  check that sees such a change.
+- Step 5's `validate-content.js` printed 38 warnings, "Section renamed but not
+  redirected … now 404s". They name addresses from the slug map's history, none
+  of them a live page. Step 4 is the redirect gate; only an error in
+  `validate-content.js` is a stop.
+- Chemistry's offline download grew from 345 MB to 467 MB.
 
 **Before you start.** Each of these is a stop:
 
