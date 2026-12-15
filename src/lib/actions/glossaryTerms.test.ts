@@ -85,9 +85,19 @@ vi.mock('$lib/utils/html', () => ({
 
 // --- Helpers ---
 
-/** Create a container with dfn.term elements */
+/**
+ * Create a container with dfn.term elements. `after` is text placed right after the
+ * <dfn> in its paragraph; `afterWrapped` is the same, inside a <span>, as bionic
+ * reading or a highlight wraps text.
+ */
 function createContentNode(
-	dfnSpecs: Array<{ text: string; dataTerm?: string; dataEn?: string }>
+	dfnSpecs: Array<{
+		text: string;
+		dataTerm?: string;
+		dataEn?: string;
+		after?: string;
+		afterWrapped?: string;
+	}>
 ): HTMLDivElement {
 	const container = document.createElement('div');
 	for (const spec of dfnSpecs) {
@@ -100,7 +110,12 @@ function createContentNode(
 		if (spec.dataEn) {
 			dfn.setAttribute('data-en', spec.dataEn);
 		}
-		container.appendChild(document.createElement('p')).appendChild(dfn);
+		const p = container.appendChild(document.createElement('p'));
+		p.appendChild(dfn);
+		if (spec.after !== undefined) p.appendChild(document.createTextNode(spec.after));
+		if (spec.afterWrapped !== undefined) {
+			p.appendChild(document.createElement('span')).textContent = spec.afterWrapped;
+		}
 	}
 	return container;
 }
@@ -725,6 +740,91 @@ describe('glossaryTerms action', () => {
 				'Skilgreining: efni (Matter)'
 			);
 			action.destroy();
+		});
+
+		// 🔴 The 12 Dec 2026 display ruling "gloss" (fix): efni's Fable text writes some
+		// glosses AFTER the term, outside the <dfn>, so adding ours printed the English
+		// twice ("tvíhegða (e. amphiprotic) (e. amphiprotic)"). The three shapes below
+		// are copied from efni d2b20edd3's 14.1 and 19.2, the only three of 1,615
+		// data-en terms in chemistry whose following text opens "(e. ".
+		describe('when the text right after a <dfn> already opens a gloss', () => {
+			it('adds no gloss to any of the three published shapes', async () => {
+				const node = createContentNode([
+					{ text: 'tvíhegða', dataEn: 'amphiprotic', after: ' (e. amphiprotic) eða, almennar, ' },
+					{ text: 'tvíhegða', dataEn: 'amphoteric', after: ' (e. amphoteric), en það hugtak' },
+					{ text: 'klóefni', dataEn: 'chelate', after: ' (e. chelate, borið fram „KEY-late“), úr' }
+				]);
+				const action = glossaryTerms(node, { bookSlug: 'efnafraedi-2e' });
+				await flush();
+
+				expect(glossOf(node)).toEqual([]);
+				action.destroy();
+			});
+
+			// Control: 155 chemistry terms are followed by a bracket that is not a gloss
+			// („(einni“, „(Mynd“); the rule must key on "(e. ", never on any bracket.
+			it('still glosses a term followed by an ordinary bracket', async () => {
+				const node = createContentNode([{ text: 'mól', dataEn: 'mole', after: ' (Mynd 3.2) er' }]);
+				const action = glossaryTerms(node, { bookSlug: 'efnafraedi-2e' });
+				await flush();
+
+				expect(glossOf(node)).toEqual([' (e. mole)']);
+				action.destroy();
+			});
+
+			it('still glosses a term when "(e. " comes later in the sentence', async () => {
+				const node = createContentNode([
+					{ text: 'efni', dataEn: 'matter', after: ' er það sem frumefni (e. element) mynda' }
+				]);
+				const action = glossaryTerms(node, { bookSlug: 'efnafraedi-2e' });
+				await flush();
+
+				expect(glossOf(node)).toEqual([' (e. matter)']);
+				action.destroy();
+			});
+
+			// Bionic reading and highlights wrap the text that follows a term in
+			// elements, so the check reads what follows, not one text node.
+			it('reads the following text through an element that wraps it', async () => {
+				const node = createContentNode([
+					{ text: 'tvíhegða', dataEn: 'amphiprotic', afterWrapped: ' (e. amphiprotic) eða' }
+				]);
+				const action = glossaryTerms(node, { bookSlug: 'efnafraedi-2e' });
+				await flush();
+
+				expect(glossOf(node)).toEqual([]);
+				action.destroy();
+			});
+
+			it('stays the same after the setting is turned off and on', async () => {
+				const node = createContentNode([
+					{ text: 'klóefni', dataEn: 'chelate', after: ' (e. chelate, borið fram „KEY-late“), úr' },
+					{ text: 'efni', dataEn: 'matter', after: ' er' }
+				]);
+				const before = node.textContent;
+				const action = glossaryTerms(node, { bookSlug: 'efnafraedi-2e' });
+				await flush();
+				mockShowTermEnglish.set(false);
+				await flush();
+				expect(node.textContent).toBe(before);
+				mockShowTermEnglish.set(true);
+				await flush();
+
+				expect(glossOf(node)).toEqual([' (e. matter)']);
+				action.destroy();
+			});
+
+			// The ruling names the section text's <dfn>; a key-terms <dt> carries its
+			// gloss in its own text, and what follows it is the <dd>.
+			it('leaves a key-terms <dt> as it was, whatever its <dd> starts with', async () => {
+				const node = createKeyTermsNode([{ text: 'afrúning', dataEn: 'rounding' }]);
+				node.querySelector('dd')!.textContent = '(e. rounding) Skilgreining.';
+				const action = glossaryTerms(node, { bookSlug: 'efnafraedi-2e' });
+				await flush();
+
+				expect(glossOf(node)).toEqual([' (e. rounding)']);
+				action.destroy();
+			});
 		});
 
 		// Ruling (i), 2026-10-03: the key-terms <dt> carries data-en too, and

@@ -286,6 +286,25 @@ function lookupEnglish(
 const TERM_EN_CLASS = 'term-en';
 
 /**
+ * Whether the published text right after a term already opens an English gloss.
+ *
+ * efni's Fable text writes some glosses AFTER the term, outside it:
+ * `<dfn class="term" data-en="chelate">klóefni</dfn> (e. chelate, …)`. Adding ours
+ * there printed the English twice (the 12 Dec 2026 display ruling "gloss": 3 of
+ * chemistry's 1,615 data-en terms at efni d2b20edd3, in 14.1 and 19.2). Reads the
+ * text of the following siblings, not one text node, because bionic reading and
+ * highlights wrap that text in elements. Keyed on the "(e. " marker only: 155
+ * chemistry terms are followed by an ordinary bracket and keep their gloss.
+ */
+function glossFollows(el: HTMLElement): boolean {
+	let after = '';
+	for (let n = el.nextSibling; n && after.length < 4; n = n.nextSibling) {
+		after = (after + (n.textContent || '')).trimStart();
+	}
+	return /^\(e\.\s/.test(after);
+}
+
+/**
  * An element's own text, excluding any English gloss THIS action injected.
  *
  * Everything that reasons about a term's text — the matcher's tiers, the
@@ -571,6 +590,10 @@ export function glossaryTerms(node: HTMLElement, options: GlossaryTermsOptions) 
 
 			// "R (e. R)" helps nobody. efni's own annotator skips this case.
 			if (dataEn.toLowerCase() === text.toLowerCase()) continue;
+
+			// The text already glosses the term right after it, outside the element. Section
+			// text only: a key-terms <dt> carries its gloss in its own text.
+			if (termEl.tagName === 'DFN' && glossFollows(termEl)) continue;
 
 			// The English word carries lang="en", so a screen reader says it in English (SF.5,
 			// PED-05); '(e. …)' is Icelandic shorthand and stays in the page's language. The
