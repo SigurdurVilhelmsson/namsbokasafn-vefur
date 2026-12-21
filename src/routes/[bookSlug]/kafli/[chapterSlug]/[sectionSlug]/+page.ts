@@ -5,9 +5,11 @@ import {
 	findSectionBySlug,
 	getChapterFolder,
 	getSectionPath,
+	canonicalSectionPath,
 	ContentLoadError
 } from '$lib/utils/contentLoader';
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
+import { browser } from '$app/environment';
 import type { NavigationContext } from '$lib/types/content';
 import { books } from '$lib/types/book';
 import {
@@ -71,7 +73,7 @@ export async function entries() {
 	return entries;
 }
 
-export const load: PageLoad = async ({ params, fetch }) => {
+export const load: PageLoad = async ({ params, fetch, url }) => {
 	const { bookSlug, chapterSlug, sectionSlug } = params;
 
 	try {
@@ -98,6 +100,25 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		}
 
 		const { chapter, section: currentSection } = result;
+
+		// One address per section. findSectionBySlug also resolves the bare number ("6-4"), an
+		// unpadded chapter ("6") and a split-slug book's "{n}-exercises", and the page used to
+		// render under that address and name it as its own canonical: Search Console listed 270
+		// bare-number URLs beside the long ones (2026-12-21). Send each on to the address the
+		// sitemap lists. The query string goes along (?lestur=sidur); a #fragment cannot, since
+		// load never sees it. Only in the browser: the prerenderer, which can reach a short
+		// address through a crawled link, may not read url.search, and has no query to keep.
+		const canonical = canonicalSectionPath(chapter, currentSection);
+		if (
+			canonical.sectionSlug &&
+			(canonical.chapterSlug !== chapterSlug || canonical.sectionSlug !== sectionSlug)
+		) {
+			const search = browser ? url.search : '';
+			throw redirect(
+				301,
+				`/${bookSlug}/kafli/${canonical.chapterSlug}/${canonical.sectionSlug}/${search}`
+			);
+		}
 
 		// Get the actual folder name for content loading (supports both v1 and v2)
 		const chapterFolder = getChapterFolder(chapter);
@@ -161,7 +182,10 @@ export const load: PageLoad = async ({ params, fetch }) => {
 			bookSlug,
 			chapterSlug,
 			sectionSlug,
-			chapterNumber: chapter.number
+			chapterNumber: chapter.number,
+			// From the table of contents, never from the address (the redirect above makes the
+			// two agree, but the head must not depend on it)
+			canonicalUrl: `https://namsbokasafn.is/${bookSlug}/kafli/${canonical.chapterSlug}/${canonical.sectionSlug || sectionSlug}/`
 		};
 	} catch (e) {
 		// isRedirect is essential: SvelteKit throws redirects as a Redirect, which
