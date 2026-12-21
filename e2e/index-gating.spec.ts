@@ -25,8 +25,8 @@ test.describe('Atriðisorðaskrá gating (R6-4)', () => {
 		await page.goto(`/${slug}`);
 		await page.waitForLoadState('networkidle');
 		// The /minniskort link is unconditional — its presence proves the sidebar toc loaded.
-		await expect(page.locator(`aside.sidebar a[href$="/${slug}/minniskort"]`)).toHaveCount(1);
-		await expect(page.locator(`aside.sidebar a[href$="/${slug}/atridiordasskra"]`)).toHaveCount(1);
+		await expect(page.locator(`aside.sidebar a[href$="/${slug}/minniskort/"]`)).toHaveCount(1);
+		await expect(page.locator(`aside.sidebar a[href$="/${slug}/atridiordasskra/"]`)).toHaveCount(1);
 	});
 
 	test('sidebar hides the index link for a book with no index', async ({ page }) => {
@@ -35,8 +35,8 @@ test.describe('Atriðisorðaskrá gating (R6-4)', () => {
 		await page.goto(`/${slug}`);
 		await page.waitForLoadState('networkidle');
 		// Wait for the sidebar to render (unconditional link present) before asserting absence.
-		await expect(page.locator(`aside.sidebar a[href$="/${slug}/minniskort"]`)).toHaveCount(1);
-		await expect(page.locator(`aside.sidebar a[href$="/${slug}/atridiordasskra"]`)).toHaveCount(0);
+		await expect(page.locator(`aside.sidebar a[href$="/${slug}/minniskort/"]`)).toHaveCount(1);
+		await expect(page.locator(`aside.sidebar a[href$="/${slug}/atridiordasskra/"]`)).toHaveCount(0);
 	});
 
 	test('index route degrades gracefully (not a red error) when the book has no index', async ({

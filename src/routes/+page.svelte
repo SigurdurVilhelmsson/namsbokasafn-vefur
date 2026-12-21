@@ -14,6 +14,7 @@
   import { faqItems } from '$lib/data/faq';
   import { roster, rosterNote } from '$lib/data/about';
 
+  import { pagePath } from '$lib/utils/pagePath';
   let { data }: { data: PageData } = $props();
   let translationBooks = $derived(data.translationBooks);
   let sampleBooks = $derived(data.sampleBooks);
@@ -210,7 +211,7 @@
           class="book-card clickable"
           style="--subject-color: var(--subject-{subject}, #6b7280); --card-delay: {index * 100}ms"
         >
-          <a href="/{book.slug}" class="book-link">
+          <a href={pagePath(book.slug)} class="book-link">
             <BookCover {book} {subject} />
             <div class="book-caption">
               <h3 class="book-name">{book.title}</h3>
@@ -256,7 +257,7 @@
             class="book-card clickable"
             style="--subject-color: var(--subject-{subject}, #6b7280); --card-delay: {index * 100}ms"
           >
-            <a href="/{book.slug}" class="book-link">
+            <a href={pagePath(book.slug)} class="book-link">
               <BookCover {book} {subject} />
               <div class="book-caption">
                 <h3 class="book-name">{book.title}</h3>

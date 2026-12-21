@@ -113,7 +113,7 @@ export const books: BookConfig[] = [
       periodicTable: true
     },
     // Appendix A (Lotukerfið) is the interactive periodic table at /lotukerfi
-    interactiveAppendices: [{ letter: 'A', componentPath: '/lotukerfi' }]
+    interactiveAppendices: [{ letter: 'A', componentPath: '/lotukerfi/' }]
   },
   {
     id: 'liffraedi-2e',

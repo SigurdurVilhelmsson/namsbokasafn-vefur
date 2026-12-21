@@ -7,12 +7,13 @@
 	import { goto } from '$app/navigation';
 	import AdaptiveQuiz from '$lib/components/AdaptiveQuiz.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	// Param is always present on this route; fallback satisfies the type
 	let bookSlug = $derived($page.params.bookSlug ?? '');
 	let chapterSlug = $derived($page.url.searchParams.get('kafli') || undefined);
 
 	function handleComplete() {
-		goto(`/${bookSlug}`);
+		goto(pagePath(bookSlug));
 	}
 </script>
 
@@ -30,7 +31,7 @@
 	<div class="mx-auto max-w-2xl">
 		<!-- Header -->
 		<div class="mb-6">
-			<a href="/{bookSlug}" class="quiz-back-link">
+			<a href={pagePath(bookSlug)} class="quiz-back-link">
 				<Icon name="chevron-left" size="sm" />
 				Til baka
 			</a>

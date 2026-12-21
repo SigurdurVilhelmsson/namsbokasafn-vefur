@@ -21,6 +21,7 @@
 	import type { GlossaryTerm } from '$lib/types/content';
 	import { serializeRange, deserializeRange, upgradeToV2 } from '$lib/utils/textAnchor';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		bookSlug: string;
 		chapterSlug: string;
@@ -552,7 +553,7 @@
 			showGlossaryTooltip = true;
 		} else {
 			// No match found - could show a "not found" message or navigate to glossary search
-			goto(`/${bookSlug}/ordabok?search=${encodeURIComponent(selection.text)}`);
+			goto(`${pagePath(bookSlug, 'ordabok')}?search=${encodeURIComponent(selection.text)}`);
 		}
 
 		// Clear selection popup but keep text selected for context

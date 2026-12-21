@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		bookSlug: string;
 		onExitFocusMode: () => void;
@@ -23,7 +24,7 @@
 		"
 	>
 		<a
-			href="/{bookSlug}"
+			href={pagePath(bookSlug)}
 			class="focus-mode-btn"
 			aria-label="Til baka á heimasíðu"
 		>

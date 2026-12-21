@@ -91,6 +91,7 @@
 	// Detect dark mode
 	let isDark = $state(false);
 	import { onMount } from 'svelte';
+	import { pagePath } from '$lib/utils/pagePath';
 	onMount(() => {
 		isDark = document.documentElement.classList.contains('dark');
 		const observer = new MutationObserver(() => {
@@ -149,7 +150,7 @@
 			<p class="sp-description" style="margin-bottom: 1rem;">
 				Ekkert þarfnast athygli eins og er. Haltu áfram gullinu!
 			</p>
-			<a href="/{bookSlug}" class="sp-back-link">
+			<a href={pagePath(bookSlug)} class="sp-back-link">
 				Til baka í bók
 			</a>
 		</div>

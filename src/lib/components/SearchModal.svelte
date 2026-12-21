@@ -23,6 +23,7 @@
 	} from '$lib/utils/searchIndex';
 	import type { TableOfContents } from '$lib/types/content';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		isOpen?: boolean;
 		bookSlug?: string;
@@ -148,7 +149,7 @@
 	}
 
 	function handleResultClick(result: SearchResult) {
-		goto(`/${bookSlug}/kafli/${result.chapterSlug}/${result.sectionSlug}`);
+		goto(pagePath(bookSlug, 'kafli', result.chapterSlug, result.sectionSlug));
 		close();
 	}
 

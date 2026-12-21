@@ -15,6 +15,7 @@
 		type ElementCategory
 	} from '$lib/data/elements';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	// Props
 	interface Props {
 		highlightElements?: number[];
@@ -436,7 +437,7 @@
 				<!-- Link to glossary -->
 				<div class="mt-6 flex justify-center">
 					<a
-						href="/{bookSlug}/ordabok?search={encodeURIComponent(selectedElement.nameIs)}"
+						href="{pagePath(bookSlug, 'ordabok')}?search={encodeURIComponent(selectedElement.nameIs)}"
 						class="pte-glossary-link"
 					>
 						<Icon name="external-link" size="sm" />

@@ -10,6 +10,7 @@
 	import { loadTableOfContents, findSectionBySlug } from '$lib/utils/contentLoader';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	let toc: TableOfContents | null = $state(null);
@@ -195,7 +196,7 @@
 				Þú hefur ekki bætt við neinum bókamerkjum enn. Smelltu á bókamerkjatáknið í efri hægri horninu meðan þú lest kafla til að bæta við bókamerki.
 			</p>
 			<a
-				href="/{data.bookSlug}"
+				href={pagePath(data.bookSlug)}
 				class="btn-accent mt-6"
 			>
 				<Icon name="book-open" />
@@ -234,7 +235,7 @@
 
 								<!-- Content -->
 								<a
-									href="/{data.bookSlug}/kafli/{bookmark.chapterSlug}/{bookmark.sectionSlug}"
+									href={pagePath(data.bookSlug, 'kafli', bookmark.chapterSlug, bookmark.sectionSlug)}
 									class="flex-1 min-w-0"
 								>
 									<h3 class="font-medium text-gray-900 dark:text-gray-100 group-hover:text-[var(--accent-strong)] transition-colors">
@@ -249,7 +250,7 @@
 								<div class="flex items-center gap-2">
 									<!-- Go to section -->
 									<a
-										href="/{data.bookSlug}/kafli/{bookmark.chapterSlug}/{bookmark.sectionSlug}"
+										href={pagePath(data.bookSlug, 'kafli', bookmark.chapterSlug, bookmark.sectionSlug)}
 										class="p-2 rounded-lg text-gray-400 hover:text-[var(--accent-strong)] hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
 										aria-label="Fara í kafla"
 									>
