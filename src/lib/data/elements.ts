@@ -62,7 +62,7 @@ export const CATEGORY_LABELS: Record<ElementCategory, string> = {
   "nonmetal": "Málmleysingjar",
   "halogen": "Halógenar",
   "noble-gas": "Eðalgastegundir",
-  "lanthanide": "Lantaníðar",
+  "lanthanide": "Lanþaníðar",
   "actinide": "Aktíníðar",
 };
 

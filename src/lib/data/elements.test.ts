@@ -3,9 +3,13 @@
  *
  * Which elements have no standard atomic weight is written into the data as a flag, never
  * read off a mass that happens to be whole. Their masses stay numbers.
+ *
+ * A series of the f-block is named for its first element, so its label is spelled from that
+ * element's official name, which is checked against the dated list below: lanthanum is Lanþan,
+ * so the lanthanides are Lanþaníðar. A later change of that name moves the label with it.
  */
 import { describe, expect, it } from 'vitest';
-import { ELEMENTS } from './elements';
+import { CATEGORY_LABELS, ELEMENTS } from './elements';
 import officialNames from './element-names.visindavefur-89909.json';
 
 /** No standard atomic weight: technetium, promethium, polonium to actinium, neptunium to oganesson */
@@ -41,5 +45,19 @@ describe("the elements' Icelandic names", () => {
 			(e) => !official.get(e.atomicNumber)?.includes(e.nameIs.normalize('NFC').toLowerCase())
 		).map((e) => `${e.atomicNumber} ${e.nameIs}`);
 		expect(off).toEqual([]);
+	});
+});
+
+/** An element's name without an -íum or -um ending, as a series label begins: Aktíníum, Aktíníðar */
+const stem = (n: number) => (byNumber(n)?.nameIs ?? '').normalize('NFC').replace(/(íum|um)$/, '');
+
+describe("the f-block series' labels", () => {
+	it('are each spelled from the official name of the element the series is named for', () => {
+		const lanthanides = stem(57);
+		const actinides = stem(89);
+		expect({
+			lanthanide: CATEGORY_LABELS.lanthanide.normalize('NFC').slice(0, lanthanides.length),
+			actinide: CATEGORY_LABELS.actinide.normalize('NFC').slice(0, actinides.length)
+		}).toEqual({ lanthanide: lanthanides, actinide: actinides });
 	});
 });
