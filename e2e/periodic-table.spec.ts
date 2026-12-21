@@ -5,8 +5,17 @@
  * 'Næsta frumefni', say) Escape and the arrow keys did nothing. The arrows must still move
  * one element per press: the dialog and the window both listen while it is open.
  */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { publishedBook } from './helpers/content-fixtures';
+
+/** The dated official list the names follow, so a later change of name edits the list, not this test */
+const OFFICIAL = JSON.parse(
+	readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'lib', 'data', 'element-names.visindavefur-89909.json'), 'utf-8')
+) as { elements: { n: number; official: string[] }[] };
+const lithium = OFFICIAL.elements.find((e) => e.n === 3)?.official[0] ?? '';
 
 /** Chemistry, the published book, has the periodic table (book.ts features.periodicTable) */
 const BOOK = publishedBook();
@@ -63,6 +72,7 @@ test.describe('The periodic table writes numbers and names as Icelandic does (20
 
 	test('lithium carries its name from the official list', async ({ page }) => {
 		await page.goto(`/${BOOK}/lotukerfi/`);
-		await expect(page.locator('[data-atomic-number="3"]')).toHaveAttribute('aria-label', /^Liþíum \(Li\)/);
+		const name = lithium.charAt(0).toUpperCase() + lithium.slice(1);
+		await expect(page.locator('[data-atomic-number="3"]')).toHaveAttribute('aria-label', `${name} (Li), sætistala 3`);
 	});
 });
