@@ -37,7 +37,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		const appendix = findAppendixByLetter(toc, appendixLetter);
 
 		if (!appendix) {
-			throw error(404, { message: 'Viðauki fannst ekki' });
+			throw error(404, 'Viðauki fannst ekki');
 		}
 
 		// Vefur-side interactive-appendix mapping (book config): efni emits the semantic
@@ -80,9 +80,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 
 		// Handle offline errors with specific messaging
 		if (e instanceof ContentLoadError && e.isOffline) {
-			throw error(503, {
-				message: e.message
-			});
+			throw error(503, e.message);
 		}
 
 		// Provide more specific error message
@@ -91,8 +89,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 				? 'Gat ekki hlaðið viðauka. Athugaðu nettengingu.'
 				: 'Viðauki fannst ekki eða gat ekki hlaðið efni.';
 
-		throw error(404, {
-			message: errorMessage
-		});
+		throw error(404, errorMessage);
 	}
 };

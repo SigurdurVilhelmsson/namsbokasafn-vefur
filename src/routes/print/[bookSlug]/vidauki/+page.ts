@@ -31,12 +31,12 @@ interface PrintBlock {
 export const load: PageLoad = async ({ params, fetch }) => {
 	const { bookSlug } = params;
 	const book = getBook(bookSlug);
-	if (!book) error(404, { message: 'Bók fannst ekki' });
+	if (!book) error(404, 'Bók fannst ekki');
 
 	try {
 		const toc = await loadTableOfContents(bookSlug, fetch);
 		const appendices = toc.appendices ?? [];
-		if (appendices.length === 0) error(404, { message: 'Engir viðaukar' });
+		if (appendices.length === 0) error(404, 'Engir viðaukar');
 
 		const blocks: PrintBlock[] = [];
 		for (const appendix of appendices) {
@@ -71,6 +71,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	} catch (e) {
 		if (isHttpError(e)) throw e;
 		console.error('Print appendix load error:', e);
-		error(500, { message: 'Gat ekki hlaðið prentskjali' });
+		error(500, 'Gat ekki hlaðið prentskjali');
 	}
 };

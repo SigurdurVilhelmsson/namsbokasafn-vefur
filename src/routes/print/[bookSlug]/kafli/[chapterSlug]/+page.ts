@@ -48,12 +48,12 @@ interface PrintBlock {
 export const load: PageLoad = async ({ params, fetch }) => {
 	const { bookSlug, chapterSlug } = params;
 	const book = getBook(bookSlug);
-	if (!book) error(404, { message: 'Bók fannst ekki' });
+	if (!book) error(404, 'Bók fannst ekki');
 
 	try {
 		const toc = await loadTableOfContents(bookSlug, fetch);
 		const chapter = findChapterBySlug(toc, chapterSlug);
-		if (!chapter) error(404, { message: 'Kafli fannst ekki' });
+		if (!chapter) error(404, 'Kafli fannst ekki');
 
 		const folder = getChapterPath(chapter);
 
@@ -136,6 +136,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	} catch (e) {
 		if (isHttpError(e)) throw e;
 		console.error('Print chapter load error:', e);
-		error(500, { message: 'Gat ekki hlaðið prentskjali' });
+		error(500, 'Gat ekki hlaðið prentskjali');
 	}
 };

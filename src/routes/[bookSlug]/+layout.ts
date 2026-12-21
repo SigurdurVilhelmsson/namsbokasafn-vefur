@@ -20,7 +20,7 @@ export const load: LayoutLoad = async ({ params, fetch }) => {
 	const book = getBook(params.bookSlug);
 
 	if (!book) {
-		error(404, { message: 'Bók fannst ekki' });
+		error(404, 'Bók fannst ekki');
 	}
 
 	return {

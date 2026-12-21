@@ -97,7 +97,7 @@ export const load: PageLoad = async ({ params, fetch, url }) => {
 		const result = findSectionBySlug(toc, chapterSlug, sectionSlug);
 
 		if (!result) {
-			throw error(404, { message: 'Kafli fannst ekki' });
+			throw error(404, 'Kafli fannst ekki');
 		}
 
 		const { chapter, section: currentSection } = result;
@@ -197,9 +197,7 @@ export const load: PageLoad = async ({ params, fetch, url }) => {
 
 		// Handle offline errors with specific messaging
 		if (e instanceof ContentLoadError && e.isOffline) {
-			throw error(503, {
-				message: e.message
-			});
+			throw error(503, e.message);
 		}
 
 		// Provide more specific error message
@@ -208,8 +206,6 @@ export const load: PageLoad = async ({ params, fetch, url }) => {
 				? 'Gat ekki hlaðið kafla. Athugaðu nettengingu.'
 				: 'Kafli fannst ekki eða gat ekki hlaðið efni.';
 
-		throw error(404, {
-			message: errorMessage
-		});
+		throw error(404, errorMessage);
 	}
 };

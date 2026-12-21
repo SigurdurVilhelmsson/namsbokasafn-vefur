@@ -40,9 +40,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		const chapter = findChapterBySlug(toc, chapterSlug);
 
 		if (!chapter) {
-			error(404, {
-				message: 'Kafli fannst ekki'
-			});
+			error(404, 'Kafli fannst ekki');
 		}
 
 		return {
@@ -52,8 +50,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	} catch (e) {
 		if (isHttpError(e)) throw e;
 		console.error('Villa við að hlaða kafla:', e);
-		error(500, {
-			message: 'Gat ekki hlaðið kafla'
-		});
+		error(500, 'Gat ekki hlaðið kafla');
 	}
 };

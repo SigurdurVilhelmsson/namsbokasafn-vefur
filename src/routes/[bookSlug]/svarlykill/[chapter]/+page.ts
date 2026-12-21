@@ -37,7 +37,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		// Parse chapter number
 		const chapterNum = parseInt(chapter, 10);
 		if (isNaN(chapterNum)) {
-			throw error(404, { message: 'Ógildur kaflnúmer' });
+			throw error(404, 'Ógildur kaflnúmer');
 		}
 
 		// Find the answer key entry for this chapter
@@ -46,7 +46,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		);
 
 		if (!answerKeyEntry) {
-			throw error(404, { message: 'Svarlykill fannst ekki fyrir þennan kafla' });
+			throw error(404, 'Svarlykill fannst ekki fyrir þennan kafla');
 		}
 
 		// Find the chapter info for the title
@@ -124,7 +124,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		console.error('Failed to load answer key:', e);
 
 		if (e instanceof ContentLoadError && e.isOffline) {
-			throw error(503, { message: e.message });
+			throw error(503, e.message);
 		}
 
 		const errorMessage =
@@ -132,6 +132,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 				? 'Gat ekki hlaðið svarlykli. Athugaðu nettengingu.'
 				: 'Svarlykill fannst ekki.';
 
-		throw error(404, { message: errorMessage });
+		throw error(404, errorMessage);
 	}
 };

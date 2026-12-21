@@ -30,7 +30,7 @@ export async function bookEntries(): Promise<Array<{ bookSlug: string }>> {
  */
 export function redirectToBookHome(bookSlug: string): never {
 	if (!books.some((book) => book.slug === bookSlug)) {
-		error(404, { message: 'Bók fannst ekki' });
+		error(404, 'Bók fannst ekki');
 	}
 	// Trailing slash: trailingSlash is 'always', and the prerenderer copies
 	// this Location verbatim into the stub
