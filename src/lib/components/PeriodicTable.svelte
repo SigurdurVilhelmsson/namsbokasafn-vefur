@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { fade, scale } from '$lib/utils/transitions';
 	import Icon from '$lib/components/Icon.svelte';
-	import { formatAtomicMass, formatDecimal } from '$lib/utils/elementFormat';
+	import { formatAtomicMass, formatAtomicMassWithUnit, formatDecimal } from '$lib/utils/elementFormat';
 	import {
 		ELEMENTS,
 		CATEGORY_LABELS,
@@ -89,6 +89,7 @@
 		return (
 			el.name.toLowerCase().includes(q) ||
 			el.nameIs.toLowerCase().includes(q) ||
+			(el.formerNamesIs ?? []).some((n) => n.toLowerCase().includes(q)) ||
 			el.symbol.toLowerCase().includes(q) ||
 			el.atomicNumber.toString() === searchQuery
 		);
@@ -285,7 +286,7 @@
 					<div class="flex h-20 w-20 flex-col items-center justify-center rounded-lg border-2 bg-white/20" style="border-color: {colors.border};">
 						<span class="text-xs opacity-70">{selectedElement.atomicNumber}</span>
 						<span class="text-3xl font-bold" style="color: {colors.text};">{selectedElement.symbol}</span>
-						<span class="text-xs opacity-70">{formatAtomicMass(selectedElement, 4)}</span>
+						<span class="text-xs opacity-70">{formatAtomicMass(selectedElement)}</span>
 					</div>
 					<div>
 						<h2 id="element-modal-title" class="text-2xl font-bold" style="color: {colors.text}; font-family: 'Bricolage Grotesque', system-ui, sans-serif;">
@@ -345,7 +346,7 @@
 							</div>
 							<div class="pte-detail-row">
 								<dt>Atómmassi</dt>
-								<dd>{formatAtomicMass(selectedElement)} u</dd>
+								<dd>{formatAtomicMassWithUnit(selectedElement)}</dd>
 							</div>
 							<div class="pte-detail-row">
 								<dt>Lota</dt>

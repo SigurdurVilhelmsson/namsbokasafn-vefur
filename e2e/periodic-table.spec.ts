@@ -63,11 +63,24 @@ test.describe('The periodic table writes numbers and names as Icelandic does (20
 		const dialog = page.getByRole('dialog');
 		const value = (label: string) => dialog.locator('.pte-detail-row', { has: page.locator('dt', { hasText: label }) }).locator('dd');
 		await page.locator('[data-atomic-number="43"]').click();
-		await expect(value('Atómmassi')).toHaveText('[98] u');
+		await expect(value('Atómmassi')).toHaveText('[98]');
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();
 		await page.locator('[data-atomic-number="1"]').click();
 		await expect(value('Rafneikvæðni')).toHaveText('2,2');
+	});
+
+	test('a former name still finds its element', async ({ page }) => {
+		await page.goto(`/${BOOK}/lotukerfi/`);
+		const input = page.getByLabel('Leita að frumefni');
+		// Typing before hydration is lost, so retry until the count answers
+		await expect(async () => {
+			await input.fill('');
+			await input.fill('litíum');
+			await expect(page.getByText('1 fundust')).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await expect(page.locator('[data-atomic-number="3"]')).not.toHaveClass(/opacity-25/);
+		await expect(page.locator('[data-atomic-number="11"]')).toHaveClass(/opacity-25/);
 	});
 
 	test('lithium carries its name from the official list', async ({ page }) => {

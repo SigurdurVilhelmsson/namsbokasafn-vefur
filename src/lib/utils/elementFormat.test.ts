@@ -2,11 +2,12 @@
  * Numbers in the periodic table, written as Icelandic writes them (2026-12-21).
  *
  * Icelandic uses a decimal comma. An element with no standard atomic weight shows the mass
- * number of its longest-lived isotope in brackets, as the book's own Appendix A does: [98],
- * not 98.00. The value stays a number in the data; only its display changes.
+ * number of its most stable known isotope in brackets, as CIAAW lists it: [98], not 98.00, and
+ * with no unit after it, since a mass number counts nucleons. The value stays a number in the
+ * data; only its display changes.
  */
 import { describe, expect, it } from 'vitest';
-import { formatAtomicMass, formatDecimal } from './elementFormat';
+import { formatAtomicMass, formatAtomicMassWithUnit, formatDecimal } from './elementFormat';
 import { ELEMENTS, type Element } from '$lib/data/elements';
 
 describe('formatDecimal', () => {
@@ -49,12 +50,22 @@ describe('formatAtomicMass', () => {
 	});
 });
 
+describe('formatAtomicMassWithUnit', () => {
+	it('writes no unit after a mass number', () => {
+		expect(formatAtomicMassWithUnit({ atomicMass: 98, noStandardWeight: true })).toBe('[98]');
+	});
+
+	it('writes a standard weight with its unit', () => {
+		expect(formatAtomicMassWithUnit({ atomicMass: 1.008 })).toBe('1,008 u');
+	});
+});
+
 describe('every number the table and its dialog show, for all 118 elements', () => {
-	/** Each form the table shows: the cell (2 digits), the dialog header (4), the Atómmassi row, and the dialog's other rows */
+	/** Each form the table shows: the cell (2 digits), the dialog header (as stored), the Atómmassi row, and the dialog's other rows */
 	const shown = (e: Element) => [
 		formatAtomicMass(e, 2),
-		formatAtomicMass(e, 4),
 		formatAtomicMass(e),
+		formatAtomicMassWithUnit(e),
 		...[e.electronegativity, e.meltingPoint, e.boilingPoint, e.density]
 			.filter((v): v is number => v !== undefined)
 			.map((v) => formatDecimal(v))
