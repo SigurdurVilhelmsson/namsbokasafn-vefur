@@ -5,18 +5,30 @@
 	import type { PageData } from './$types';
 	import Icon from '$lib/components/Icon.svelte';
 	import PeriodicTable from '$lib/components/PeriodicTable.svelte';
+	import { periodicTableCanonical } from '$lib/utils/periodicTableHead';
 
 	let { data }: { data: PageData } = $props();
+
+	// One table for every book: a book without the feature points its canonical at chemistry's
+	let canonical = $derived(periodicTableCanonical(data.bookSlug));
 </script>
 
 <svelte:head>
-	<title>Lotukerfið | {data.book?.title ?? 'Efnafræði'}</title>
-	<meta property="og:title" content="Lotukerfið | {data.book?.title ?? 'Efnafræði'}" />
-	<meta name="description" content="Gagnvirkt lotukerfi frumefnanna" />
-	<meta property="og:description" content="Gagnvirkt lotukerfi frumefnanna" />
+	<!-- Title and description: [USER]'s own wording, approved 2026-12-21 (D20). The same on
+	     every book's page, since all of them name one canonical table -->
+	<title>Lotukerfið á íslensku – gagnvirkt, 118 frumefni | Námsbókasafn</title>
+	<meta property="og:title" content="Lotukerfið á íslensku – gagnvirkt, 118 frumefni | Námsbókasafn" />
+	<meta
+		name="description"
+		content="Gagnvirkt lotukerfi á íslensku með öllum 118 frumefnunum. Smelltu á frumefni til að sjá eiginleika þess eða síaðu eftir flokkum, t.d. málmleysingjum eða halógenum."
+	/>
+	<meta
+		property="og:description"
+		content="Gagnvirkt lotukerfi á íslensku með öllum 118 frumefnunum. Smelltu á frumefni til að sjá eiginleika þess eða síaðu eftir flokkum, t.d. málmleysingjum eða halógenum."
+	/>
 	<meta property="og:type" content="website" />
-	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/lotukerfi/" />
-	<meta property="og:url" content="https://namsbokasafn.is/{data.bookSlug}/lotukerfi/" />
+	<link rel="canonical" href={canonical} />
+	<meta property="og:url" content={canonical} />
 </svelte:head>
 
 <div class="max-w-7xl mx-auto">

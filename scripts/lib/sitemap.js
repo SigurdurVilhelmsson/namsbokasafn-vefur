@@ -1,5 +1,9 @@
 /**
  * The URLs the sitemap lists, derived from the books in the content directory.
+ * The book registry (src/lib/types/book.ts, read through book-config.js) decides
+ * the per-book features: /lotukerfi/ is listed only for a book that declares
+ * `features.periodicTable`, since every other book's page names that book's
+ * table as its canonical (src/lib/utils/periodicTableHead.ts).
  *
  * ⚠️ It reads the CONTENT DIRECTORY, not the book registry, so a book stays
  * listed for as long as `static/content/<slug>/toc.json` exists. A retired book
@@ -35,9 +39,15 @@ const BOOK_PAGES = [
 /**
  * Every URL to list, in sitemap order. Throws if `contentDir` cannot be read.
  * @param {string} contentDir the synced content directory (static/content)
+ * @param {Array<{ slug: string, features?: { periodicTable?: boolean } }>} registry
+ *   the book registry, as loadBookConfig() returns it
  * @returns {string[]}
  */
-export function sitemapUrls(contentDir) {
+export function sitemapUrls(contentDir, registry) {
+	if (!Array.isArray(registry)) throw new TypeError('sitemapUrls needs the book registry');
+	const hasPeriodicTable = (slug) =>
+		registry.some((book) => book.slug === slug && book.features?.periodicTable === true);
+
 	const urls = STATIC_PAGES.map((page) => `${BASE_URL}${page}`);
 
 	const books = readdirSync(contentDir, { withFileTypes: true })
@@ -55,6 +65,7 @@ export function sitemapUrls(contentDir) {
 
 		// Add book-level pages
 		for (const page of BOOK_PAGES) {
+			if (page === '/lotukerfi' && !hasPeriodicTable(bookSlug)) continue;
 			urls.push(`${BASE_URL}/${bookSlug}${page}`);
 		}
 
