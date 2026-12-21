@@ -12,7 +12,12 @@
  */
 
 import { writeFileSync } from 'fs';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
+import { loadBookConfig } from './lib/book-config.js';
 import { BASE_URL, sitemapUrls } from './lib/sitemap.js';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const CONTENT_DIR = 'static/content';
 const OUTPUT_FILE = 'static/sitemap.xml';
@@ -38,12 +43,13 @@ function getChangeFreq(url) {
   return 'monthly';
 }
 
-function generateSitemap() {
+async function generateSitemap() {
   const today = new Date().toISOString().split('T')[0];
+  const { books } = await loadBookConfig(ROOT);
 
   let urls;
   try {
-    urls = sitemapUrls(CONTENT_DIR);
+    urls = sitemapUrls(CONTENT_DIR, books);
   } catch {
     console.error(`Content directory not found: ${CONTENT_DIR}`);
     process.exit(1);
@@ -71,4 +77,4 @@ ${xmlUrls}
   console.log(`Generated ${OUTPUT_FILE} with ${urls.length} URLs`);
 }
 
-generateSitemap();
+await generateSitemap();

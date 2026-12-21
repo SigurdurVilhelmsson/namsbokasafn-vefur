@@ -47,3 +47,32 @@ for (const path of PAGES) {
 		expect(h.ogTitle).toBeTruthy();
 	});
 }
+
+/**
+ * The head of the SERVED HTML, read with no script run: what a crawler that runs no
+ * JavaScript sees. The tests above read the head after the app has run. Until 2026-12
+ * /lotukerfi/ was not prerendered, so it went out as the SPA shell with no title,
+ * description or canonical; its title and description are [USER]'s wording (2026-12-21).
+ */
+test.describe('Periodic table head in the served HTML', () => {
+	let served = '';
+
+	test.beforeAll(async ({ request }) => {
+		const response = await request.get('/efnafraedi-2e/lotukerfi/');
+		served = (await response.text()).split('</head>')[0];
+	});
+
+	test('carries the title', () => {
+		expect(served).toContain('<title>Lotukerfið á íslensku – gagnvirkt, 118 frumefni | Námsbókasafn</title>');
+	});
+
+	test('carries the description', () => {
+		expect(served).toMatch(
+			/<meta name="description" content="Gagnvirkt lotukerfi á íslensku með öllum 118 frumefnunum\. Smelltu/
+		);
+	});
+
+	test('names itself as canonical', () => {
+		expect(served).toContain('<link rel="canonical" href="https://namsbokasafn.is/efnafraedi-2e/lotukerfi/"');
+	});
+});
