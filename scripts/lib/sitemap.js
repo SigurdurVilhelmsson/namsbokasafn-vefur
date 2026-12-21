@@ -5,53 +5,68 @@
  * `features.periodicTable`, since every other book's page names that book's
  * table as its canonical (src/lib/utils/periodicTableHead.ts).
  *
- * ⚠️ It reads the CONTENT DIRECTORY, not the book registry, so a book stays
- * listed for as long as `static/content/<slug>/toc.json` exists. A retired book
- * (RETIRED_BOOKS) is the exception: a dev machine's static/content keeps it
- * after retirement, so it is filtered here by slug. The books paused on
- * 2026-08-22 are not filtered: they stay live.
+ * It lists only the books on the publication allowlist (PUBLISHED_BOOKS) that
+ * are in the content directory. The books paused on 2026-08-22 stay live but are
+ * not listed ([USER]'s ruling of 2026-12-21: stop advertising a paused book, don't
+ * take it down), and a retired book is not served at all; a dev machine's
+ * static/content keeps both, so the filter is by slug.
+ *
+ * Each appendix is listed at /vidauki/<letter>/, except one that is a redirect
+ * to an interactive page (the book's `interactiveAppendices`, or the table of
+ * contents' `isInteractive`): chemistry's appendix A is its periodic table.
+ *
+ * Decision: docs/decisions/2026-12-21-seo-one-address-heads-and-sitemap.md
  */
 
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
-import { isRetired } from './published-books.js';
+import { isPublished } from './published-books.js';
 
 export const BASE_URL = 'https://namsbokasafn.is';
 
 /** Static pages that don't depend on content */
 const STATIC_PAGES = ['/', '/feedback', '/for-teachers', '/personuvernd'];
 
-/** Per-book tool pages (relative to /{bookSlug}) */
+/**
+ * Per-book tool pages (relative to /{bookSlug}). Not listed: the pages that show
+ * the reader's own data (/bokamerki, /greining, /markmid, /nam, /yfirlit), which
+ * carry noindex ([USER], 2026-12-21).
+ */
 const BOOK_PAGES = [
 	'', // book home
 	'/ordabok',
 	'/minniskort',
 	'/lotukerfi',
 	'/prof',
-	'/greining',
-	'/markmid',
-	'/bokamerki',
-	'/atridiordasskra',
-	'/nam',
-	'/yfirlit'
+	'/atridiordasskra'
 ];
 
 /**
  * Every URL to list, in sitemap order. Throws if `contentDir` cannot be read.
  * @param {string} contentDir the synced content directory (static/content)
- * @param {Array<{ slug: string, features?: { periodicTable?: boolean } }>} registry
+ * @param {Array<{ slug: string, features?: { periodicTable?: boolean },
+ *   interactiveAppendices?: Array<{ letter: string }> }>} registry
  *   the book registry, as loadBookConfig() returns it
+ * @param {{ published?: (slug: string) => boolean }} [options] which books to list; the
+ *   publication allowlist unless a test says otherwise
  * @returns {string[]}
  */
-export function sitemapUrls(contentDir, registry) {
+export function sitemapUrls(contentDir, registry, { published = isPublished } = {}) {
 	if (!Array.isArray(registry)) throw new TypeError('sitemapUrls needs the book registry');
 	const hasPeriodicTable = (slug) =>
 		registry.some((book) => book.slug === slug && book.features?.periodicTable === true);
+	const isRedirectAppendix = (slug, appendix) =>
+		appendix.isInteractive === true ||
+		registry.some(
+			(book) =>
+				book.slug === slug &&
+				(book.interactiveAppendices ?? []).some((a) => a.letter === appendix.letter)
+		);
 
 	const urls = STATIC_PAGES.map((page) => `${BASE_URL}${page}`);
 
 	const books = readdirSync(contentDir, { withFileTypes: true })
-		.filter((d) => d.isDirectory() && !isRetired(d.name))
+		.filter((d) => d.isDirectory() && published(d.name))
 		.map((d) => d.name);
 
 	for (const bookSlug of books) {
@@ -78,9 +93,18 @@ export function sitemapUrls(contentDir, registry) {
 				const sectionSlug = section.file.replace('.html', '');
 				urls.push(`${BASE_URL}/${bookSlug}/kafli/${chapterSlug}/${sectionSlug}`);
 			}
+		}
 
-			// Answer key page
-			urls.push(`${BASE_URL}/${bookSlug}/svarlykill/${chapter.number}`);
+		// Answer key pages: one per chapter the table of contents gives an answer key, as the
+		// route prerenders them (a chapter without one has no page)
+		for (const entry of toc.answerKey || []) {
+			urls.push(`${BASE_URL}/${bookSlug}/svarlykill/${entry.chapter}`);
+		}
+
+		// Appendices with a page of their own
+		for (const appendix of toc.appendices || []) {
+			if (isRedirectAppendix(bookSlug, appendix)) continue;
+			urls.push(`${BASE_URL}/${bookSlug}/vidauki/${appendix.letter}`);
 		}
 	}
 

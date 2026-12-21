@@ -28,8 +28,8 @@ const OUTPUT_FILE = 'static/sitemap.xml';
 function getPriority(url) {
   if (url === `${BASE_URL}/`) return '1.0';
   if (url.match(/\/kafli\/\d+\/\d+-\d+/)) return '0.8';  // numbered sections (main content)
-  if (url.match(/\/kafli\/\d+$/)) return '0.7';            // chapter pages
-  if (url.match(/\/(ordabok|lotukerfi|prof)$/)) return '0.6'; // key tools
+  if (url.match(/\/kafli\/\d+\/$/)) return '0.7';          // chapter pages
+  if (url.match(/\/(ordabok|lotukerfi|prof)\/$/)) return '0.6'; // key tools
   if (url.match(/\/kafli\/\d+\/\d+-(exercises|summary|key-)/)) return '0.5'; // reference material
   return '0.5';
 }
