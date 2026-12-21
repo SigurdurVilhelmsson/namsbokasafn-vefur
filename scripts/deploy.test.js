@@ -285,6 +285,15 @@ const LAST_DEPLOY = new Date('2026-08-19T14:36:47Z');
 const BUILD_TIME = new Date('2026-10-01T00:00:00Z');
 const mtimeOnServer = (root, rel) => statSync(join(root, 'server', rel)).mtimeMs;
 
+// nginx's two maps (scripts/lib/nginx-maps.js), as the build carries them: one short address
+// of the chapter page below, and the sections' Link rule, which names SAME_SIZE_PAGE's page.
+const REDIRECT_MAP = '_nginx/section-redirects.map';
+const CANONICAL_MAP = '_nginx/content-canonical.map';
+const REDIRECT_ROW = '/efnafraedi-2e/kafli/1/ /efnafraedi-2e/kafli/01/;';
+const CANONICAL_ROW =
+	'"~^/content/efnafraedi-2e/chapters/([0-9]{2})/([a-z0-9-]+)\\.html$" ' +
+	'\'<https://namsbokasafn.is/efnafraedi-2e/kafli/$1/$2/>; rel="canonical"\';';
+
 function write(root, rel, content) {
 	const path = join(root, rel);
 	mkdirSync(dirname(path), { recursive: true });
@@ -335,6 +344,9 @@ function makeFixture() {
 	// The new build's copies of the figure and page described below.
 	write(root, `build/${UNCHANGED_FIGURE}`, 'f'.repeat(900));
 	write(root, `build/${SAME_SIZE_PAGE}`, 'n'.repeat(880));
+	write(root, 'build/efnafraedi-2e/kafli/01/1-1-intro/index.html', 'n'.repeat(888));
+	write(root, `build/${REDIRECT_MAP}`, `# a comment\n${REDIRECT_ROW}\n`);
+	write(root, `build/${CANONICAL_MAP}`, `${CANONICAL_ROW}\n`);
 	// The build stamps every file it writes with the build time.
 	for (const rel of readdirSync(join(root, 'build'), { recursive: true })) {
 		utimesSync(join(root, 'build', rel), BUILD_TIME, BUILD_TIME);
@@ -376,6 +388,46 @@ describe('deploy refuses a worker the browser could not install', () => {
 		write(root, 'build/sw.js', 'self.addEventListener("fetch",()=>{});');
 		expect(() => run(true)).toThrow(/precache manifest/);
 		expect(onServer(root, 'stale/index.html')).toBe(true);
+	});
+});
+
+// The map check runs before rsync too. nginx reads the maps from the deployed build.
+describe('deploy refuses nginx maps that are missing or unsafe', () => {
+	let root;
+	beforeEach(() => {
+		root = makeFixture();
+	});
+	afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+	const run = () =>
+		deploy({ source: join(root, 'efni'), build: join(root, 'build'), target: join(root, 'server') + '/', apply: true, log: () => {} });
+
+	// 🔴 The --delete would remove the server's copy: every short address back to the app shell.
+	it('refuses a build without the maps', () => {
+		rmSync(join(root, 'build/_nginx'), { recursive: true });
+		expect(run).toThrow(/_nginx\/section-redirects\.map is missing/);
+		expect(onServer(root, 'stale/index.html')).toBe(true);
+	});
+
+	// 🔴 nginx would refuse the file at its next reload, or its next start, for every site.
+	it('refuses a row nginx would not read as written', () => {
+		write(root, `build/${REDIRECT_MAP}`, `${REDIRECT_ROW}\n/efnafraedi-2e/kafli/2/ $uri;\n`);
+		expect(run).toThrow(/line 2: not a row/);
+		expect(onServer(root, 'stale/index.html')).toBe(true);
+	});
+
+	it('refuses a redirect to an address that is not a page of the build', () => {
+		write(root, `build/${REDIRECT_MAP}`, '/efnafraedi-2e/kafli/2/ /efnafraedi-2e/kafli/02/;\n');
+		expect(run).toThrow(/\/efnafraedi-2e\/kafli\/02\/, which is not a page/);
+	});
+
+	it('refuses a /content/ file whose Link would name an address that is not a page', () => {
+		write(root, 'build/content/efnafraedi-2e/chapters/03/3-1-gone.html', 'n');
+		expect(run).toThrow(/3-1-gone\.html would name \/efnafraedi-2e\/kafli\/03\/3-1-gone\//);
+	});
+
+	it('deploys the fixture as it is: the control for the three refusals above', () => {
+		expect(() => deploy({ source: join(root, 'efni'), build: join(root, 'build'), target: join(root, 'server') + '/', apply: false, log: () => {} })).not.toThrow();
 	});
 });
 
@@ -485,6 +537,23 @@ describe.skipIf(!hasRsync && !process.env.CI)('deploy against a real rsync', () 
 		);
 		expect(res.status).not.toBe(0);
 		expect(res.status).not.toBe(null);
+	});
+
+	// nginx reads the maps only when it loads its configuration: the deploy cannot reload it
+	it('says to reload nginx when the maps change, and not when they are unchanged', () => {
+		const first = [];
+		deploy({ source: join(root, 'efni'), build: join(root, 'build'), target: join(root, 'server') + '/', apply: true, log: (line) => first.push(line) });
+		expect(onServer(root, REDIRECT_MAP)).toBe(true);
+		expect(first.some((line) => line.includes(REDIRECT_MAP) && line.includes('systemctl reload nginx'))).toBe(true);
+		const second = [];
+		deploy({ source: join(root, 'efni'), build: join(root, 'build'), target: join(root, 'server') + '/', apply: true, log: (line) => second.push(line) });
+		expect(second.some((line) => line.includes('reload nginx'))).toBe(false);
+	});
+
+	it('says a dry run would change the maps', () => {
+		const lines = [];
+		deploy({ source: join(root, 'efni'), build: join(root, 'build'), target: join(root, 'server') + '/', apply: false, log: (line) => lines.push(line) });
+		expect(lines.some((line) => line.includes('would change') && line.includes('reload nginx'))).toBe(true);
 	});
 
 	it('reports what it transferred and deleted', () => {

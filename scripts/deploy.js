@@ -18,6 +18,12 @@
  *   book are deleted.
  * - Unchanged files keep their ETag: only files whose bytes changed are sent,
  *   so the transfer count is a real diff (see rsyncArgs).
+ * - nginx's two maps (build/_nginx/, scripts/lib/nginx-maps.js), which nginx reads
+ *   from the deployed build when it loads its configuration: it refuses a build
+ *   without them (the --delete would remove the server's copy, and every short
+ *   section address would fall back to the app shell) or with a row nginx would
+ *   refuse at its next reload or start, for every site on the server. When a deploy
+ *   changes them it says to reload nginx, which this script cannot do.
  *
  * The rules travel as `--filter='merge FILE'`. Never put them in an
  * `--exclude-from` file (it reads the `P` rule as an exclude that matches
@@ -46,6 +52,7 @@ import { fileURLToPath } from 'url';
 import { getSourceBooks } from './sync-content.js';
 import { deployFilterRules } from './deploy-excludes.js';
 import { KNOWN_BOOKS, PUBLISHED_BOOKS, RETIRED_BOOKS, isRetired, withheldBooks } from './lib/published-books.js';
+import { NGINX_MAP_DIR, nginxMapProblems } from './lib/nginx-maps.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(__dirname, '..');
@@ -279,6 +286,12 @@ export function deploy({ source, build, target, apply, log = console.log }) {
 				'deploying it would delete the live book. Sync it, or take it off PUBLISHED_BOOKS on purpose.'
 		);
 	}
+	const mapProblems = nginxMapProblems(build);
+	if (mapProblems.length > 0) {
+		const shown = mapProblems.slice(0, 20);
+		const more = mapProblems.length > shown.length ? `\n  …and ${mapProblems.length - shown.length} more` : '';
+		throw new Error(`The build's nginx maps are not safe to deploy:\n  ${shown.join('\n  ')}${more}`);
+	}
 	const availableBooks = getSourceBooks(source);
 	// No books at all means --source points at the wrong place: stop rather than
 	// deploy on a guess.
@@ -327,6 +340,13 @@ export function deploy({ source, build, target, apply, log = console.log }) {
 			log(
 				`⚠️ ${summary.retimed.length} unchanged files ${verb}given a new mtime, so a new ETag: ` +
 					'are the rsync flags still --checksum --no-times, in that order after -az?'
+			);
+		}
+		const maps = summary.transferred.filter((path) => path.startsWith(`${NGINX_MAP_DIR}/`));
+		if (maps.length > 0) {
+			log(
+				`⚠️ ${maps.join(' and ')} ${apply ? 'changed' : 'would change'}. nginx reads them only when it loads ` +
+					'its configuration, so after this deploy run, on the server: sudo nginx -t && sudo systemctl reload nginx'
 			);
 		}
 		if (result.status !== 0) log(`rsync exited with status ${result.status}.`);
