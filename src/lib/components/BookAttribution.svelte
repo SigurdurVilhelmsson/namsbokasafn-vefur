@@ -14,6 +14,7 @@
 <script lang="ts">
 	import { getLicence, validateAttribution, type BookAttribution } from '$lib/data/licences';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let {
 		attribution,
 		bookSlug
@@ -55,7 +56,7 @@
 			{/each}
 		</p>
 		<p class="book-attribution__more">
-			<a href={`/${bookSlug}/leyfi`}>Nánar um leyfi og heimildir</a>
+			<a href={pagePath(bookSlug, 'leyfi')}>Nánar um leyfi og heimildir</a>
 		</p>
 	</aside>
 {:else}

@@ -16,6 +16,7 @@
 	import ErrorMessage from '$lib/components/ErrorMessage.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	let toc: TableOfContents | null = $state(null);
@@ -120,7 +121,7 @@
 				{@const firstSection = chapter.sections[0]}
 				{@const firstSectionPath = firstSection ? getSectionPath(firstSection) : ''}
 				<a
-					href="/{data.bookSlug}/kafli/{chapterPath}/{firstSectionPath}"
+					href={pagePath(data.bookSlug, 'kafli', chapterPath, firstSectionPath)}
 					class="chapter-card"
 				>
 					<div class="chapter-card-header">
@@ -185,7 +186,7 @@
 						<p class="book-attribution-notice">{notice}</p>
 					{/each}
 				</div>
-				<a class="book-attribution-colophon" href={`/${data.bookSlug}/leyfi`}>
+				<a class="book-attribution-colophon" href={pagePath(data.bookSlug, 'leyfi')}>
 					Leyfi og heimildir
 				</a>
 			</div>

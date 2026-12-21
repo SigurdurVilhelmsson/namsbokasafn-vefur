@@ -959,3 +959,12 @@ article.cnx-module table tr {
   break-inside: avoid;
   page-break-inside: avoid;
 }
+
+/* 20.1's alkanes table: at the type above it is 4 px wider than the page area, and as a scroll
+   box (content.css) it lost its right edge. By [USER]'s ruling of 2026-12-13 it prints in
+   smaller type, as on Ctrl+P (app.css): at 0.925em it needs 617 of the 627 px. Keyed on its id,
+   which comes from OpenStax's CNXML, so no other table changes; 2.3's and appendix M's tables,
+   which app.css also shrinks, fit here as they are. e2e/print-wide-tables.spec.ts checks it */
+article.cnx-module table#fs-idp53743808 {
+  font-size: 0.925em;
+}

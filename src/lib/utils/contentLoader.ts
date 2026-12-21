@@ -240,6 +240,19 @@ export function getChapterFolder(chapter: { number: number; slug?: string }): st
   return chapter.slug || getChapterPath(chapter);
 }
 
+/**
+ * The one address of a section, as the sitemap and the prerenderer write it: the zero-padded
+ * chapter number ("00" for front matter) and the section's file basename. findSectionBySlug
+ * also resolves the bare number ("6-4"), an unpadded chapter ("6") and a split-slug book's
+ * "{n}-exercises"; the section route sends those on to this address.
+ */
+export function canonicalSectionPath(
+  chapter: { number: number },
+  section: { number: string; slug?: string; file?: string; type?: string }
+): { chapterSlug: string; sectionSlug: string } {
+  return { chapterSlug: getChapterPath(chapter), sectionSlug: getSectionPath(section) };
+}
+
 // ============================================
 // Chapter and section lookup functions
 // ============================================

@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { fade, scale } from '$lib/utils/transitions';
 	import Icon from '$lib/components/Icon.svelte';
+	import { formatAtomicMass, formatAtomicMassWithUnit, formatDecimal } from '$lib/utils/elementFormat';
 	import {
 		ELEMENTS,
 		CATEGORY_LABELS,
@@ -14,6 +15,7 @@
 		type ElementCategory
 	} from '$lib/data/elements';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	// Props
 	interface Props {
 		highlightElements?: number[];
@@ -88,6 +90,7 @@
 		return (
 			el.name.toLowerCase().includes(q) ||
 			el.nameIs.toLowerCase().includes(q) ||
+			(el.formerNamesIs ?? []).some((n) => n.toLowerCase().includes(q)) ||
 			el.symbol.toLowerCase().includes(q) ||
 			el.atomicNumber.toString() === searchQuery
 		);
@@ -243,7 +246,7 @@
 							<span class="absolute left-0.5 top-0 text-[clamp(0.4rem,0.7vw,0.6rem)] opacity-70">{element.atomicNumber}</span>
 							<span class="text-[clamp(0.75rem,1.2vw,1.125rem)] font-bold leading-tight">{element.symbol}</span>
 							<span class="hidden text-[clamp(0.4rem,0.65vw,0.75rem)] leading-tight opacity-80 sm:block overflow-hidden text-ellipsis whitespace-nowrap max-w-full px-0.5">{element.nameIs}</span>
-							<span class="hidden text-[clamp(0.4rem,0.6vw,0.6rem)] opacity-60 md:block">{element.atomicMass.toFixed(2)}</span>
+							<span class="hidden text-[clamp(0.4rem,0.6vw,0.6rem)] opacity-60 md:block">{formatAtomicMass(element, 2)}</span>
 						</button>
 					</div>
 				{/if}
@@ -284,7 +287,7 @@
 					<div class="flex h-20 w-20 flex-col items-center justify-center rounded-lg border-2 bg-white/20" style="border-color: {colors.border};">
 						<span class="text-xs opacity-70">{selectedElement.atomicNumber}</span>
 						<span class="text-3xl font-bold" style="color: {colors.text};">{selectedElement.symbol}</span>
-						<span class="text-xs opacity-70">{selectedElement.atomicMass.toFixed(4)}</span>
+						<span class="text-xs opacity-70">{formatAtomicMass(selectedElement)}</span>
 					</div>
 					<div>
 						<h2 id="element-modal-title" class="text-2xl font-bold" style="color: {colors.text}; font-family: 'Bricolage Grotesque', system-ui, sans-serif;">
@@ -344,7 +347,7 @@
 							</div>
 							<div class="pte-detail-row">
 								<dt>Atómmassi</dt>
-								<dd>{selectedElement.atomicMass} u</dd>
+								<dd>{formatAtomicMassWithUnit(selectedElement)}</dd>
 							</div>
 							<div class="pte-detail-row">
 								<dt>Lota</dt>
@@ -379,7 +382,7 @@
 							{#if selectedElement.electronegativity}
 								<div class="pte-detail-row">
 									<dt>Rafneikvæðni</dt>
-									<dd>{selectedElement.electronegativity}</dd>
+									<dd>{formatDecimal(selectedElement.electronegativity)}</dd>
 								</div>
 							{/if}
 						</dl>
@@ -395,19 +398,19 @@
 							{#if selectedElement.meltingPoint}
 								<div class="pte-detail-row">
 									<dt>Bræðslumark</dt>
-									<dd>{selectedElement.meltingPoint} K</dd>
+									<dd>{formatDecimal(selectedElement.meltingPoint)} K</dd>
 								</div>
 							{/if}
 							{#if selectedElement.boilingPoint}
 								<div class="pte-detail-row">
 									<dt>Suðumark</dt>
-									<dd>{selectedElement.boilingPoint} K</dd>
+									<dd>{formatDecimal(selectedElement.boilingPoint)} K</dd>
 								</div>
 							{/if}
 							{#if selectedElement.density}
 								<div class="pte-detail-row">
 									<dt>Eðlismassi</dt>
-									<dd>{selectedElement.density} g/cm³</dd>
+									<dd>{formatDecimal(selectedElement.density)} g/cm³</dd>
 								</div>
 							{/if}
 						</dl>
@@ -435,7 +438,7 @@
 				<!-- Link to glossary -->
 				<div class="mt-6 flex justify-center">
 					<a
-						href="/{bookSlug}/ordabok?search={encodeURIComponent(selectedElement.nameIs)}"
+						href="{pagePath(bookSlug, 'ordabok')}?search={encodeURIComponent(selectedElement.nameIs)}"
 						class="pte-glossary-link"
 					>
 						<Icon name="external-link" size="sm" />

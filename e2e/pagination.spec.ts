@@ -726,6 +726,8 @@ test.describe('Paged reading mode', () => {
 	}) => {
 		const urls = sectionsContaining('<img', 1);
 		test.skip(urls.length === 0, 'No section with images');
+		// The pager waits only for images without a size, and the content's carry one
+		await serveImagesUnsized(page);
 		// Slow images keep the pager in its wait (up to 1.5 s after the fonts)
 		await page.route(/\.(png|jpe?g|svg|gif|webp)$/, async (route) => {
 			await new Promise((r) => setTimeout(r, 3000));
@@ -890,6 +892,78 @@ async function open(page: Page, url: string) {
 	await page.goto(url);
 	await expect(page.locator('.reading-content').first()).toBeVisible({ timeout: 15000 });
 }
+
+/** An `<img …>` tag, read past a `>` inside a quoted value */
+const IMG_TAG = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+/** One attribute of a tag, its value taken whole, so a name inside a quoted value is never read */
+const TAG_ATTRIBUTE = /(\s+)([^\s=>"'/]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/g;
+/** The content inlined in a prerendered section page: `<` is escaped inside it, so it holds no `</script>` */
+const INLINED_SECTION = /(<script type="application\/json" data-sveltekit-fetched data-url="\/content\/[^"]+\/chapters\/[^"]+">)([\s\S]*?)(<\/script>)/g;
+
+const withoutImageSizes = (html: string) =>
+	html.replace(IMG_TAG, (tag) =>
+		tag.replace(TAG_ATTRIBUTE, (attribute, _space, name: string) => (/^(width|height)$/i.test(name) ? '' : attribute))
+	);
+
+/**
+ * Serve sections with their images' width and height taken out. Since efni #945 (2026-12-08)
+ * every chemistry image carries both, and the pager leaves a sized image lazy and does not wait
+ * for it (loadUnitImages, loadArrivalImages), so the tests of the path for images without a size
+ * serve them this way. A section page is prerendered with its content inlined as JSON and
+ * rendered in the browser, so the page is rewritten, and a content fetch too, for a
+ * client-side navigation.
+ */
+async function serveImagesUnsized(page: Page) {
+	await page.route(/\/content\/[^/]+\/chapters\/.+\.html$/, async (route) => {
+		const response = await route.fetch();
+		await route.fulfill({ response, body: withoutImageSizes(await response.text()) });
+	});
+	await page.route(
+		(url) => !/^\/(content|_app)\//.test(url.pathname) && !/\.[a-z0-9]+$/i.test(url.pathname),
+		async (route) => {
+			if (route.request().resourceType() !== 'document') return route.fallback();
+			const response = await route.fetch();
+			const body = (await response.text()).replace(INLINED_SECTION, (_match, start: string, json: string, end: string) => {
+				const inlined = JSON.parse(json);
+				inlined.body = withoutImageSizes(inlined.body);
+				return start + JSON.stringify(inlined).replace(/</g, '\\u003C') + end;
+			});
+			await route.fulfill({ response, body });
+		}
+	);
+}
+
+/** How many of the section's images carry both a width and a height */
+const sizedImages = (page: Page) => page.locator('article.cnx-module img[width][height]').count();
+
+/** The section's images by part, as the pager splits it: the intro before the first
+ *  sub-section is a part, and so is each sub-section */
+const imagesByPart = (page: Page) =>
+	page.evaluate((bodySelector) => {
+		const root = document.querySelector('article.cnx-module') as HTMLElement;
+		const out: { src: string; loading: string | null; sized: boolean }[][] = [];
+		let intro: Element[] = [];
+		const blocks = Array.from(root.children)
+			.filter((el) => el.tagName !== 'HEADER')
+			.flatMap((el) => (el.matches(bodySelector) ? Array.from(el.children) : [el]));
+		const images = (els: Element[]) =>
+			els.flatMap((b) =>
+				Array.from(b.querySelectorAll('img')).map((i) => ({
+					src: new URL(i.src).pathname,
+					loading: i.getAttribute('loading'),
+					sized: i.hasAttribute('width') && i.hasAttribute('height')
+				}))
+			);
+		for (const b of blocks) {
+			if (b.tagName === 'SECTION') {
+				if (intro.length) out.push(images(intro));
+				intro = [];
+				out.push(images([b]));
+			} else intro.push(b);
+		}
+		if (intro.length) out.push(images(intro));
+		return out;
+	}, MODULE_BODY_SELECTOR);
 
 /** Open a page that should page, and wait until its controls show and take keys */
 async function openPaged(page: Page, url: string) {
@@ -1859,44 +1933,23 @@ test.describe('The MT notice, figures and images (S9.4)', () => {
 	// scrolls, before the pager is ready, the browser's own lazy loading can fetch a few more
 	// near the top (on 7.3, seven from parts 3 and 4), so the test reads what the pager
 	// controls: only those two parts are made eager, and fewer images are fetched than the
-	// section holds.
+	// section holds. Those are images without a size, served so: the content's have one.
 	test('arrival loads the first part’s images and the next part’s, not every figure', async ({ page }) => {
 		const [url] = sectionsContaining('<img', 1);
 		test.skip(!url, 'No section with images');
 		test.setTimeout(120000);
+		await serveImagesUnsized(page);
 		const requested = new Set<string>();
 		page.on('request', (r) => {
 			if (r.resourceType() === 'image' && r.url().includes('/content/')) requested.add(new URL(r.url()).pathname);
 		});
 		await openPaged(page, url);
 		await page.waitForTimeout(3000);
-		const units = await page.evaluate((bodySelector) => {
-			const root = document.querySelector('article.cnx-module') as HTMLElement;
-			const out: { src: string; loading: string | null }[][] = [];
-			let intro: Element[] = [];
-			const blocks = Array.from(root.children)
-				.filter((el) => el.tagName !== 'HEADER')
-				.flatMap((el) => (el.matches(bodySelector) ? Array.from(el.children) : [el]));
-			const images = (els: Element[]) =>
-				els.flatMap((b) =>
-					Array.from(b.querySelectorAll('img')).map((i) => ({
-						src: new URL(i.src).pathname,
-						loading: i.getAttribute('loading')
-					}))
-				);
-			for (const b of blocks) {
-				if (b.tagName === 'SECTION') {
-					if (intro.length) out.push(images(intro));
-					intro = [];
-					out.push(images([b]));
-				} else intro.push(b);
-			}
-			if (intro.length) out.push(images(intro));
-			return out;
-		}, MODULE_BODY_SELECTOR);
+		const units = await imagesByPart(page);
 		await expect(pagerLabel(page)).toHaveText(FIRST_PAGE);
 		const total = units.flat().length;
 		test.skip(units.length < 3 || units.slice(2).flat().length === 0, `${url}: no images past the second part`);
+		expect(await sizedImages(page), 'images served without a size').toBe(0);
 
 		for (const [u, imgs] of units.entries()) {
 			for (const img of imgs) {
@@ -1905,6 +1958,20 @@ test.describe('The MT notice, figures and images (S9.4)', () => {
 			}
 		}
 		expect(requested.size, `${url}: ${requested.size} of ${total} images fetched`).toBeLessThan(total);
+	});
+
+	// An image with a width and a height takes its place before it loads, so the pager leaves
+	// it lazy and splits without it (loadUnitImages). Efni's images carry both since #945
+	// (2026-12-08); on content without sizes there is no such image and the test skips.
+	test('arrival leaves an image with a size lazy, in the first two parts too', async ({ page }) => {
+		const [url] = sectionsContaining('<img', 1);
+		test.skip(!url, 'No section with images');
+		test.setTimeout(120000);
+		await openPaged(page, url);
+		await page.waitForTimeout(3000);
+		const sized = (await imagesByPart(page)).slice(0, 2).flat().filter((img) => img.sized);
+		test.skip(sized.length === 0, `${url}: no image with a size in the first two parts`);
+		for (const img of sized) expect(img.loading, img.src).not.toBe('eager');
 	});
 });
 
@@ -2027,8 +2094,12 @@ test.describe('The chrome, the budget and call 1 (S9.5)', () => {
 						.map((el) => el.getBoundingClientRect())
 						.filter((r) => r.height > 0);
 					const top = (document.querySelector('header.header')?.getBoundingClientRect().bottom ?? 0) + gap;
+					// Down to the docked bar's top when it is on screen: text under it is not read
+					// (S9.5). Before efni #945 no §1.2 page at 375x667 was tall by one budget and not
+					// the other, so a budget without the bar agreed with the pager.
+					const bar = document.querySelector('nav[aria-label="Síðuflakk"]')?.getBoundingClientRect().top ?? Infinity;
 					const span = Math.max(...rects.map((r) => r.bottom)) - Math.min(...rects.map((r) => r.top));
-					return span > innerHeight - clearance - top + tolerance;
+					return span > Math.min(innerHeight - clearance, bar) - top + tolerance;
 				},
 				{
 					bodySelector: MODULE_BODY_SELECTOR,

@@ -8,6 +8,7 @@
 	import type { PageData } from './$types';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	interface IndexEntry {
@@ -177,9 +178,9 @@
 	function sectionHref(ref: GroupedTerm['refs'][0]): string {
 		const chapterSlug = String(ref.chapter).padStart(2, '0');
 		if (ref.sectionSlug) {
-			return `/${data.bookSlug}/kafli/${chapterSlug}/${ref.sectionSlug}`;
+			return pagePath(data.bookSlug, 'kafli', chapterSlug, ref.sectionSlug);
 		}
-		return `/${data.bookSlug}/kafli/${chapterSlug}`;
+		return pagePath(data.bookSlug, 'kafli', chapterSlug);
 	}
 </script>
 

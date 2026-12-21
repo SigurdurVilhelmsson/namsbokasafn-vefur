@@ -8,6 +8,7 @@
 	import SettingsModal from '$lib/components/SettingsModal.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		bookSlug?: string;
 		bookTitle?: string;
@@ -61,9 +62,9 @@
 	// Back navigation: section -> chapter, front matter/chapter -> book home,
 	// book home -> catalog
 	let backHref = $derived(sectionSlug && chapterSlug && !isFrontMatter
-		? `/${bookSlug}/kafli/${chapterSlug}`
+		? pagePath(bookSlug, 'kafli', chapterSlug)
 		: chapterSlug
-			? `/${bookSlug}`
+			? pagePath(bookSlug)
 			: '/');
 
 	let backLabel = $derived(sectionSlug && chapterSlug && !isFrontMatter
@@ -109,7 +110,7 @@
 		<nav class="left-desktop" aria-label="Brauðmylsna">
 			<a href="/" class="brand-link">Námsbókasafn</a>
 			<span class="breadcrumb-sep" aria-hidden="true">›</span>
-			<a href="/{bookSlug}" class="breadcrumb-item">{bookTitle}</a>
+			<a href={pagePath(bookSlug)} class="breadcrumb-item">{bookTitle}</a>
 			{#if currentChapter}
 				<span class="breadcrumb-sep" aria-hidden="true">›</span>
 				<span class="breadcrumb-item current" aria-current="page">

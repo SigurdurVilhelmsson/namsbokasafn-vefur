@@ -2,17 +2,20 @@
   Quiz page (/prof): practice review of problems the reader has opened in the book (AdaptiveQuiz).
 -->
 <script lang="ts">
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import Icon from '$lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
 	import AdaptiveQuiz from '$lib/components/AdaptiveQuiz.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	// Param is always present on this route; fallback satisfies the type
 	let bookSlug = $derived(page.params.bookSlug ?? '');
-	let chapterSlug = $derived(page.url.searchParams.get('kafli') || undefined);
+	// The query is the browser's: a prerendered page has none, and reading it there throws
+	let chapterSlug = $derived(browser ? page.url.searchParams.get('kafli') || undefined : undefined);
 
 	function handleComplete() {
-		goto(`/${bookSlug}`);
+		goto(pagePath(bookSlug));
 	}
 </script>
 
@@ -30,7 +33,7 @@
 	<div class="mx-auto max-w-2xl">
 		<!-- Header -->
 		<div class="mb-6">
-			<a href="/{bookSlug}" class="quiz-back-link">
+			<a href={pagePath(bookSlug)} class="quiz-back-link">
 				<Icon name="chevron-left" size="sm" />
 				Til baka
 			</a>

@@ -8,6 +8,7 @@
 	import { onMount } from 'svelte';
 	import { offline } from '$lib/stores/offline';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	// Check if we're offline
 	let isOffline = $state(false);
 	let isBookDownloaded = $state(false);
@@ -146,7 +147,7 @@
 		<div class="flex flex-col sm:flex-row gap-3 justify-center">
 			{#if (isOfflineError || isOffline) && bookSlug && !isBookDownloaded}
 				<a
-					href="/{bookSlug}"
+					href={pagePath(bookSlug)}
 					class="btn-accent"
 				>
 					<Icon name="download" size="sm" />

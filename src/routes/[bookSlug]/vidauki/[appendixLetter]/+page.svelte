@@ -5,8 +5,8 @@
 	import type { PageData } from './$types';
 	import Icon from '$lib/components/Icon.svelte';
 	import ContentRenderer from '$lib/components/ContentRenderer.svelte';
-	import { getAppendixPath } from '$lib/utils/contentLoader';
 
+	import { appendixHref, pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 </script>
 
@@ -26,7 +26,7 @@
 	<nav class="mb-6 text-sm text-gray-500 dark:text-gray-400" aria-label="Brauðmylsna">
 		<ol class="flex items-center gap-2">
 			<li>
-				<a href="/{data.bookSlug}" class="hover:text-[var(--accent-strong)]">
+				<a href={pagePath(data.bookSlug)} class="hover:text-[var(--accent-strong)]">
 					Efnisyfirlit
 				</a>
 			</li>
@@ -74,7 +74,7 @@
 	<div class="flex flex-col sm:flex-row items-stretch gap-4 border-t border-gray-200 dark:border-gray-700 pt-6">
 		{#if data.previousAppendix}
 			<a
-				href="/{data.bookSlug}/vidauki/{getAppendixPath(data.previousAppendix)}"
+				href={appendixHref(data.bookSlug, data.previousAppendix)}
 				class="flex-1 group p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-[var(--accent-subtle)] hover:bg-[var(--accent-light)] transition-colors"
 			>
 				<div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-1">
@@ -91,7 +91,7 @@
 
 		{#if data.nextAppendix}
 			<a
-				href="/{data.bookSlug}/vidauki/{getAppendixPath(data.nextAppendix)}"
+				href={appendixHref(data.bookSlug, data.nextAppendix)}
 				class="flex-1 group p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-[var(--accent-subtle)] hover:bg-[var(--accent-light)] transition-colors text-right"
 			>
 				<div class="flex items-center justify-end gap-2 text-sm text-gray-500 dark:text-gray-400 mb-1">
@@ -121,7 +121,7 @@
 			{#each data.allAppendices as appendixItem (appendixItem.letter)}
 				<li>
 					<a
-						href="/{data.bookSlug}/vidauki/{getAppendixPath(appendixItem)}"
+						href={appendixHref(data.bookSlug, appendixItem)}
 						class="flex items-center gap-3 p-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors {appendixItem.letter === data.appendix.letter ? 'bg-[var(--accent-light)]' : ''}"
 						aria-current={appendixItem.letter === data.appendix.letter ? 'page' : undefined}
 					>

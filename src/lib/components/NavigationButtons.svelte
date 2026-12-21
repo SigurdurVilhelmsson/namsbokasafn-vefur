@@ -6,6 +6,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { getChapterPath, getSectionPath } from '$lib/utils/contentLoader';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		navigation: NavigationContext;
 		bookSlug: string;
@@ -95,7 +96,7 @@
 						{@const isCurrent = sectionPath === currentSectionPath}
 						<li>
 							<a
-								href="/{bookSlug}/kafli/{currentChapterPath}/{sectionPath}"
+								href={pagePath(bookSlug, 'kafli', currentChapterPath, sectionPath)}
 								aria-current={isCurrent ? 'page' : undefined}
 								onclick={closeDropdown}
 								class="breadcrumb-option {isCurrent ? 'current' : ''}"
@@ -119,7 +120,7 @@
 			<!-- Desktop: previous left, next right -->
 			{#if next}
 				<a
-					href="/{bookSlug}/kafli/{getChapterPath(next.chapter)}/{getSectionPath(next.section)}"
+					href={pagePath(bookSlug, 'kafli', getChapterPath(next.chapter), getSectionPath(next.section))}
 					data-sveltekit-preload-data="hover"
 					class="nav-btn nav-btn-next"
 					class:nav-btn-quiet={quiet}
@@ -137,7 +138,7 @@
 
 			{#if previous}
 				<a
-					href="/{bookSlug}/kafli/{getChapterPath(previous.chapter)}/{getSectionPath(previous.section)}"
+					href={pagePath(bookSlug, 'kafli', getChapterPath(previous.chapter), getSectionPath(previous.section))}
 					data-sveltekit-preload-data="hover"
 					class="nav-btn nav-btn-prev"
 					data-nav="prev"

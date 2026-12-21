@@ -152,6 +152,11 @@ deploy.
 
    Expect `same N URLs`, with N the live count (366 on 2026-10-23).
 
+   If the dry run says `_nginx/… would change`, nginx needs a reload after the
+   deploy (step 7), since it reads its maps only when it loads its configuration.
+   Every build after one whose tables of contents changed says so, and so does
+   the first deploy that carries the maps (SEO PR 5).
+
 6. **Back up the live build** on the server, then check the copy. The script
    runs on the server and writes only into `~/backups` there:
 
@@ -172,7 +177,18 @@ deploy.
    Files the train added (new hashed `_app/` files) stay behind, unused. After
    train 1 the `-n` run would have copied back 304 files and deleted none.
 
-7. **Deploy:** the same `deploy.js` command with `--apply`.
+7. **Deploy:** the same `deploy.js` command with `--apply`. If it said the
+   nginx maps changed, reload nginx from your own terminal (sudo asks for your
+   password), then check the short addresses and the `Link` headers from outside:
+
+   ```bash
+   ssh -t siggi@kvenno.app 'sudo nginx -t && sudo systemctl reload nginx'
+   node scripts/check-nginx-maps.js --live --after-apply
+   ```
+
+   `nginx -t` warns `could not build optimal map_hash`: expected. The check
+   needs the server config that reads the maps (SEO PR 5's apply). Before it is
+   applied, run it without `--after-apply`.
 
 8. **Check the live site.** The version must equal the lane's build, every
    `/_app/immutable/` file that chemistry's and the frozen books' pages name
@@ -207,8 +223,27 @@ deploy.
 A content deploy publishes new pages from efni. It runs in the lane too, so the
 lane is still the only place a deploy starts, and after it the lane's content
 is the server's again. Written 2026-11-05 for the chemistry release (efni
-register §C207). It has not run yet; correct it where the first run shows it
-wrong.
+register §C207). It first ran on 2026-12-15, for chemistry: efni `190a78642`
+with vefur `e16ffa0`, build `1797326145572`. Apart from step 1 (below), it ran
+as written, and the live checks matched the build. Correct it where a later
+run shows it wrong.
+
+**What the first run showed** (2026-12-15):
+
+- Step 1's `worktree add` fails when the release checkout is already there,
+  and it was, kept from earlier checks. Move the existing one to the commit
+  instead, after the fetch, with
+  `git -C ~/dev/repos/namsbokasafn-efni-release checkout --detach $sha`; the
+  two checks after it still apply.
+- Step 3's dry run lists files by size and time, so it cannot show a file whose
+  content changed but whose size did not: a picture redrawn at the same byte
+  size was listed at both efni commits. Step 6's checksum comparison is the
+  check that sees such a change.
+- Step 5's `validate-content.js` printed 38 warnings, "Section renamed but not
+  redirected … now 404s". They name addresses from the slug map's history, none
+  of them a live page. Step 4 is the redirect gate; only an error in
+  `validate-content.js` is a stop.
+- Chemistry's offline download grew from 345 MB to 467 MB.
 
 **Before you start.** Each of these is a stop:
 
@@ -495,7 +530,9 @@ manual step.
 - **Domain:** `namsbokasafn.is`
 - **Nginx config:** `/etc/nginx/sites-available/namsbokasafn.is` — keep in
   sync with `nginx-config-example.conf` in the repo root; after editing:
-  `sudo nginx -t && sudo systemctl reload nginx`
+  `sudo nginx -t && sudo systemctl reload nginx`. It reads two maps from the
+  deployed build (`build/_nginx/`), so a deploy that changes them needs the same
+  reload.
 - **SSL:** Let's Encrypt via certbot (auto-renewal)
 - **No backend** — all state is client-side in localStorage
 

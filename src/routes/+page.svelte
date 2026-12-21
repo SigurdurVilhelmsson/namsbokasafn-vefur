@@ -14,6 +14,7 @@
   import { faqItems } from '$lib/data/faq';
   import { roster, rosterNote } from '$lib/data/about';
 
+  import { pagePath } from '$lib/utils/pagePath';
   let { data }: { data: PageData } = $props();
   let translationBooks = $derived(data.translationBooks);
   let sampleBooks = $derived(data.sampleBooks);
@@ -210,7 +211,7 @@
           class="book-card clickable"
           style="--subject-color: var(--subject-{subject}, #6b7280); --card-delay: {index * 100}ms"
         >
-          <a href="/{book.slug}" class="book-link">
+          <a href={pagePath(book.slug)} class="book-link">
             <BookCover {book} {subject} />
             <div class="book-caption">
               <h3 class="book-name">{book.title}</h3>
@@ -256,7 +257,7 @@
             class="book-card clickable"
             style="--subject-color: var(--subject-{subject}, #6b7280); --card-delay: {index * 100}ms"
           >
-            <a href="/{book.slug}" class="book-link">
+            <a href={pagePath(book.slug)} class="book-link">
               <BookCover {book} {subject} />
               <div class="book-caption">
                 <h3 class="book-name">{book.title}</h3>
@@ -387,10 +388,12 @@
           framhaldsskólakennurum. Markmiðið er að gera hágæða raungreinaefni
           aðgengilegt öllum íslenskum nemendum, gjaldfrjálst og á móðurmálinu.
         </p>
+        <!-- [USER]'s wording, "vélþýðing yfirfarin af gervigreind" (2026-12-08), said of chemistry
+             alone: the paused preview books in the catalogue are machine translation with no AI
+             pass. It replaces the teachers' review, which has not happened, and the line naming
+             biology. Checked by [USER] on 2026-12-13 (chemistry sync decision 22). -->
         <p>
-          Efnið er þýtt með aðstoð gervigreindar og yfirlesið af kennurum með
-          sérþekkingu á viðkomandi grein. Verkefnið hófst í efnafræði og nær nú
-          einnig til líffræði og fleiri raungreina.
+          Efnafræðibókin er vélþýðing yfirfarin af gervigreind.
         </p>
       </div>
       <div class="about-card">

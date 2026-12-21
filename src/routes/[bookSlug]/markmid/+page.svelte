@@ -11,6 +11,7 @@
 	import { countBookObjectives, coverage, currentObjectives } from '$lib/utils/objectivesProgress';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	let toc: TableOfContents | null = $state(null);
@@ -129,6 +130,8 @@
 	<meta name="description" content="Námsmarkmið og yfirsýn yfir kafla í {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:description" content="Námsmarkmið og yfirsýn yfir kafla í {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:type" content="website" />
+	<!-- The reader's own data, not the book: kept out of search results, links still followed -->
+	<meta name="robots" content="noindex, follow" />
 	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/markmid/" />
 	<meta property="og:url" content="https://namsbokasafn.is/{data.bookSlug}/markmid/" />
 </svelte:head>
@@ -211,7 +214,7 @@
 					{#each lowConfidenceObjectives as obj (`${obj.chapterSlug}-${obj.sectionSlug}-${obj.objectiveIndex}`)}
 						{@const info = getSectionInfo(obj.chapterSlug, obj.sectionSlug)}
 						<a
-							href="/{data.bookSlug}/kafli/{obj.chapterSlug}/{obj.sectionSlug}"
+							href={pagePath(data.bookSlug, 'kafli', obj.chapterSlug, obj.sectionSlug)}
 							class="block p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] hover:border-[var(--warning-strong)] transition-colors"
 						>
 							<p class="text-sm font-medium text-gray-900 dark:text-gray-100">{obj.objectiveText}</p>
@@ -244,7 +247,7 @@
 					Námsmarkmið birtast efst í hverjum kafla. Merktu þau sem þú hefur náð til að fylgjast með framvindu þinni.
 				</p>
 				<a
-					href="/{data.bookSlug}"
+					href={pagePath(data.bookSlug)}
 					class="btn-accent"
 				>
 					<Icon name="book-open" />
@@ -284,7 +287,7 @@
 											</p>
 											{#if info}
 												<a
-													href="/{data.bookSlug}/kafli/{obj.chapterSlug}/{obj.sectionSlug}"
+													href={pagePath(data.bookSlug, 'kafli', obj.chapterSlug, obj.sectionSlug)}
 													class="text-xs text-[var(--accent-strong)] hover:underline mt-1 inline-block"
 												>
 													{info.sectionNumber} {info.sectionTitle}

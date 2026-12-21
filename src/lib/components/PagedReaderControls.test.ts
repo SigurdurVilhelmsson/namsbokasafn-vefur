@@ -32,6 +32,7 @@ import { settings } from '$lib/stores/settings';
 import LiveAnnouncer from './LiveAnnouncer.svelte';
 import { liveProps } from './testProps.svelte.js';
 import PagedReaderControls from './PagedReaderControls.svelte';
+import PreviewBanner from './PreviewBanner.svelte';
 import type { PagerState } from '$lib/utils/pager';
 
 const realRect = Element.prototype.getBoundingClientRect;
@@ -820,6 +821,23 @@ describe('the machine-translation notice (S9.4)', () => {
 		expect(marker?.textContent).toContain('Þessi eining hefur ekki enn verið yfirlesin');
 		expect(marker?.querySelector('a')?.getAttribute('href')).toBe('/feedback?bok=b&kafli=01&hluti=1-1');
 		expect(marker?.querySelector('a')?.textContent?.trim()).toBe('Tilkynna villu');
+	});
+
+	// The marker and the banner are one notice, so a screen reader must hear the banner's own
+	// sentences. The warning to check facts went into both ([USER], 2026-12-13, chemistry sync
+	// decision 19); changing one copy alone turns this red. It compares the copies and pins no wording.
+	it("reads the banner's own words to a screen reader", async () => {
+		const c = content();
+		open(c, { mtReport: '/feedback?bok=b&kafli=01&hluti=1-1' });
+		await settle();
+		const target = document.body.appendChild(document.createElement('div'));
+		mounted.push(mount(PreviewBanner, { target, props: { bookSlug: 'b', chapterSlug: '01', sectionSlug: '1-1' } }));
+		flushSync();
+		const words = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+		const banner = target.querySelector('.preview-banner__text');
+		// The control: the banner rendered and holds text, so an empty pair cannot pass
+		expect(words(banner).length).toBeGreaterThan(0);
+		expect(words(nav()!.querySelector('[role="note"]'))).toBe(words(banner));
 	});
 
 	it('shows no marker on a reviewed section (no report link given)', async () => {

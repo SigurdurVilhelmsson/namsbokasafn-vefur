@@ -5,6 +5,7 @@
 
 import { goto } from '$app/navigation';
 import { settings, DEFAULT_SHORTCUTS, type ShortcutAction } from '$lib/stores/settings';
+import { pagePath } from '$lib/utils/pagePath';
 
 // =============================================================================
 // TYPES
@@ -313,13 +314,13 @@ export function keyboardShortcuts(node: HTMLElement, options: KeyboardShortcutsO
 			prevSection: () => !keyBelongsElsewhere(event) && navigatePrevNext('prev', event.key),
 			nextSection: () => !keyBelongsElsewhere(event) && navigatePrevNext('next', event.key),
 			goHome: () => {
-				if (bookSlug) goto(`/${bookSlug}`);
+				if (bookSlug) goto(pagePath(bookSlug));
 			},
 			goFlashcards: () => {
-				if (bookSlug) goto(`/${bookSlug}/minniskort`);
+				if (bookSlug) goto(pagePath(bookSlug, 'minniskort'));
 			},
 			goGlossary: () => {
-				if (bookSlug) goto(`/${bookSlug}/ordabok`);
+				if (bookSlug) goto(pagePath(bookSlug, 'ordabok'));
 			},
 			toggleSidebar: () => settings.toggleSidebar(),
 			toggleFocusMode: () => onToggleFocusMode?.(),

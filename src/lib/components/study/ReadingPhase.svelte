@@ -6,6 +6,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { reader } from '$lib/stores/reader';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		sections: UnreadSection[];
 		bookSlug: string;
@@ -71,7 +72,7 @@
 					<div class="flex items-center gap-2 shrink-0">
 						{#if !isDone}
 							<a
-								href="/{bookSlug}/kafli/{section.chapterSlug}/{section.sectionSlug}"
+								href={pagePath(bookSlug, 'kafli', section.chapterSlug, section.sectionSlug)}
 								class="rdp-read-link"
 								target="_blank"
 								rel="noopener"

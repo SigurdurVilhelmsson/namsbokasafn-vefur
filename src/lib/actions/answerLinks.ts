@@ -21,6 +21,7 @@
 import { browser } from '$app/env';
 import { goto } from '$app/navigation';
 import { scrollBehavior } from '$lib/utils/transitions';
+import { pagePath } from '$lib/utils/pagePath';
 
 export interface AnswerLinksOptions {
 	bookSlug: string;
@@ -28,6 +29,8 @@ export interface AnswerLinksOptions {
 	sectionSlug: string;
 	sectionType?: string;  // 'exercises' or 'answer-key'
 	chapterNumber?: number;  // Chapter number for answer key URLs
+	/** On an answer key: the slug of the chapter's (first) exercises page, from the table of contents */
+	exercisesSlug?: string;
 }
 
 /**
@@ -203,7 +206,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 		return { destroy: () => {} };
 	}
 
-	const { bookSlug, chapterSlug, sectionSlug, sectionType, chapterNumber } = options;
+	const { bookSlug, chapterSlug, sectionSlug, sectionType, chapterNumber, exercisesSlug } = options;
 	let buttons: HTMLButtonElement[] = [];
 	let links: HTMLAnchorElement[] = [];
 
@@ -223,6 +226,18 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 	const exercisesSectionSlug = sectionSlug
 		.replace('answer-key', 'exercises')
 		.replace('svarlykill', 'aefingar');
+
+	/**
+	 * The exercise's address: the chapter's exercises page, by the slug the answer key page read
+	 * from the table of contents, else the old `{n}-exercises` guess (which the section page sends
+	 * on to the first exercises page, without the fragment). A split-slug book spreads a chapter's
+	 * exercises over several pages, so there an answer whose exercise is on a later page lands on
+	 * the first one: nothing here knows which page holds which exercise.
+	 */
+	function exerciseHref(exerciseId: string): string {
+		const page = exercisesSlug ?? (chapterNumber ? `${chapterNumber}-exercises` : exercisesSectionSlug);
+		return `${pagePath(bookSlug, 'kafli', chapterSlug, page)}#${exerciseId}`;
+	}
 
 	function cleanup() {
 		buttons.forEach((b) => b.remove());
@@ -279,7 +294,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 				// Make the number itself a link (OpenStax style)
 				// Link to the new answer key route: /svarlykill/[chapter]#[exerciseId]
 				if (exerciseNum) {
-					const url = `/${bookSlug}/svarlykill/${chapterNumber}#${exerciseId}`;
+					const url = `${pagePath(bookSlug, 'svarlykill', chapterNumber)}#${exerciseId}`;
 					const numberLink = createNumberLink(
 						exerciseNum,
 						`Fara í svar við æfingu ${exerciseNum}`,
@@ -309,8 +324,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 				// Make the number itself a link back to the exercise (OpenStax style)
 				// Exercises are at /kafli/[chapterSlug]/[chapter]-exercises
 				if (exerciseNum) {
-					const exercisesSlug = chapterNumber ? `${chapterNumber}-exercises` : exercisesSectionSlug;
-					const url = `/${bookSlug}/kafli/${chapterSlug}/${exercisesSlug}#${exerciseId}`;
+					const url = exerciseHref(exerciseId);
 					const numberLink = createNumberLink(
 						exerciseNum,
 						`Fara í æfingu ${exerciseNum}`,
@@ -329,9 +343,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 						'Æfing',
 						'Fara í æfinguna sem þetta svar tilheyrir',
 						() => {
-							const exercisesSlug = chapterNumber ? `${chapterNumber}-exercises` : exercisesSectionSlug;
-							const url = `/${bookSlug}/kafli/${chapterSlug}/${exercisesSlug}#${exerciseId}`;
-							goto(url);
+							goto(exerciseHref(exerciseId));
 						}
 					);
 

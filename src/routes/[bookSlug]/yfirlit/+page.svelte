@@ -12,6 +12,7 @@
 	import { extractReviewBlocks, type ReviewBlock } from '$lib/utils/reviewExtractor';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	/** Icelandic labels for block types */
@@ -130,7 +131,7 @@
 	function sectionUrl(chapter: Chapter, section: Section): string {
 		const chapterPath = getChapterPath(chapter);
 		const sectionPath = getSectionPath(section);
-		return `/${data.bookSlug}/kafli/${chapterPath}/${sectionPath}`;
+		return pagePath(data.bookSlug, 'kafli', chapterPath, sectionPath);
 	}
 
 	/**
@@ -152,6 +153,8 @@
 	<meta name="description" content="Samantekt og yfirlit yfir kafla í {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:description" content="Samantekt og yfirlit yfir kafla í {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:type" content="website" />
+	<!-- The reader's own data, not the book: kept out of search results, links still followed -->
+	<meta name="robots" content="noindex, follow" />
 	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/yfirlit/" />
 	<meta property="og:url" content="https://namsbokasafn.is/{data.bookSlug}/yfirlit/" />
 </svelte:head>
