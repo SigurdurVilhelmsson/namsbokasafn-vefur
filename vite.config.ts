@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { APP_SHELL_FILE } from './src/lib/sw/runtimeCaching';
+import { APP_SHELL_FILE } from './src/lib/sw/runtimeCaching.ts';
 
 /**
  * `vite preview` serves .svelte-kit/output, not build/, so it has no /200.html:
