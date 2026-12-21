@@ -39,3 +39,30 @@ test.describe('The periodic table dialog, keyboard only (M14)', () => {
 		await expect(dialog).toBeHidden();
 	});
 });
+
+test.describe('The periodic table writes numbers and names as Icelandic does (2026-12-21)', () => {
+	test.skip(!BOOK, 'no published book is synced');
+
+	test('a decimal comma throughout, and [98] for technetium, in the table and its dialog', async ({ page }) => {
+		await page.goto(`/${BOOK}/lotukerfi/`);
+		const cells = page.locator('[data-atomic-number]');
+		await expect(cells).toHaveCount(118);
+		await expect(page.locator('[data-atomic-number="43"]')).toContainText('[98]');
+		await expect(page.locator('[data-atomic-number="1"]')).toContainText('1,01');
+		expect((await cells.allInnerTexts()).filter((t) => /\d\.\d/.test(t))).toEqual([]);
+
+		const dialog = page.getByRole('dialog');
+		const value = (label: string) => dialog.locator('.pte-detail-row', { has: page.locator('dt', { hasText: label }) }).locator('dd');
+		await page.locator('[data-atomic-number="43"]').click();
+		await expect(value('Atómmassi')).toHaveText('[98] u');
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+		await page.locator('[data-atomic-number="1"]').click();
+		await expect(value('Rafneikvæðni')).toHaveText('2,2');
+	});
+
+	test('lithium carries its name from the official list', async ({ page }) => {
+		await page.goto(`/${BOOK}/lotukerfi/`);
+		await expect(page.locator('[data-atomic-number="3"]')).toHaveAttribute('aria-label', /^Liþíum \(Li\)/);
+	});
+});

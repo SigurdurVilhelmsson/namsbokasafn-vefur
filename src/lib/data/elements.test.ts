@@ -1,0 +1,45 @@
+/**
+ * The element data behind the periodic table (2026-12-21).
+ *
+ * Which elements have no standard atomic weight is written into the data as a flag, never
+ * read off a mass that happens to be whole. Their masses stay numbers.
+ */
+import { describe, expect, it } from 'vitest';
+import { ELEMENTS } from './elements';
+import officialNames from './element-names.visindavefur-89909.json';
+
+/** No standard atomic weight: technetium, promethium, polonium to actinium, neptunium to oganesson */
+const NO_STANDARD_WEIGHT = [
+	43, 61, 84, 85, 86, 87, 88, 89, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106,
+	107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118
+];
+
+const byNumber = (n: number) => ELEMENTS.find((e) => e.atomicNumber === n);
+
+describe('the elements with no standard atomic weight', () => {
+	it('are exactly the 34 flagged', () => {
+		expect(ELEMENTS.filter((e) => e.noStandardWeight).map((e) => e.atomicNumber)).toEqual(NO_STANDARD_WEIGHT);
+	});
+
+	it('do not include bismuth, thorium, protactinium or uranium, which have one', () => {
+		expect([83, 90, 91, 92].filter((n) => byNumber(n)?.noStandardWeight)).toEqual([]);
+	});
+
+	it('each store a whole mass number', () => {
+		expect(ELEMENTS.filter((e) => e.noStandardWeight && !Number.isInteger(e.atomicMass))).toEqual([]);
+	});
+});
+
+describe("the elements' Icelandic names", () => {
+	it('are the 118, numbered 1 to 118', () => {
+		expect(ELEMENTS.map((e) => e.atomicNumber)).toEqual(officialNames.elements.map((e) => e.n));
+	});
+
+	it('are each a name the Vísindavefur 89909 list gives (updated 2026-11-18)', () => {
+		const official = new Map(officialNames.elements.map((e) => [e.n, e.official]));
+		const off = ELEMENTS.filter(
+			(e) => !official.get(e.atomicNumber)?.includes(e.nameIs.normalize('NFC').toLowerCase())
+		).map((e) => `${e.atomicNumber} ${e.nameIs}`);
+		expect(off).toEqual([]);
+	});
+});
