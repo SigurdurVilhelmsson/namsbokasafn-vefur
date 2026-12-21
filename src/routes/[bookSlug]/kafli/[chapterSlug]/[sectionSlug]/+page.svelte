@@ -522,11 +522,11 @@
 	     [USER] as D20 batch 10, 2026-11-07) -->
 	<meta name="description" content="{data.section.section} {data.section.title} – {textbookPhrase(data.book)}" />
 	<meta name="robots" content="index, follow" />
-	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/kafli/{data.chapterSlug}/{data.sectionSlug}/" />
+	<link rel="canonical" href={data.canonicalUrl} />
 	<meta property="og:title" content="{data.section.section} {data.section.title} | Námsbókasafn" />
 	<meta property="og:description" content="{data.section.section} {data.section.title} – {textbookPhrase(data.book)}" />
 	<meta property="og:type" content="article" />
-	<meta property="og:url" content="https://namsbokasafn.is/{data.bookSlug}/kafli/{data.chapterSlug}/{data.sectionSlug}/" />
+	<meta property="og:url" content={data.canonicalUrl} />
 </svelte:head>
 
 <article class="max-w-4xl mx-auto px-1 sm:px-0">
