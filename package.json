@@ -19,7 +19,7 @@
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{json,md,css,html}\"",
     "process-content": "node scripts/process-content.js",
-    "prepare-content": "npm run process-content && node scripts/generate-sitemap.js",
+    "prepare-content": "npm run process-content && node scripts/generate-sitemap.js && node scripts/generate-nginx-maps.js",
     "validate-content": "node scripts/validate-content.js",
     "lint-content": "npm run prepare-content && node scripts/validate-content.js",
     "clean": "rm -rf build .svelte-kit static/content",
