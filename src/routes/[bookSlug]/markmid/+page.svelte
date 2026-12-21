@@ -130,6 +130,8 @@
 	<meta name="description" content="Námsmarkmið og yfirsýn yfir kafla í {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:description" content="Námsmarkmið og yfirsýn yfir kafla í {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:type" content="website" />
+	<!-- The reader's own data, not the book: kept out of search results, links still followed -->
+	<meta name="robots" content="noindex, follow" />
 	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/markmid/" />
 	<meta property="og:url" content="https://namsbokasafn.is/{data.bookSlug}/markmid/" />
 </svelte:head>
