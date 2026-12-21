@@ -2,11 +2,13 @@
  * PeriodicTable: its numbers as Icelandic writes them (2026-12-21).
  *
  * A decimal comma in the table and the element dialog, and the mass number in brackets for an
- * element with no standard atomic weight ([98] for technetium, not 98.00).
+ * element with no standard atomic weight ([98] for technetium, not 98.00). And the f-block series'
+ * label, spelled from the official name of the element it is named for, wherever it shows.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import PeriodicTable from './PeriodicTable.svelte';
+import { CATEGORY_LABELS, ELEMENTS } from '$lib/data/elements';
 
 let component: ReturnType<typeof mount> | null = null;
 
@@ -85,5 +87,34 @@ describe('PeriodicTable, the element dialog', () => {
 			boilingPoint: '20,28 K',
 			density: '0,00008988 g/cm³'
 		});
+	});
+});
+
+describe("PeriodicTable, the f-block series' labels", () => {
+	/** An element's name without an -íum or -um ending, as a series label begins */
+	const stem = (n: number) =>
+		(ELEMENTS.find((e) => e.atomicNumber === n)?.nameIs ?? '').replace(/(íum|um)$/, '');
+
+	/** The label as the reader sees it: the legend's filter button, the dialog's badge, its Tegund row */
+	function shown(n: number, category: 'lanthanide' | 'actinide') {
+		render();
+		const legend = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Allt')?.parentElement;
+		const buttons = [...(legend?.querySelectorAll('button') ?? [])];
+		const filter = buttons[1 + Object.keys(CATEGORY_LABELS).indexOf(category)]?.textContent?.trim() ?? '';
+		open(n);
+		const badge = document.getElementById('element-modal-title')?.parentElement?.querySelector('span')?.textContent?.trim() ?? '';
+		const tegund = row('Tegund') ?? '';
+		const s = stem(n);
+		return { filter: filter.slice(0, s.length), badge: badge.slice(0, s.length), tegund: tegund.slice(0, s.length) };
+	}
+
+	it("spell the lanthanides from lanthanum's name", () => {
+		const s = stem(57);
+		expect(shown(57, 'lanthanide')).toEqual({ filter: s, badge: s, tegund: s });
+	});
+
+	it("spell the actinides from actinium's name", () => {
+		const s = stem(89);
+		expect(shown(89, 'actinide')).toEqual({ filter: s, badge: s, tegund: s });
 	});
 });
