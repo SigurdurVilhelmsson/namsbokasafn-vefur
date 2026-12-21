@@ -181,9 +181,18 @@ describe('sectionRedirects', () => {
 		expect(sectionRedirects(join(root, 'content')).some(([key]) => key.length === MAX_KEY_LENGTH - 1)).toBe(true);
 	});
 
-	it('refuses one address for two pages', () => {
+	// An overlay conflict in efni (two pages for one module) must not stop a build
+	it('keeps the first page for a number two sections share, as the reader does', () => {
 		makeContent(root, { x: { chapters: [{ number: 1, sections: [s('1.1', '1-1-a.html'), s('1.1', '1-1-b.html')] }] } });
-		expect(() => sectionRedirects(join(root, 'content'))).toThrow(/both/);
+		const map = new Map(sectionRedirects(join(root, 'content'), { warn: () => {} }));
+		expect(map.get('/x/kafli/01/1-1/')).toBe('/x/kafli/01/1-1-a/');
+	});
+
+	it('warns when two sections share a number', () => {
+		makeContent(root, { x: { chapters: [{ number: 1, sections: [s('1.1', '1-1-a.html'), s('1.1', '1-1-b.html')] }] } });
+		const warnings = [];
+		sectionRedirects(join(root, 'content'), { warn: (message) => warnings.push(message) });
+		expect(warnings[0]).toMatch(/names both \/x\/kafli\/01\/1-1-a\/ and \/x\/kafli\/01\/1-1-b\/: keeping/);
 	});
 });
 

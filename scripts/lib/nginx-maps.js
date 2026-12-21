@@ -60,16 +60,24 @@ function readToc(contentDir, slug) {
 
 /**
  * Every short address and the address it is answered with, sorted by key.
+ * Two sections of one chapter with the same number (an overlay conflict in efni: two pages
+ * for one module, which the sync keeps and warns about) give one short address two pages. The
+ * first one wins, as in the reader's findSectionBySlug, so nginx and the app agree, and the
+ * generator warns: an efni content defect must not stop a build.
  * @param {string} contentDir the synced content directory (static/content, or build/content)
+ * @param {{ warn?: (message: string) => void }} [options]
  * @returns {Array<[string, string]>}
- * @throws when one key would name two pages, or a key is too long for nginx's default hash
+ * @throws when a key is too long for nginx's default hash (a book slug chosen here, not content)
  */
-export function sectionRedirects(contentDir) {
+export function sectionRedirects(contentDir, { warn = console.warn } = {}) {
 	const rows = new Map();
 	const add = (key, target) => {
 		if (key === target) return;
 		const known = rows.get(key);
-		if (known && known !== target) throw new Error(`${key} would redirect to both ${known} and ${target}`);
+		if (known && known !== target) {
+			warn(`${key} names both ${known} and ${target}: keeping ${known}, the first, as the reader does`);
+			return;
+		}
 		if (key.length > MAX_KEY_LENGTH) {
 			throw new Error(
 				`${key} is ${key.length} characters, more than nginx's default map hash holds (${MAX_KEY_LENGTH})`
@@ -351,6 +359,9 @@ export function nginxMapCoverage(buildDir) {
 				const page = `/${slug}/kafli/${folder}/${basename(section.file)}/`;
 				expectCanonical(`/content/${slug}/chapters/${folder}/${section.file}`, page);
 				if (!section.number) continue;
+				// The first section with a number owns its short address (sectionRedirects)
+				const first = chapter.sections.find((other) => other.file && other.number === section.number);
+				if (first !== section) continue;
 				const short = `/${slug}/kafli/${folder}/${section.number.replaceAll('.', '-')}`;
 				for (const key of [short, `${short}/`]) {
 					if (redirects.get(key) !== page) problems.push(`${key} redirects to ${redirects.get(key) ?? 'nothing'}, not ${page}`);
