@@ -7,6 +7,7 @@ import {
 } from '$lib/utils/contentLoader';
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { books, getBook } from '$lib/types/book';
+import { pagePath } from '$lib/utils/pagePath';
 
 export const prerender = true;
 
@@ -46,12 +47,12 @@ export const load: PageLoad = async ({ params, fetch }) => {
 			(a) => a.letter === appendixLetter
 		);
 		if (configInteractive) {
-			throw redirect(307, `/${bookSlug}${configInteractive.componentPath}`);
+			throw redirect(307, pagePath(bookSlug, configInteractive.componentPath));
 		}
 
 		// If appendix is interactive (like periodic table), redirect to component
 		if (appendix.isInteractive && appendix.componentPath) {
-			throw redirect(307, `/${bookSlug}${appendix.componentPath}`);
+			throw redirect(307, pagePath(bookSlug, appendix.componentPath));
 		}
 
 		// Load appendix content

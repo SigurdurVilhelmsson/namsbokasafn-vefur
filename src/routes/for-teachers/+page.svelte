@@ -55,7 +55,7 @@
 
         <p>Námsbókasafn býður upp á opnar kennslubækur á íslensku. Efnið er aðgengilegt öllum án innskráningar.</p>
 
-        <a href="/efnafraedi-2e" class="book-link group">
+        <a href="/efnafraedi-2e/" class="book-link group">
           <div class="book-icon chemistry">
             <Icon name="flask-conical" size="lg" class="text-[var(--on-accent)]" />
           </div>
@@ -125,7 +125,7 @@
              (PreviewBanner.svelte; [USER], 2026-12-13, chemistry sync decision 19). It replaces
              'Athugið: Kaflar merktir sem "Vélþýtt" …'. 'Tilkynna villu' opens the feedback form. -->
         <div class="highlight-box warning">
-          <p><strong>Vélþýtt efni.</strong> Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær. <a href="/feedback">Tilkynna villu</a></p>
+          <p><strong>Vélþýtt efni.</strong> Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær. <a href="/feedback/">Tilkynna villu</a></p>
         </div>
       </section>
 
@@ -168,7 +168,7 @@
              checked. A removal, so no string here for the D20 check. -->
 
         <div class="highlight-box">
-          <p><strong>Ef þú finnur vandamál:</strong> Vinsamlegast <a href="/feedback">sendu okkur línu</a> svo við getum lagfært það. Allar ábendingar eru vel þegnar!</p>
+          <p><strong>Ef þú finnur vandamál:</strong> Vinsamlegast <a href="/feedback/">sendu okkur línu</a> svo við getum lagfært það. Allar ábendingar eru vel þegnar!</p>
         </div>
       </section>
 
@@ -209,7 +209,7 @@
 
         <p>Ef þú finnur villu í þýðingu eða tæknilegt vandamál, vinsamlegast láttu okkur vita:</p>
 
-        <a href="/feedback" class="feedback-link">
+        <a href="/feedback/" class="feedback-link">
           <Icon name="square-pen" size="md" />
           Senda endurgjöf
         </a>
@@ -250,7 +250,7 @@
           <div class="contact-card">
             <Icon name="square-pen" size="lg" class="text-[var(--accent-strong)] mb-2" />
             <h4>Endurgjöf</h4>
-            <a href="/feedback">Opna eyðublað</a>
+            <a href="/feedback/">Opna eyðublað</a>
           </div>
         </div>
 

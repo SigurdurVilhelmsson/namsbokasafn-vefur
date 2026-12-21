@@ -12,6 +12,7 @@
 	import PdfDownloadButton from '$lib/components/PdfDownloadButton.svelte';
 	import BookAttribution from '$lib/components/BookAttribution.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	// Get chapter path for number-based routing
@@ -135,7 +136,7 @@
 					{@const sectionType = getSectionType(section)}
 					{@const typeIcon = getSectionIcon(sectionType)}
 					<a
-						href="/{data.bookSlug}/kafli/{chapterPath}/{sectionPath}"
+						href={pagePath(data.bookSlug, 'kafli', chapterPath, sectionPath)}
 						class="group flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-4 transition-all hover:border-[var(--accent-subtle)] hover:bg-[var(--accent-light)]"
 					>
 						<!-- Read indicator -->
@@ -175,7 +176,7 @@
 		<!-- Navigation -->
 		<div class="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
 			<a
-				href="/{data.bookSlug}"
+				href={pagePath(data.bookSlug)}
 				class="inline-flex items-center gap-2 text-[var(--accent-strong)] hover:underline transition-colors"
 			>
 				<Icon name="chevron-left" size="sm" />
@@ -185,7 +186,7 @@
 			<!-- Start reading button -->
 			{#if targetSection}
 				<a
-					href="/{data.bookSlug}/kafli/{chapterPath}/{getSectionPath(targetSection)}"
+					href={pagePath(data.bookSlug, 'kafli', chapterPath, getSectionPath(targetSection))}
 					class="btn-accent"
 				>
 					{firstUnread ? 'Halda áfram' : 'Byrja að lesa'}

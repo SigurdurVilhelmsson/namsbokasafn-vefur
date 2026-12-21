@@ -9,6 +9,7 @@
 	import { page } from '$app/stores';
 	import Icon from '$lib/components/Icon.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		bookSlug?: string;
 		hasPeriodicTable?: boolean;
@@ -93,24 +94,24 @@
 		...(hasPeriodicTable
 			? [
 					{
-						href: `/${bookSlug}/lotukerfi`,
+						href: pagePath(bookSlug, 'lotukerfi'),
 						label: 'Lotukerfi',
 						icon: 'periodic-table' as const
 					}
 				]
 			: []),
 		{
-			href: `/${bookSlug}/prof`,
+			href: pagePath(bookSlug, 'prof'),
 			label: 'Próf',
 			icon: 'quiz' as const
 		},
 		{
-			href: `/${bookSlug}/ordabok`,
+			href: pagePath(bookSlug, 'ordabok'),
 			label: 'Orðasafn',
 			icon: 'glossary' as const
 		},
 		{
-			href: `/${bookSlug}/minniskort`,
+			href: pagePath(bookSlug, 'minniskort'),
 			label: 'Minnisspjöld',
 			icon: 'flashcards' as const
 		}

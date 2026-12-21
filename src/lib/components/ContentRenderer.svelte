@@ -26,9 +26,11 @@
 		 * docs/plans/2026-06-23-live-qa-followup-vefur.md item I.
 		 */
 		hideStaticObjectives?: boolean;
+		/** On an answer key: the slug of the chapter's exercises page, for the links back */
+		exercisesSlug?: string;
 	}
 
-	let { content, bookSlug = '', chapterSlug = '', sectionSlug = '', chapterNumber = 1, sectionType = '', hideStaticObjectives = false }: Props = $props();
+	let { content, bookSlug = '', chapterSlug = '', sectionSlug = '', chapterNumber = 1, sectionType = '', hideStaticObjectives = false, exercisesSlug }: Props = $props();
 
 	let html = $state('');
 	let error: string | null = $state(null);
@@ -60,7 +62,7 @@
 		class:hide-static-objectives={hideStaticObjectives}
 		use:equations
 		use:figureViewer
-		use:answerLinks={{ bookSlug, chapterSlug, sectionSlug, sectionType, chapterNumber }}
+		use:answerLinks={{ bookSlug, chapterSlug, sectionSlug, sectionType, chapterNumber, exercisesSlug }}
 		use:glossaryTerms={{ bookSlug }}
 		use:bionicReadingAction={content}
 		use:practiceReveal={{ bookSlug, chapterSlug, sectionSlug, content }}

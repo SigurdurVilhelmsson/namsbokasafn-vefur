@@ -12,6 +12,7 @@
 	import { extractReviewBlocks, type ReviewBlock } from '$lib/utils/reviewExtractor';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	/** Icelandic labels for block types */
@@ -130,7 +131,7 @@
 	function sectionUrl(chapter: Chapter, section: Section): string {
 		const chapterPath = getChapterPath(chapter);
 		const sectionPath = getSectionPath(section);
-		return `/${data.bookSlug}/kafli/${chapterPath}/${sectionPath}`;
+		return pagePath(data.bookSlug, 'kafli', chapterPath, sectionPath);
 	}
 
 	/**

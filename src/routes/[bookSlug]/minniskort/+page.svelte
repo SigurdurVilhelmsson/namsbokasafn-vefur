@@ -15,6 +15,7 @@
 	} from '$lib/stores';
 	import type { DifficultyRating } from '$lib/types/flashcard';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	let isFlipped = $state(false);
@@ -82,7 +83,7 @@
 				</p>
 
 				<a
-					href="/{data.bookSlug}"
+					href={pagePath(data.bookSlug)}
 					class="flashcard-start-btn"
 				>
 					<Icon name="book-open" />

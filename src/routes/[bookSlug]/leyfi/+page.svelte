@@ -15,6 +15,7 @@
 	import { getBookCredit, compactCreditPair } from '$lib/data/bookCredits';
 	import LicenceBadge from '$lib/components/LicenceBadge.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	let attribution = $derived(data.book?.attribution);
@@ -60,7 +61,7 @@
 </svelte:head>
 
 <div class="colophon">
-	<a class="colophon__back" href={`/${data.bookSlug}`}>← Til baka í {data.book?.title ?? 'bók'}</a>
+	<a class="colophon__back" href={pagePath(data.bookSlug)}>← Til baka í {data.book?.title ?? 'bók'}</a>
 	<h1 class="colophon__title">Leyfi og heimildir</h1>
 
 	{#if valid && attribution && licence}

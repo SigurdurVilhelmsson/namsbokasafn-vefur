@@ -10,6 +10,7 @@ import {
 } from '$lib/utils/contentLoader';
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { browser } from '$app/environment';
+import { pagePath } from '$lib/utils/pagePath';
 import type { NavigationContext } from '$lib/types/content';
 import { books } from '$lib/types/book';
 import {
@@ -116,7 +117,7 @@ export const load: PageLoad = async ({ params, fetch, url }) => {
 			const search = browser ? url.search : '';
 			throw redirect(
 				301,
-				`/${bookSlug}/kafli/${canonical.chapterSlug}/${canonical.sectionSlug}/${search}`
+				`${pagePath(bookSlug, 'kafli', canonical.chapterSlug, canonical.sectionSlug)}${search}`
 			);
 		}
 

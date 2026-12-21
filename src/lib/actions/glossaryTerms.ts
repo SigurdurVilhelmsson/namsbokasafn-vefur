@@ -23,6 +23,7 @@ import { glossaryHighlighting, showTermEnglish } from '$lib/stores/settings';
 import { get } from 'svelte/store';
 import type { GlossaryTerm } from '$lib/types/content';
 import { escapeHtml } from '$lib/utils/html';
+import { pagePath } from '$lib/utils/pagePath';
 
 export interface GlossaryTermsOptions {
 	bookSlug: string;
@@ -114,7 +115,7 @@ function showTooltip(element: HTMLElement, term: GlossaryTerm, bookSlug: string)
 			<p style="margin-top: 6px; font-size: 13px; line-height: 1.5; color: ${secondaryColor};">${escapeHtml(term.definition)}</p>
 			${relatedHtml}
 			<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid ${borderColor};">
-				<a href="/${bookSlug}/ordabok?search=${encodeURIComponent(term.term)}" style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: ${accentStrong}; text-decoration: none;">
+				<a href="${pagePath(bookSlug, 'ordabok')}?search=${encodeURIComponent(term.term)}" style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: ${accentStrong}; text-decoration: none;">
 					<svg style="width: 12px; height: 12px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
 					</svg>
