@@ -91,6 +91,12 @@ const PAIRS: Pair[] = [
 	...['--focus-gap', ...SURFACES].map((bg) => ({ fg: '--focus-ring', bg, min: 3, use: 'focus ring and radios' })),
 	// A light-theme radio has a white face (dark mode paints it dark).
 	{ fg: '--focus-ring', bg: '#ffffff', min: 3, use: 'radio on its white face', themes: ['light'] },
+	// The flashcard rating buttons (S4.2, UI-16): each rating's label on its tint, and the
+	// interval preview, in --text-secondary, on the same tint.
+	...['again', 'hard', 'good', 'easy'].flatMap((r) => [
+		{ fg: `--rating-${r}`, bg: `--rating-${r}-bg`, min: 4.5, use: `'${r}' rating label` },
+		{ fg: '--text-secondary', bg: `--rating-${r}-bg`, min: 4.5, use: `'${r}' interval preview` }
+	]),
 	// Status colours (plan step SF.1, UI-16), none of them the accent: a strong tone for text
 	// and icons on every surface and on its own soft fill, and an ink on the strong fill (a
 	// completed objective's check). A bar or a boundary in a strong tone needs only 3:1.
