@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { settings, sidebarOpen, reader } from '$lib/stores';
 	import { isSectionRead, calcChapterProgress, scrollProgress } from '$lib/stores/reader';
 	import { onMount } from 'svelte';
@@ -21,8 +21,8 @@
 	let answerKeyExpanded = $state(false);
 
 	// Get current route params
-	let chapterParam = $derived($page.params.chapterSlug);
-	let sectionParam = $derived($page.params.sectionSlug);
+	let chapterParam = $derived(page.params.chapterSlug);
+	let sectionParam = $derived(page.params.sectionSlug);
 
 	// Subscribe to reader progress for reactivity
 	let progress = $derived($reader.progress);

@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { loadTableOfContents } from '$lib/utils/contentLoader';
 import { bookEntries } from '$lib/utils/bookHomeRedirect';
 

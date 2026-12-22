@@ -7,7 +7,7 @@
 
 import { writable, derived, get } from 'svelte/store';
 import { type SectionRename, renameInAnnotations } from '$lib/utils/sectionRenames';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { safeSetItem, onStorageChange } from '$lib/utils/localStorage';
 import { validateStoreData, isArray } from '$lib/utils/storeValidation';
 import type { Annotation, HighlightColor, TextRange, AnnotationStats } from '$lib/types/annotation';

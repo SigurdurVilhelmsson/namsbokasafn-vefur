@@ -5,7 +5,7 @@
 
 import { writable, derived, get } from 'svelte/store';
 import { type SectionRename, renameInAnalytics } from '$lib/utils/sectionRenames';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { safeSetItem, onStorageChange } from '$lib/utils/localStorage';
 import { validateStoreData, isArray, isObject, isNumber, isNullOrString } from '$lib/utils/storeValidation';
 import { incrementCounter, sanitizeCounters, type CounterEvent, type Counters } from '$lib/utils/counters';

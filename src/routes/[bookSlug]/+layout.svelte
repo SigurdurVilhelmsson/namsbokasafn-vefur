@@ -3,7 +3,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { settings, fontSize, fontFamily, lineHeight, lineWidth } from '$lib/stores';
 	import Header from '$lib/components/layout/Header.svelte';
@@ -37,7 +37,7 @@
 		headerComponent?.openSearch();
 	}
 
-	let bookSlug = $derived($page.params.bookSlug ?? '');
+	let bookSlug = $derived(page.params.bookSlug ?? '');
 
 	// Scroll progress bar
 	let scrollProgress = $state(0);

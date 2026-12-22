@@ -7,7 +7,7 @@
  */
 
 import type { TableOfContents, SectionContent, SectionMetadata, Appendix, Chapter } from '$lib/types/content';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { migrateRenamedSections } from '$lib/stores/sectionRenameMigration';
 
 /**

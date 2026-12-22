@@ -31,12 +31,13 @@
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
-    "@sveltejs/adapter-static": "^3.0.11",
-    "@sveltejs/kit": "^2.70.4",
+    "@sveltejs/adapter-static": "^4.0.0",
+    "@sveltejs/kit": "^3.5.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
-    "@vite-pwa/sveltekit": "^1.1.0",
+    "@vite-pwa/sveltekit": "^2.0.6",
+    "@vite-pwa/workbox-swkit": "^8.0.15",
     "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "0.28.2",
     "eslint": "^10.16.0",
@@ -58,8 +59,6 @@
     "vitest": "^5.0.2"
   },
   "overrides": {
-    "cookie": "^0.7.0",
-    "brace-expansion@^2": "^2.1.4",
     "brace-expansion@^5": "^5.0.9"
   },
   "lint-staged": {

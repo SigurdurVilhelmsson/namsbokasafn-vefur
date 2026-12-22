@@ -125,14 +125,14 @@ describe('a non-canonical section address redirects to the canonical one', () =>
 
 describe('while prerendering', () => {
 	afterEach(() => {
-		vi.doUnmock('$app/environment');
+		vi.doUnmock('$app/env');
 		vi.resetModules();
 	});
 
 	// The prerenderer reaches a short address through a crawled link (the answer key's
 	// {n}-exercises), and SvelteKit throws if a prerendered load reads url.search
 	it('redirects without reading the query string', async () => {
-		vi.doMock('$app/environment', () => ({ browser: false, dev: false, building: true, version: 'test' }));
+		vi.doMock('$app/env', () => ({ browser: false, dev: false, building: true, version: 'test' }));
 		vi.resetModules();
 		const { load: prerenderLoad } = await import('./+page');
 		const params = { bookSlug: BOOK, chapterSlug: '06', sectionSlug: '6-4' };

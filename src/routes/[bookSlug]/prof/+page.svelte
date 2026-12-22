@@ -2,17 +2,17 @@
   Quiz page (/prof): practice review of problems the reader has opened in the book (AdaptiveQuiz).
 -->
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { page } from '$app/stores';
+	import { browser } from '$app/env';
+	import { page } from '$app/state';
 	import Icon from '$lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
 	import AdaptiveQuiz from '$lib/components/AdaptiveQuiz.svelte';
 
 	import { pagePath } from '$lib/utils/pagePath';
 	// Param is always present on this route; fallback satisfies the type
-	let bookSlug = $derived($page.params.bookSlug ?? '');
+	let bookSlug = $derived(page.params.bookSlug ?? '');
 	// The query is the browser's: a prerendered page has none, and reading it there throws
-	let chapterSlug = $derived(browser ? $page.url.searchParams.get('kafli') || undefined : undefined);
+	let chapterSlug = $derived(browser ? page.url.searchParams.get('kafli') || undefined : undefined);
 
 	function handleComplete() {
 		goto(pagePath(bookSlug));

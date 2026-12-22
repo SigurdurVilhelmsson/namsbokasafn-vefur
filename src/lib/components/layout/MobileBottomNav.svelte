@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { onMount, onDestroy, untrack } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import Icon from '$lib/components/Icon.svelte';
 
 	import { pagePath } from '$lib/utils/pagePath';
@@ -74,7 +74,7 @@
 
 	/** Close on route change */
 	$effect(() => {
-		void $page.url.pathname;
+		void page.url.pathname;
 		untrack(close);
 	});
 

@@ -5,7 +5,7 @@
 
 import { writable, derived, get } from 'svelte/store';
 import { type SectionRename, renameInPracticeProblems } from '$lib/utils/sectionRenames';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { safeSetItem, onStorageChange } from '$lib/utils/localStorage';
 import { validateStoreData, isArray, isObject, isNumber, isBoolean } from '$lib/utils/storeValidation';
 import type { QuizQuestion, QuizAnswer, QuizStats } from '$lib/types/quiz';

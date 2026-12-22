@@ -23,7 +23,7 @@ export async function entries() {
 export const load: PageLoad = async ({ params, fetch }) => {
 	const { bookSlug } = params;
 	const book = getBook(bookSlug);
-	if (!book) error(404, { message: 'Bók fannst ekki' });
+	if (!book) error(404, 'Bók fannst ekki');
 	try {
 		const res = await fetch(`/content/${bookSlug}/glossary.json`);
 		const glossary = res.ok ? await res.json() : { terms: [] };
@@ -32,6 +32,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	} catch (e) {
 		if (isHttpError(e)) throw e;
 		console.error('Print glossary load error:', e);
-		error(500, { message: 'Gat ekki hlaðið prentskjali' });
+		error(500, 'Gat ekki hlaðið prentskjali');
 	}
 };

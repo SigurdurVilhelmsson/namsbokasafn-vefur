@@ -5,7 +5,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { fade, scale } from '$lib/utils/transitions';
 	import { loadTableOfContents } from '$lib/utils/contentLoader';
 	import {

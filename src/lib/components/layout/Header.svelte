@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { settings, theme } from '$lib/stores';
 	import { onMount } from 'svelte';
 	import type { TableOfContents } from '$lib/types/content';
@@ -26,8 +26,8 @@
 	}
 
 	// Get current route params
-	let chapterSlug = $derived($page.params.chapterSlug);
-	let sectionSlug = $derived($page.params.sectionSlug);
+	let chapterSlug = $derived(page.params.chapterSlug);
+	let sectionSlug = $derived(page.params.sectionSlug);
 
 	// Load table of contents
 	onMount(async () => {

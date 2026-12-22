@@ -4,7 +4,7 @@
  * Index building and search operations are offloaded to a web worker
  * to prevent blocking the main thread.
  */
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import type { TableOfContents } from '$lib/types/content';
 import { getChapterPath, getSectionPath, getChapterFolder } from '$lib/utils/contentLoader';
 import { escapeHtml } from '$lib/utils/html';

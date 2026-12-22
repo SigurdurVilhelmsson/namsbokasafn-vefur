@@ -17,7 +17,7 @@
 	import { get } from 'svelte/store';
 	import Icon from '$lib/components/Icon.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { settings } from '$lib/stores/settings';
 	// Aliased: the component has its own announce() and announcement
 	import { announce as speak, announcement as liveText } from '$lib/stores/announcer';

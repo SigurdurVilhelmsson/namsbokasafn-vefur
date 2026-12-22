@@ -18,7 +18,7 @@
  * highlights it for 2 s, whatever the element is.
  */
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { goto } from '$app/navigation';
 import { scrollBehavior } from '$lib/utils/transitions';
 import { pagePath } from '$lib/utils/pagePath';

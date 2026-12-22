@@ -18,7 +18,7 @@ export async function entries() {
 export const load: PageLoad = async ({ params, fetch }) => {
 	const { bookSlug } = params;
 	const book = getBook(bookSlug);
-	if (!book) error(404, { message: 'Bók fannst ekki' });
+	if (!book) error(404, 'Bók fannst ekki');
 
 	try {
 		const toc = await loadTableOfContents(bookSlug, fetch);
@@ -47,6 +47,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	} catch (e) {
 		if (isHttpError(e)) throw e;
 		console.error('Print book load error:', e);
-		error(500, { message: 'Gat ekki hlaðið prentskjali' });
+		error(500, 'Gat ekki hlaðið prentskjali');
 	}
 };

@@ -17,7 +17,7 @@
  * carries both; tier 4 must stay until no published page relies on it.
  */
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { glossaryStore } from '$lib/stores/glossary';
 import { glossaryHighlighting, showTermEnglish } from '$lib/stores/settings';
 import { get } from 'svelte/store';

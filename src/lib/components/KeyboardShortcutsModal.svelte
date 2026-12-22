@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { fade, scale } from '$lib/utils/transitions';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { settings, type ShortcutAction } from '$lib/stores/settings';
 	import {
 		getShortcuts,

@@ -5,7 +5,7 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
   import Icon from '$lib/components/Icon.svelte';
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
 
   let isOnline = $state(true);
   let showBanner = $state(false);
