@@ -139,7 +139,8 @@ deploy.
    kinds have happened: 63 KaTeX font files (2026-10-03, #214), and the
    service worker's runtime, which gets a new name whenever its code changes
    (`workbox-049f39f7.js` replaced by `workbox-1f0b60bb.js` on 2026-10-04,
-   #260). A deleted page under a book, or any path under `content/`, stops the
+   #260). Since train 21 (2026-12-22) the runtime is part of `sw.js`, so it no
+   longer shows up here. A deleted page under a book, or any path under `content/`, stops the
    deploy: a renamed section shows up here as a deleted page.
 
    Then compare the sitemap's URLs with the live ones. Any URL that appears or
