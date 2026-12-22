@@ -65,7 +65,8 @@ test.describe("D04's rulings on /minniskort", () => {
 		await page.getByRole('button', { name: /^Rangt/ }).click();
 
 		const message = 'Þú hélst að þú myndir þetta — skoðaðu svarið vel.';
-		await expect(page.getByText(message, { exact: true })).toBeVisible();
+		// In <main>: the shared announcer, outside it, repeats the message about 50 ms later
+		await expect(page.getByRole('main').getByText(message, { exact: true })).toBeVisible();
 		await expect(answer(page)).toBeFocused();
 		await expect(page.locator('[role="status"][aria-live="polite"]', { hasText: message })).toHaveCount(1);
 		expect((await stored(page)).reviewHistory ?? []).toHaveLength(0);
