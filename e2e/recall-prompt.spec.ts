@@ -534,12 +534,22 @@ test.describe("'Flytja út' on /greining: counts only, previewed (S5.5, D09)", (
 	test.skip(!BOOK, 'No published book is synced');
 	const SECRET = 'Leynilegur upprifjunartexti sem má ekki fara í skrána.';
 
-	/** Seed counts and one recall entry with a text that must never reach the file */
+	/** Seed counts, four reviews and one recall entry with a text that must never reach the file */
 	async function seed(page: Page) {
 		await page.addInitScript(
 			({ book, secret }) => {
 				const counters = { [book!]: { recallShown: 3, recallSaved: 2, recallSkipped: 1 } };
 				localStorage.setItem('namsbokasafn:analytics', JSON.stringify({ counters }));
+				const review = (predictedKnown: boolean, rating: string, more = {}) => ({
+					cardId: 'spjald-1',
+					timestamp: '2026-11-01T10:00:00.000Z',
+					rating,
+					wasCorrect: rating === 'good',
+					predictedKnown,
+					...more
+				});
+				const reviewHistory = [review(true, 'good'), review(true, 'hard'), review(false, 'again'), review(true, 'good', { extra: true })];
+				localStorage.setItem('namsbokasafn:flashcards', JSON.stringify({ reviewHistory }));
 				const entry = { id: 'e1', bookSlug: book, chapterSlug: '01', sectionSlug: '1-1-x', text: secret, createdAt: '2026-11-01T10:00:00.000Z' };
 				localStorage.setItem('namsbokasafn:recall', JSON.stringify({ entries: [entry], prompted: [] }));
 			},
@@ -570,7 +580,9 @@ test.describe("'Flytja út' on /greining: counts only, previewed (S5.5, D09)", (
 		const file = await (await import('node:fs/promises')).readFile((await download.path())!, 'utf-8');
 		expect(file).toBe(preview);
 		expect(JSON.parse(file).counts).toEqual({ [BOOK!]: { recallShown: 3, recallSaved: 2, recallSkipped: 1 } });
+		expect(JSON.parse(file).predictions).toEqual({ knewIt: 1, overconfident: 1, underconfident: 0, knewGap: 1 });
 		expect(file).not.toContain('Leynilegur');
+		expect(file).not.toContain('spjald-1');
 		await expect(dialog(page)).toHaveCount(0);
 		expect(offending).toEqual([]);
 	});
