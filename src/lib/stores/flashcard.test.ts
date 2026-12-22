@@ -707,6 +707,40 @@ describe('a study session belongs to its tab (June review M5)', () => {
 		expect(get(currentCard)?.id).toBe(studyQueue[2]);
 	});
 
+	/** Another tab rated a card 'good' today: its record as that tab would save it */
+	function otherTabRates(cardId: string) {
+		const nextReview = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+		const record = { cardId, lastReviewed: new Date().toISOString(), nextReview, ease: 2.5, interval: 1, reviewCount: 1, consecutiveCorrect: 1 };
+		const other = stored();
+		otherTabWrites({ ...other, ...NO_SESSION, studyRecords: { ...other.studyRecords, [cardId]: record } });
+	}
+
+	function startDueSession() {
+		flashcardStore.addDeck(createTestDeck('d1', 'Deck', ['c1', 'c2', 'c3'].map((id) => createTestCard(id))));
+		flashcardStore.startStudySession('d1');
+		return get(flashcardStore).studyQueue;
+	}
+
+	it('skips a coming card that another tab has rated, in a due session', () => {
+		const queue = startDueSession();
+		otherTabRates(queue[1]);
+		flashcardStore.rateCard(queue[0], 'good');
+		expect(get(currentCard)?.id).toBe(queue[2]);
+	});
+
+	it('keeps the card on screen when another tab rates it', () => {
+		const queue = startDueSession();
+		otherTabRates(queue[0]);
+		expect(get(currentCard)?.id).toBe(queue[0]);
+	});
+
+	it('keeps a coming card that another tab has rated, in extra practice', () => {
+		startOnSecondCard();
+		const { studyQueue } = get(flashcardStore);
+		otherTabRates(studyQueue[2]);
+		expect(get(studyProgress).total).toBe(3);
+	});
+
 	it("ends with another tab's erase", () => {
 		startOnSecondCard();
 		otherTabWrites(null);

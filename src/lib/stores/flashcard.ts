@@ -165,19 +165,26 @@ const flashcardValidators = {
 const SESSION_KEYS = ['currentDeckId', 'currentCardIndex', 'showAnswer', 'studyQueue', 'sessionMode'] as const;
 
 /**
- * Take deleted cards out of the session's queue. Another tab can delete them while the session
- * runs, and a queue that stops at a missing card would leave /minniskort with nothing to show.
+ * Fit the session's queue to the cards and records beside it, which another tab can change while
+ * the session runs:
+ * - a deleted card goes, since a queue stopped at a missing card leaves /minniskort with
+ *   nothing to show;
+ * - in a due session, a coming card that another tab has rated goes too, since a second rating
+ *   the same day would grow its interval again. The card on screen stays, whoever rated it.
  */
-function dropDeletedCards(state: FlashcardState): FlashcardState {
+function fitQueueToCards(state: FlashcardState): FlashcardState {
 	const deck = state.decks.find((d) => d.id === state.currentDeckId);
 	if (!deck) return state;
 	const cardIds = new Set(deck.cards.map((c) => c.id));
-	if (state.studyQueue.every((id) => cardIds.has(id))) return state;
-	const exists = (id: string) => cardIds.has(id);
+	const { currentCardIndex, sessionMode, studyRecords } = state;
+	const keep = (id: string, index: number) =>
+		cardIds.has(id) &&
+		(index <= currentCardIndex || sessionMode === 'extra' || isCardDue(studyRecords[id]));
+	if (state.studyQueue.every(keep)) return state;
 	return {
 		...state,
-		studyQueue: state.studyQueue.filter(exists),
-		currentCardIndex: state.studyQueue.slice(0, state.currentCardIndex).filter(exists).length
+		studyQueue: state.studyQueue.filter(keep),
+		currentCardIndex: state.studyQueue.slice(0, currentCardIndex).filter(keep).length
 	};
 }
 
@@ -187,7 +194,7 @@ function loadState(): FlashcardState {
 	try {
 		const stored = localStorage.getItem(STORAGE_KEY);
 		if (stored) {
-			return dropDeletedCards(validateStoreData(JSON.parse(stored), defaultState, flashcardValidators));
+			return fitQueueToCards(validateStoreData(JSON.parse(stored), defaultState, flashcardValidators));
 		}
 	} catch (e) {
 		console.warn('Failed to load flashcard state:', e);
@@ -198,7 +205,7 @@ function loadState(): FlashcardState {
 function createFlashcardStore() {
 	const initial = loadState();
 	const { subscribe, set, update } = writable<FlashcardState>(initial);
-	const session = createTabSession(initial, SESSION_KEYS, dropDeletedCards);
+	const session = createTabSession(initial, SESSION_KEYS, fitQueueToCards);
 
 	// Persist to localStorage
 	let _externalUpdate = false;
@@ -259,7 +266,7 @@ function createFlashcardStore() {
 		// The student's delete on /minniskort (plan step S7.2, UI-14): the card and its study
 		// record go; the review history stays, as the record of reviews that happened. It is
 		// reached only from the deck list, where this tab runs no session; another tab's session
-		// drops the card when it hears of the delete (dropDeletedCards).
+		// drops the card when it hears of the delete (fitQueueToCards).
 		deleteCard: (deckId: string, cardId: string) => {
 			update((state) => {
 				const deck = state.decks.find((d) => d.id === deckId);
