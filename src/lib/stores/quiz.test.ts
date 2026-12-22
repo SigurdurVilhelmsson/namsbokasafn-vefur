@@ -500,3 +500,42 @@ describe('quiz store', () => {
 		});
 	});
 });
+
+describe('a quiz session belongs to its tab (June review M5)', () => {
+	const KEY = 'namsbokasafn:quiz';
+	const stored = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
+	const NO_SESSION = { currentSession: null, currentQuestionIndex: 0, showFeedback: false };
+
+	function otherTabWrites(state: Record<string, unknown> | null) {
+		const newValue = state === null ? null : JSON.stringify(state);
+		window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue }));
+	}
+
+	beforeEach(async () => {
+		localStorage.clear();
+		vi.resetModules();
+		const module = await import('./quiz');
+		quizStore = module.quizStore;
+		quizProgress = module.quizProgress;
+		quizStore.startQuizSession([makeQuestion('q1'), makeQuestion('q2')]);
+		quizStore.answerQuestion(makeAnswer('q1', true));
+		quizStore.nextQuestion();
+	});
+
+	it('keeps its question and score when another tab ends its own session', () => {
+		const before = get(quizProgress);
+		otherTabWrites({ ...stored(), ...NO_SESSION });
+		expect(get(quizProgress)).toEqual(before);
+	});
+
+	it("still takes the other tab's stats", () => {
+		const stats = { 'b/global': { totalAttempts: 1, correctAnswers: 1, averageScore: 100 } };
+		otherTabWrites({ ...stored(), ...NO_SESSION, stats });
+		expect(get(quizStore).stats).toEqual(stats);
+	});
+
+	it("ends with another tab's erase", () => {
+		otherTabWrites(null);
+		expect(get(quizProgress)).toBeNull();
+	});
+});
