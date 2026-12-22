@@ -11,6 +11,7 @@
  */
 import { books } from '$lib/types/book';
 import { takesSingular } from './plural';
+import type { PredictionCounts } from './prediction';
 
 /**
  * The closed list of events. A new event is a new entry here, and nothing else. Since S9.5
@@ -103,11 +104,18 @@ export function recallSummaryLine(totals: RecallTotals): string | null {
 
 /**
  * The counts-only export (plan step S5.5, D09): the file 'Flytja út' on /greining offers after
- * the student has seen exactly this text. Counts per book and the day it was made, and nothing
- * else: no recall text, no section, no time of day, no identifier. It is a download only; the
+ * the student has seen exactly this text. Counts per book, the outcomes of the flashcard
+ * predictions in all books together (S5.4, version 2) and the day it was made, and nothing
+ * else: no recall text, no card, no section, no time of day, no identifier. It is a download only; the
  * student decides whether and to whom to send it.
  */
-export function countsExport(counters: Counters, date: string): string {
-	const file = { format: 'namsbokasafn-counts', version: 1, date, counts: sanitizeCounters(counters) };
+export function countsExport(counters: Counters, predictions: PredictionCounts, date: string): string {
+	const file = {
+		format: 'namsbokasafn-counts',
+		version: 2,
+		date,
+		counts: sanitizeCounters(counters),
+		predictions
+	};
 	return JSON.stringify(file, null, 2);
 }

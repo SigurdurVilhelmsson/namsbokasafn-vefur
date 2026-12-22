@@ -10,6 +10,8 @@
 	import { loadTableOfContents, findSectionBySlug } from '$lib/utils/contentLoader';
 	import { formatLocalDate, getTodayDateString } from '$lib/utils/storeHelpers';
 	import { countsExport, recallSummaryLine, recallTotals } from '$lib/utils/counters';
+	import { predictionCounts } from '$lib/utils/prediction';
+	import { flashcardStore } from '$lib/stores/flashcard';
 	import { clearAllStorage, clearExpirationRecords, deleteLocalCaches } from '$lib/utils/storageMigration';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import {
@@ -156,7 +158,11 @@
 	let countsFile = $state('');
 
 	function openCountsExport() {
-		countsFile = countsExport($analyticsStore.counters, getTodayDateString());
+		countsFile = countsExport(
+			$analyticsStore.counters,
+			predictionCounts($flashcardStore.reviewHistory),
+			getTodayDateString()
+		);
 		countsDialog?.showModal();
 	}
 
@@ -305,7 +311,11 @@
 			     Checked by [USER] as D20 batch 12 (2026-11-08). -->
 			Skráin geymir aðeins tölurnar hér fyrir neðan: hve oft upprifjun birtist í hverri bók og hvernig
 			þú brást við henni, hve oft þú skiptir um lestrarstillingu og hve oft síða var hærri en skjárinn,
-			og daginn í dag. Ekkert sem þú skrifaðir fer í hana.
+			og daginn í dag.
+			<!-- The flashcard predictions' outcomes (S5.4, PED-17). Checked by [USER] as D20 (2026-12-22). -->
+			Þar er líka talið hve oft „Man það“ og „Man það ekki“ stóðust í síðustu svörum þínum við
+			minnisspjöldum, í öllum bókum saman. Aukaæfing er ekki talin með. Ekkert sem þú skrifaðir fer í
+			hana.
 		</p>
 		<p class="mt-2 text-sm text-[var(--text-secondary)]">
 			Ekkert er sent. Þú ræður hvort og hverjum þú sendir skrána, til dæmis kennaranum þínum.

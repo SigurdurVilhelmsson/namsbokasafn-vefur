@@ -117,23 +117,25 @@ describe('recallSummaryLine', () => {
 
 describe('countsExport (S5.5, D09)', () => {
 	const counters: Counters = { [BOOK]: { recallShown: 3, recallSaved: 2, recallSkipped: 1 } };
+	const predictions = { knewIt: 5, overconfident: 2, underconfident: 1, knewGap: 4 };
 
-	it('holds the format, the version, the date and the counts, and nothing else', () => {
-		expect(JSON.parse(countsExport(counters, '2026-11-01'))).toEqual({
+	it('holds the format, the version, the date, the counts and the prediction outcomes, and nothing else', () => {
+		expect(JSON.parse(countsExport(counters, predictions, '2026-11-01'))).toEqual({
 			format: 'namsbokasafn-counts',
-			version: 1,
+			version: 2,
 			date: '2026-11-01',
-			counts: counters
+			counts: counters,
+			predictions
 		});
 	});
 
 	it('leaves out anything the counters may not hold', () => {
 		const dirty = { [BOOK]: { recallShown: 1, note: 'texti' }, 'not-a-book': { recallShown: 1 } } as unknown as Counters;
-		expect(JSON.parse(countsExport(dirty, '2026-11-01')).counts).toEqual({ [BOOK]: { recallShown: 1 } });
+		expect(JSON.parse(countsExport(dirty, predictions, '2026-11-01')).counts).toEqual({ [BOOK]: { recallShown: 1 } });
 	});
 
 	it('is indented, so the preview reads line by line', () => {
-		expect(countsExport({}, '2026-11-01').split('\n').length).toBeGreaterThan(1);
+		expect(countsExport({}, predictions, '2026-11-01').split('\n').length).toBeGreaterThan(1);
 	});
 });
 
