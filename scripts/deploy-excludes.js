@@ -12,7 +12,7 @@
  * That would turn a freeze into a deletion of live pages as a side effect of a
  * rule that only meant "stop publishing new ones", and it would do it silently.
  *
- * ⚠️ It would also not be a clean 404. `svelte.config.js` sets
+ * ⚠️ It would also not be a clean 404. `vite.config.ts` sets
  * `fallback: '200.html'` and nginx does `try_files $uri $uri/ /200.html`, so a
  * removed page answers **HTTP 200 with the SPA shell** — an indexed soft-404,
  * which crawlers sit on rather than deindex. Retiring those URLs for real is a
