@@ -14,34 +14,46 @@
 		studyStats
 	} from '$lib/stores';
 	import type { DifficultyRating } from '$lib/types/flashcard';
+	import type { SessionMode } from '$lib/stores/flashcard';
+	import PredictThenRate from '$lib/components/study/PredictThenRate.svelte';
+	import { announce } from '$lib/stores/announcer';
+	import { tick } from 'svelte';
 
 	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
-	let isFlipped = $state(false);
-
-	$effect(() => {
-		if ($studyProgress.current !== undefined) {
-			isFlipped = false;
-		}
-	});
-
 	// All user decks from the store
 	let allDecks = $derived($flashcardStore.decks);
 
-	function flip() {
-		isFlipped = !isFlipped;
-	}
+	// Where focus goes when the control that had it disappears (plan step S4.2, UI-01)
+	let round: ReturnType<typeof PredictThenRate> | undefined = $state();
+	let doneHeadingEl: HTMLElement | undefined = $state();
 
-	function rate(rating: DifficultyRating) {
-		if ($currentCard) {
-			flashcardStore.rateCard($currentCard.id, rating);
+	async function rate(rating: DifficultyRating, predictedKnown: boolean) {
+		if (!$currentCard) return;
+		flashcardStore.rateCard($currentCard.id, rating, predictedKnown, {
+			extra: $studyProgress.mode === 'extra'
+		});
+		await tick();
+		if ($studyProgress.isComplete) {
+			doneHeadingEl?.focus();
+		} else {
+			round?.focus();
+			announce(`Spjald ${$studyProgress.current + 1} af ${$studyProgress.total}`);
 		}
 	}
 
-	function startStudy(deckId: string) {
-		flashcardStore.startStudySession(deckId);
+	/** 'Æfa' starts a due session, 'Aukaæfing' an extra one (decision D04, PED-11) */
+	async function startStudy(deckId: string, mode: SessionMode = 'due') {
+		flashcardStore.startStudySession(deckId, mode);
+		// The button that started it is gone: focus the first card, or the empty state
+		await tick();
+		if ($studyProgress.isComplete) doneHeadingEl?.focus();
+		else round?.focus();
 	}
+
+	// A due session with nothing in it gets its own screen, not 'Vel gert!'
+	let nothingDue = $derived($studyProgress.mode === 'due' && $studyProgress.total === 0);
 
 	let activeDeckStats = $derived($currentDeck
 		? flashcardStore.getDeckStats($currentDeck.id)
@@ -125,13 +137,23 @@
 								{/if}
 							</div>
 						</div>
-						<button
-							onclick={() => startStudy(deck.id)}
-							class="deck-card-btn"
-							disabled={deck.cards.length === 0}
-						>
-							Æfa
-						</button>
+						<div class="deck-card-actions">
+							<button
+								onclick={() => startStudy(deck.id)}
+								class="deck-card-btn"
+								disabled={deck.cards.length === 0}
+							>
+								Æfa
+							</button>
+							<!-- 'Aukaæfing', extra practice with every card (D04, PED-11). Checked by [USER] as D20 batch 8 (2026-11-03). -->
+							<button
+								onclick={() => startStudy(deck.id, 'extra')}
+								class="flashcard-secondary-btn"
+								disabled={deck.cards.length === 0}
+							>
+								Aukaæfing
+							</button>
+						</div>
 					</div>
 					<!-- Each card with 'Eyða' (S7.2, UI-14) -->
 					<DeckCardList deckId={deck.id} />
@@ -147,11 +169,22 @@
 				</svg>
 			</div>
 
-			<h2 class="flashcard-subheading">
-				Vel gert!
+			<h2 class="flashcard-subheading" tabindex="-1" bind:this={doneHeadingEl}>
+				{#if nothingDue}
+					<!-- The empty due session, and the line after extra practice (D04, PED-11). Checked by [USER] as D20 batch 8 (2026-11-03). -->
+					Ekkert spjald á dagskrá
+				{:else}
+					Vel gert!
+				{/if}
 			</h2>
 			<p class="flashcard-description">
-				Þú hefur lokið öllum spjöldum fyrir í dag.
+				{#if nothingDue}
+					Engin spjöld eru komin á tíma í dag. Viltu taka aukaæfingu með öllum spjöldunum?
+				{:else if $studyProgress.mode === 'extra'}
+					Aukaæfingu lokið.
+				{:else}
+					Þú hefur lokið öllum spjöldum fyrir í dag.
+				{/if}
 			</p>
 
 			<div class="flex justify-center gap-4">
@@ -161,11 +194,12 @@
 				>
 					Til baka
 				</button>
+				<!-- A second due session the same day would be empty: offer extra practice instead -->
 				<button
-					onclick={() => { if ($currentDeck) startStudy($currentDeck.id); }}
+					onclick={() => { if ($currentDeck) startStudy($currentDeck.id, 'extra'); }}
 					class="flashcard-primary-btn"
 				>
-					Æfa aftur
+					Aukaæfing
 				</button>
 			</div>
 		</div>
@@ -193,71 +227,16 @@
 				</div>
 			</div>
 
-			<!-- Card -->
-			<button
-				onclick={flip}
-				class="flashcard-card"
-			>
-				<div class="text-center">
-					<span class="flashcard-card-label">
-						{isFlipped ? 'Svar' : 'Spurning'}
-					</span>
-					<p class="flashcard-card-text">
-						{isFlipped ? $currentCard.back : $currentCard.front}
-					</p>
-				</div>
-			</button>
-
-			<!-- Flip hint or rating buttons -->
-			{#if !isFlipped}
-				<p class="flashcard-hint">
-					Smelltu á spjaldið til að sjá svarið
-				</p>
-			{:else}
-				<div class="mt-6">
-					<p class="flashcard-hint" style="margin-bottom: 1rem;">
-						Hversu auðvelt var þetta?
-					</p>
-					<div class="grid grid-cols-4 gap-2">
-						<button
-							onclick={() => rate('again')}
-							class="flashcard-rating flashcard-rating--again"
-						>
-							<div class="font-medium">Aftur</div>
-							{#if previewIntervals}
-								<div class="text-xs opacity-75">{previewIntervals.again}</div>
-							{/if}
-						</button>
-						<button
-							onclick={() => rate('hard')}
-							class="flashcard-rating flashcard-rating--hard"
-						>
-							<div class="font-medium">Erfitt</div>
-							{#if previewIntervals}
-								<div class="text-xs opacity-75">{previewIntervals.hard}</div>
-							{/if}
-						</button>
-						<button
-							onclick={() => rate('good')}
-							class="flashcard-rating flashcard-rating--good"
-						>
-							<div class="font-medium">Gott</div>
-							{#if previewIntervals}
-								<div class="text-xs">{previewIntervals.good}</div>
-							{/if}
-						</button>
-						<button
-							onclick={() => rate('easy')}
-							class="flashcard-rating flashcard-rating--easy"
-						>
-							<div class="font-medium">Auðvelt</div>
-							{#if previewIntervals}
-								<div class="text-xs opacity-75">{previewIntervals.easy}</div>
-							{/if}
-						</button>
-					</div>
-				</div>
-			{/if}
+			<!-- One predict-first round per card: keyed, so each card starts on its question -->
+			{#key $currentCard.id}
+				<PredictThenRate
+					bind:this={round}
+					front={$currentCard.front}
+					back={$currentCard.back}
+					intervals={previewIntervals}
+					onrate={rate}
+				/>
+			{/key}
 		</div>
 	{/if}
 </div>
@@ -352,6 +331,19 @@
 		font-weight: 500;
 	}
 
+	/* 'Æfa' and 'Aukaæfing': stacked on a phone, side by side from 640 px */
+	.deck-card-actions {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		flex-shrink: 0;
+	}
+	@media (min-width: 640px) {
+		.deck-card-actions {
+			flex-direction: row;
+		}
+	}
+
 	.deck-card-btn {
 		padding: 0.5rem 1rem;
 		border-radius: var(--radius-lg);
@@ -404,8 +396,12 @@
 		border: 1px solid var(--border-color);
 		transition: background-color 0.15s;
 	}
-	.flashcard-secondary-btn:hover {
+	.flashcard-secondary-btn:hover:not(:disabled) {
 		background-color: var(--bg-tertiary);
+	}
+	.flashcard-secondary-btn:disabled {
+		color: var(--text-disabled);
+		cursor: not-allowed;
 	}
 
 	/* Study streak */
@@ -445,87 +441,7 @@
 	}
 
 	/* Card */
-	.flashcard-card {
-		width: 100%;
-		min-height: 300px;
-		padding: 2rem;
-		border-radius: var(--radius-xl);
-		background-color: var(--bg-secondary);
-		box-shadow: var(--shadow-lg);
-		border: 1px solid var(--border-color);
-		cursor: pointer;
-		transition: transform 0.15s;
-		text-align: left;
-	}
-	.flashcard-card:hover {
-		transform: scale(1.01);
-	}
-	.flashcard-card-label {
-		display: block;
-		font-size: 0.75rem;
-		font-weight: 500;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		color: var(--text-tertiary);
-		margin-bottom: 1rem;
-	}
-	.flashcard-card-text {
-		font-size: 1.25rem;
-		color: var(--text-primary);
-	}
 
-	/* Hint text */
-	.flashcard-hint {
-		text-align: center;
-		font-size: 0.875rem;
-		color: var(--text-tertiary);
-		margin-top: 1rem;
-	}
 
-	/* Rating buttons */
-	.flashcard-rating {
-		padding: 0.75rem;
-		border-radius: var(--radius-lg);
-		transition: background-color 0.15s, opacity 0.15s;
-	}
-	.flashcard-rating:hover {
-		opacity: 0.85;
-	}
-	/* Again - red */
-	.flashcard-rating--again {
-		background-color: #fef2f2;
-		color: #b91c1c;
-	}
-	:global(.dark) .flashcard-rating--again {
-		background-color: rgba(127, 29, 29, 0.3);
-		color: #fca5a5;
-	}
-	/* Hard - amber */
-	.flashcard-rating--hard {
-		background-color: #fff7ed;
-		color: #c2410c;
-	}
-	:global(.dark) .flashcard-rating--hard {
-		background-color: rgba(124, 45, 18, 0.3);
-		color: #fdba74;
-	}
-	/* Good - accent */
-	.flashcard-rating--good {
-		background-color: var(--accent-light);
-		color: var(--accent-strong);
-	}
-	/* A deeper tint, not the shared opacity fade: --accent-strong at 85% drops below 4.5:1 */
-	.flashcard-rating--good:hover {
-		opacity: 1;
-		background-color: var(--accent-subtle);
-	}
-	/* Easy - green */
-	.flashcard-rating--easy {
-		background-color: #ecfdf5;
-		color: #047857;
-	}
-	:global(.dark) .flashcard-rating--easy {
-		background-color: rgba(6, 78, 59, 0.3);
-		color: #6ee7b7;
-	}
+
 </style>

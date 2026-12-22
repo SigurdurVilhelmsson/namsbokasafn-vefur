@@ -172,13 +172,16 @@ Run on the live site (S0.4), where only P0.2 is live; the P0.3 items run on a
 - [ ] **P0.1:** in a private window (fresh profile), body text uses the
       narrow measure (~70 chars/line). Your normal profile keeps whatever
       Línubreidd you had chosen.
-- [ ] **P0.3:** `/minniskort` study: the card no longer flips on tap — you
+- [x] **P0.3:** `/minniskort` study: the card no longer flips on tap — you
       must answer "Man það" / "Man það ekki" first; then the four-point
       rating appears with interval previews. Same in the study session's
       review phase. Practice problems there still reveal directly.
-- [ ] **P0.3 data:** after a few reviews, `localStorage` →
+      _manual ✓ (2026-12-22): [USER], on a local build of `feature/reader-m4`
+      (`941e7e6`), with a seeded deck and practice problem._
+- [x] **P0.3 data:** after a few reviews, `localStorage` →
       `namsbokasafn:flashcards` → `reviewHistory` entries carry
       `predictedKnown` matching what you pressed.
+      _manual ✓ (2026-12-22): [USER], same build._
 - [ ] **P0.2:** complete a section (scroll to end in scrolled mode, or
       advance past the last page in paged mode, or the manual button) —
       the recall prompt appears instead of the old particle burst. Save an
