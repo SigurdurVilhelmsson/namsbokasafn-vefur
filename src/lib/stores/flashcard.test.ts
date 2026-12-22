@@ -583,3 +583,133 @@ describe('flashcard store', () => {
 		});
 	});
 });
+
+describe('a study session belongs to its tab (June review M5)', () => {
+	const KEY = 'namsbokasafn:flashcards';
+	const stored = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
+	const NO_SESSION = { currentDeckId: null, currentCardIndex: 0, showAnswer: false, studyQueue: [], sessionMode: 'due' };
+
+	/** Another tab saves: what it writes reaches localStorage, then this tab as a storage event */
+	function otherTabWrites(state: Record<string, unknown> | null) {
+		const newValue = state === null ? null : JSON.stringify(state);
+		if (newValue === null) localStorage.removeItem(KEY);
+		else localStorage.setItem(KEY, newValue);
+		window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue }));
+	}
+
+	async function openTab() {
+		vi.resetModules();
+		const module = await import('./flashcard');
+		flashcardStore = module.flashcardStore;
+		currentDeck = module.currentDeck;
+		currentCard = module.currentCard;
+		studyProgress = module.studyProgress;
+	}
+
+	/** A deck of three, its session on the second card */
+	function startOnSecondCard() {
+		flashcardStore.addDeck(createTestDeck('d1', 'Deck', ['c1', 'c2', 'c3'].map((id) => createTestCard(id))));
+		flashcardStore.startStudySession('d1', 'extra');
+		flashcardStore.rateCard(get(currentCard)!.id, 'good');
+	}
+
+	beforeEach(async () => {
+		localStorage.clear();
+		await openTab();
+	});
+
+	it('keeps its place when another tab ends its own session', () => {
+		startOnSecondCard();
+		const card = get(currentCard);
+		otherTabWrites({ ...stored(), ...NO_SESSION });
+		expect(get(currentCard)).toEqual(card);
+	});
+
+	it('keeps its queue and mode when another tab starts a session', () => {
+		startOnSecondCard();
+		const before = get(studyProgress);
+		otherTabWrites({ ...stored(), currentCardIndex: 0, studyQueue: ['c3'], sessionMode: 'due' });
+		expect(get(studyProgress)).toEqual(before);
+	});
+
+	it("still takes the other tab's cards", () => {
+		startOnSecondCard();
+		const other = stored();
+		other.decks[0].cards.push(createTestCard('c4'));
+		otherTabWrites({ ...other, ...NO_SESSION });
+		expect(get(currentDeck)!.cards).toHaveLength(4);
+	});
+
+	it("resumes after a reload when another tab ended its session, and this one then moved on", async () => {
+		startOnSecondCard();
+		otherTabWrites({ ...stored(), ...NO_SESSION });
+		flashcardStore.rateCard(get(currentCard)!.id, 'good');
+		await openTab();
+		expect(get(studyProgress)).toMatchObject({ current: 2, total: 3 });
+	});
+
+	it("leaves another tab's stored session alone when it only saves a card", () => {
+		flashcardStore.addDeck(createTestDeck('d1', 'Deck', [createTestCard('c1'), createTestCard('c2')]));
+		const session = { currentDeckId: 'd1', currentCardIndex: 1, studyQueue: ['c1', 'c2'], sessionMode: 'extra' };
+		otherTabWrites({ ...stored(), ...session });
+		flashcardStore.addCardToDeck('d1', createTestCard('c3'));
+		expect(stored()).toMatchObject(session);
+	});
+
+	it("leaves another tab's stored session alone when it rates a card outside a session (/nam)", () => {
+		flashcardStore.addDeck(createTestDeck('d1', 'Deck', [createTestCard('c1'), createTestCard('c2')]));
+		const session = { currentDeckId: 'd1', currentCardIndex: 1, studyQueue: ['c1', 'c2'], sessionMode: 'extra' };
+		otherTabWrites({ ...stored(), ...session });
+		flashcardStore.rateCard('c1', 'good');
+		expect(stored()).toMatchObject(session);
+	});
+
+	it('does not write back an older place it picked up when it opened', async () => {
+		startOnSecondCard();
+		await openTab();
+		otherTabWrites({ ...stored(), currentCardIndex: 2 });
+		flashcardStore.addCardToDeck('d1', createTestCard('c4'));
+		expect(stored().currentCardIndex).toBe(2);
+	});
+
+	it('stays ended after a reload when this tab ended it', async () => {
+		startOnSecondCard();
+		flashcardStore.resetSession();
+		await openTab();
+		expect(get(currentDeck)).toBeNull();
+	});
+
+	it('moves to the next card when another tab deletes the one it shows', () => {
+		startOnSecondCard();
+		const { studyQueue } = get(flashcardStore);
+		const other = stored();
+		other.decks[0].cards = other.decks[0].cards.filter((c: Flashcard) => c.id !== studyQueue[1]);
+		otherTabWrites({ ...other, ...NO_SESSION });
+		expect(get(currentCard)?.id).toBe(studyQueue[2]);
+	});
+
+	it('stays on its card when another tab deletes one already studied', () => {
+		startOnSecondCard();
+		const { studyQueue } = get(flashcardStore);
+		const other = stored();
+		other.decks[0].cards = other.decks[0].cards.filter((c: Flashcard) => c.id !== studyQueue[0]);
+		otherTabWrites({ ...other, ...NO_SESSION });
+		expect(get(currentCard)?.id).toBe(studyQueue[1]);
+	});
+
+	it('resumes a stored session past a card that was deleted meanwhile', async () => {
+		startOnSecondCard();
+		const { studyQueue } = get(flashcardStore);
+		const other = stored();
+		other.decks[0].cards = other.decks[0].cards.filter((c: Flashcard) => c.id !== studyQueue[1]);
+		localStorage.setItem(KEY, JSON.stringify(other));
+		await openTab();
+		expect(get(currentCard)?.id).toBe(studyQueue[2]);
+	});
+
+	it("ends with another tab's erase", () => {
+		startOnSecondCard();
+		otherTabWrites(null);
+		expect(get(flashcardStore)).toMatchObject({ decks: [], ...NO_SESSION });
+	});
+});

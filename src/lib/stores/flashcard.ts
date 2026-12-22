@@ -23,6 +23,7 @@ import {
 	calculateDeckStats,
 	previewRatingIntervals
 } from '$lib/utils/srs';
+import { createTabSession } from '$lib/utils/tabSession';
 import { getTodayDateString, getYesterdayDateString, getCurrentTimestamp, formatLocalDate } from '$lib/utils/storeHelpers';
 
 const STORAGE_KEY = 'namsbokasafn:flashcards';
@@ -160,13 +161,33 @@ const flashcardValidators = {
 	dailyFlashcardStats: isObject
 };
 
+/** The fields of a running session: each tab has its own (utils/tabSession.ts) */
+const SESSION_KEYS = ['currentDeckId', 'currentCardIndex', 'showAnswer', 'studyQueue', 'sessionMode'] as const;
+
+/**
+ * Take deleted cards out of the session's queue. Another tab can delete them while the session
+ * runs, and a queue that stops at a missing card would leave /minniskort with nothing to show.
+ */
+function dropDeletedCards(state: FlashcardState): FlashcardState {
+	const deck = state.decks.find((d) => d.id === state.currentDeckId);
+	if (!deck) return state;
+	const cardIds = new Set(deck.cards.map((c) => c.id));
+	if (state.studyQueue.every((id) => cardIds.has(id))) return state;
+	const exists = (id: string) => cardIds.has(id);
+	return {
+		...state,
+		studyQueue: state.studyQueue.filter(exists),
+		currentCardIndex: state.studyQueue.slice(0, state.currentCardIndex).filter(exists).length
+	};
+}
+
 function loadState(): FlashcardState {
 	if (!browser) return defaultState;
 
 	try {
 		const stored = localStorage.getItem(STORAGE_KEY);
 		if (stored) {
-			return validateStoreData(JSON.parse(stored), defaultState, flashcardValidators);
+			return dropDeletedCards(validateStoreData(JSON.parse(stored), defaultState, flashcardValidators));
 		}
 	} catch (e) {
 		console.warn('Failed to load flashcard state:', e);
@@ -175,22 +196,26 @@ function loadState(): FlashcardState {
 }
 
 function createFlashcardStore() {
-	const { subscribe, set, update } = writable<FlashcardState>(loadState());
+	const initial = loadState();
+	const { subscribe, set, update } = writable<FlashcardState>(initial);
+	const session = createTabSession(initial, SESSION_KEYS, dropDeletedCards);
 
 	// Persist to localStorage
 	let _externalUpdate = false;
 	if (browser) {
 		subscribe((state) => {
 			if (!_externalUpdate) {
-				safeSetItem(STORAGE_KEY, JSON.stringify(state));
+				safeSetItem(STORAGE_KEY, JSON.stringify(session.toStore(state)));
 			}
 		});
 
-		// Cross-tab synchronization
+		// Cross-tab synchronization: the shared data, never the other tab's session
 		onStorageChange(STORAGE_KEY, (newValue) => {
 			try {
 				_externalUpdate = true;
-				set(validateStoreData(JSON.parse(newValue), defaultState, flashcardValidators));
+				const parsed = JSON.parse(newValue);
+				const incoming = validateStoreData(parsed, defaultState, flashcardValidators);
+				update((state) => (parsed === null ? session.erased(incoming) : session.fromOtherTab(state, incoming)));
 			} catch { /* ignore */ }
 			finally { _externalUpdate = false; }
 		});
@@ -233,7 +258,8 @@ function createFlashcardStore() {
 
 		// The student's delete on /minniskort (plan step S7.2, UI-14): the card and its study
 		// record go; the review history stays, as the record of reviews that happened. It is
-		// reached only from the deck list, where no session runs, so the study queue is left alone.
+		// reached only from the deck list, where this tab runs no session; another tab's session
+		// drops the card when it hears of the delete (dropDeletedCards).
 		deleteCard: (deckId: string, cardId: string) => {
 			update((state) => {
 				const deck = state.decks.find((d) => d.id === deckId);
@@ -314,7 +340,8 @@ function createFlashcardStore() {
 
 		// SRS functions
 		/**
-		 * Record a rating and move to the next card. `extra` marks a review made in 'Aukaæfing'
+		 * Record a rating and, when the session is on this card, move to the next one (/nam rates
+		 * cards outside it). `extra` marks a review made in 'Aukaæfing'
 		 * (extra practice): a card that is not due yet keeps its schedule when remembered, and a
 		 * miss reschedules it as in any session (decision D04, PED-11). /nam's review never
 		 * passes it.
@@ -370,8 +397,9 @@ function createFlashcardStore() {
 				lastStudyDate: today,
 				studyStreak: newStreak,
 				todayStudied: newTodayStudied,
-				currentCardIndex: s.currentCardIndex + 1,
-				showAnswer: false,
+				...(s.studyQueue[s.currentCardIndex] === cardId
+					? { currentCardIndex: s.currentCardIndex + 1, showAnswer: false }
+					: {}),
 				// Keep last MAX_REVIEW_HISTORY entries
 				reviewHistory: [...s.reviewHistory, reviewEntry].slice(-MAX_REVIEW_HISTORY),
 				dailyFlashcardStats: {

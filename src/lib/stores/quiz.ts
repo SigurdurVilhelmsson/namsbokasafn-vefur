@@ -10,6 +10,7 @@ import { safeSetItem, onStorageChange } from '$lib/utils/localStorage';
 import { validateStoreData, isArray, isObject, isNumber, isBoolean } from '$lib/utils/storeValidation';
 import type { QuizQuestion, QuizAnswer, QuizStats } from '$lib/types/quiz';
 import type { MasteryLevel } from '$lib/types/quiz';
+import { createTabSession } from '$lib/utils/tabSession';
 import {
 	type ProgressResult,
 	createStatsKey,
@@ -130,6 +131,9 @@ const quizValidators = {
 	stats: isObject
 };
 
+/** The fields of a running session: each tab has its own (utils/tabSession.ts) */
+const SESSION_KEYS = ['currentSession', 'currentQuestionIndex', 'showFeedback'] as const;
+
 function loadState(): QuizState {
 	if (!browser) return defaultState;
 
@@ -167,22 +171,26 @@ function filterProblems(
 }
 
 function createQuizStore() {
-	const { subscribe, set, update } = writable<QuizState>(loadState());
+	const initial = loadState();
+	const { subscribe, set, update } = writable<QuizState>(initial);
+	const session = createTabSession(initial, SESSION_KEYS);
 
 	// Persist to localStorage
 	let _externalUpdate = false;
 	if (browser) {
 		subscribe((state) => {
 			if (!_externalUpdate) {
-				safeSetItem(STORAGE_KEY, JSON.stringify(state));
+				safeSetItem(STORAGE_KEY, JSON.stringify(session.toStore(state)));
 			}
 		});
 
-		// Cross-tab synchronization
+		// Cross-tab synchronization: the shared data, never the other tab's session
 		onStorageChange(STORAGE_KEY, (newValue) => {
 			try {
 				_externalUpdate = true;
-				set(validateStoreData(JSON.parse(newValue), defaultState, quizValidators));
+				const parsed = JSON.parse(newValue);
+				const incoming = validateStoreData(parsed, defaultState, quizValidators);
+				update((state) => (parsed === null ? session.erased(incoming) : session.fromOtherTab(state, incoming)));
 			} catch { /* ignore */ }
 			finally { _externalUpdate = false; }
 		});
