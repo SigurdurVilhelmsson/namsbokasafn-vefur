@@ -1,6 +1,11 @@
 import { error, isHttpError } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
-import { loadTableOfContents, findChapterBySlug, getChapterPath } from '$lib/utils/contentLoader';
+import {
+	loadTableOfContents,
+	findChapterBySlug,
+	getChapterPath,
+	getSectionPath
+} from '$lib/utils/contentLoader';
 import { books, getBook } from '$lib/types/book';
 import {
 	sortGlossaryTerms,
@@ -9,6 +14,9 @@ import {
 	type TermIndex
 } from '$lib/utils/printGlossary';
 import { extractArticle, markMachineTranslated } from '$lib/utils/printContent';
+import { linkExercisesToAnswers } from '$lib/utils/printAnswers';
+import { scopeFootnoteBackLinks } from '$lib/utils/printFootnotes';
+import { readerAnchor, anchorArticle, resolveReaderLinks } from '$lib/utils/printLinks';
 
 export const prerender = true;
 
@@ -40,12 +48,12 @@ interface PrintBlock {
 export const load: PageLoad = async ({ params, fetch }) => {
 	const { bookSlug, chapterSlug } = params;
 	const book = getBook(bookSlug);
-	if (!book) error(404, { message: 'Bók fannst ekki' });
+	if (!book) error(404, 'Bók fannst ekki');
 
 	try {
 		const toc = await loadTableOfContents(bookSlug, fetch);
 		const chapter = findChapterBySlug(toc, chapterSlug);
-		if (!chapter) error(404, { message: 'Kafli fannst ekki' });
+		if (!chapter) error(404, 'Kafli fannst ekki');
 
 		const folder = getChapterPath(chapter);
 
@@ -60,12 +68,24 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		}
 
 		const blocks: PrintBlock[] = [];
+		// Each section's anchor, named from its reader address, so a link into the reader
+		// that names a section of this chapter can jump to it (src/lib/utils/printLinks.ts).
+		const anchors: string[] = [];
 		for (const section of chapter.sections) {
 			const url = `/content/${bookSlug}/chapters/${folder}/${section.file}`;
 			const res = await fetch(url);
 			if (!res.ok) continue; // tolerate missing files (e.g., partial books) — don't break the build
 			const html = await res.text();
-			const article = linkGlossaryTerms(extractArticle(html), termIndex);
+			let article = linkGlossaryTerms(extractArticle(html), termIndex);
+			const anchor = readerAnchor(
+				`/${bookSlug}/kafli/${folder}/${getSectionPath(section)}`,
+				bookSlug
+			);
+			const anchored = anchor ? anchorArticle(article, anchor) : null;
+			if (anchor && anchored) {
+				article = anchored;
+				anchors.push(anchor);
+			}
 			blocks.push({
 				title: section.title,
 				type: section.type ?? 'section',
@@ -91,17 +111,31 @@ export const load: PageLoad = async ({ params, fetch }) => {
 			}
 		}
 
+		const scope = String(chapter.number).padStart(2, '0');
 		return {
 			bookTitle: book.title,
 			bookSubtitle: book.subtitle,
 			attribution: book.attribution,
 			chapter,
 			chapterFolder: folder,
-			blocks
+			// The sections and the answer key are one document here. Each section numbers
+			// its footnote references from fnref-1, so they get names unique in the chapter
+			// (PDF plan, Task 3.1's note), and each answered exercise links to its answer and
+			// back (Task 3.3). Both sets of anchors are scoped by chapter number, to stay
+			// unique in the merged book. Links into the reader then jump to a section of
+			// this chapter, or open the live site.
+			blocks: resolveReaderLinks(
+				linkExercisesToAnswers(scopeFootnoteBackLinks(blocks, scope), scope),
+				bookSlug
+			),
+			// The page links to each anchor from a hidden block, because Chromium makes a
+			// PDF destination only for an element an in-document link targets. The book
+			// PDF's merge needs them to turn a site link from another part into a jump.
+			anchors
 		};
 	} catch (e) {
 		if (isHttpError(e)) throw e;
 		console.error('Print chapter load error:', e);
-		error(500, { message: 'Gat ekki hlaðið prentskjali' });
+		error(500, 'Gat ekki hlaðið prentskjali');
 	}
 };

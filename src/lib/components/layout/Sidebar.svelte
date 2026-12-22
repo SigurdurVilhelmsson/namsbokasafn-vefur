@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { settings, sidebarOpen, reader } from '$lib/stores';
 	import { isSectionRead, calcChapterProgress, scrollProgress } from '$lib/stores/reader';
 	import { onMount } from 'svelte';
@@ -8,6 +8,7 @@
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 
+	import { appendixHref, pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		bookSlug?: string;
 		hasPeriodicTable?: boolean;
@@ -20,8 +21,8 @@
 	let answerKeyExpanded = $state(false);
 
 	// Get current route params
-	let chapterParam = $derived($page.params.chapterSlug);
-	let sectionParam = $derived($page.params.sectionSlug);
+	let chapterParam = $derived(page.params.chapterSlug);
+	let sectionParam = $derived(page.params.sectionSlug);
 
 	// Subscribe to reader progress for reactivity
 	let progress = $derived($reader.progress);
@@ -161,7 +162,7 @@
 							{@const isReadSection = isRead('00', sectionPath)}
 							<li>
 								<a
-									href="/{bookSlug}/kafli/00/{sectionPath}"
+									href={pagePath(bookSlug, 'kafli', '00', sectionPath)}
 									class="section-link front-matter-link {isCurrent ? 'section-link--current' : ''}"
 								>
 									<span class="section-dot-wrap">
@@ -217,7 +218,7 @@
 										{@const readingTime = section.metadata?.readingTime}
 										<li>
 											<a
-												href="/{bookSlug}/kafli/{chapterPath}/{sectionPath}"
+												href={pagePath(bookSlug, 'kafli', chapterPath, sectionPath)}
 												class="section-link {isCurrent ? 'section-link--current' : ''}"
 											>
 												<span class="section-dot-wrap">
@@ -287,7 +288,7 @@
 														{@const readingTime = section.metadata?.readingTime}
 														<li>
 															<a
-																href="/{bookSlug}/kafli/{chapterPath}/{sectionPath}"
+																href={pagePath(bookSlug, 'kafli', chapterPath, sectionPath)}
 																class="section-link {isCurrent ? 'section-link--current' : ''}"
 															>
 																<span class="section-dot-wrap">
@@ -330,7 +331,7 @@
 											{@const readingTime = section.metadata?.readingTime}
 											<li>
 												<a
-													href="/{bookSlug}/kafli/{chapterPath}/{sectionPath}"
+													href={pagePath(bookSlug, 'kafli', chapterPath, sectionPath)}
 													class="section-link {isCurrent ? 'section-link--current' : ''}"
 												>
 													<span class="section-dot-wrap">
@@ -391,9 +392,7 @@
 						{#if appendicesExpanded}
 							<ul id="appendices-list" class="section-list">
 								{#each toc.appendices as appendix (appendix.letter)}
-									{@const href = appendix.isInteractive && appendix.componentPath
-										? `/${bookSlug}${appendix.componentPath}`
-										: `/${bookSlug}/vidauki/${appendix.letter}`}
+									{@const href = appendixHref(bookSlug, appendix)}
 									<li>
 										<a {href} class="section-link">
 											<span class="appendix-letter">{appendix.letter}</span>
@@ -430,7 +429,7 @@
 								{#each toc.answerKey as entry (entry.chapter)}
 									<li>
 										<a
-											href="/{bookSlug}/svarlykill/{entry.chapter}"
+											href={pagePath(bookSlug, 'svarlykill', entry.chapter)}
 											class="section-link"
 										>
 											<span class="appendix-letter">{entry.chapter}</span>
@@ -446,7 +445,7 @@
 				<!-- Index (Atriðisorðaskrá) — only when the book ships an index.json (toc.index) -->
 				{#if toc.index}
 					<div class="sidebar-section index-link-section">
-						<a href="/{bookSlug}/atridiordasskra" class="study-tool-link">
+						<a href={pagePath(bookSlug, 'atridiordasskra')} class="study-tool-link">
 							<Icon name="list" />
 							<span>Atriðisorðaskrá</span>
 						</a>
@@ -457,24 +456,24 @@
 				<div class="study-tools">
 					<h3 class="study-tools-heading">Námsverkfæri</h3>
 
-					<a href="/{bookSlug}/minniskort" class="study-tool-link">
+					<a href={pagePath(bookSlug, 'minniskort')} class="study-tool-link">
 						<Icon name="credit-card" />
-						<span>Minniskort</span>
+						<span>Minnisspjöld</span>
 					</a>
 
 					{#if toc.glossary}
-						<a href="/{bookSlug}/ordabok" class="study-tool-link">
+						<a href={pagePath(bookSlug, 'ordabok')} class="study-tool-link">
 							<Icon name="book-open" />
 							<span>Orðasafn</span>
 						</a>
 					{/if}
 
-					<a href="/{bookSlug}/prof" class="study-tool-link">
+					<a href={pagePath(bookSlug, 'prof')} class="study-tool-link">
 						<Icon name="clipboard-check" />
 						<span>Próf</span>
 					</a>
 
-					<a href="/{bookSlug}/markmid" class="study-tool-link">
+					<a href={pagePath(bookSlug, 'markmid')} class="study-tool-link">
 						<Icon name="badge-check" />
 						<span>Námsmarkmið</span>
 					</a>
@@ -487,7 +486,7 @@
 					</a>
 
 					{#if hasPeriodicTable}
-						<a href="/{bookSlug}/lotukerfi" class="study-tool-link">
+						<a href={pagePath(bookSlug, 'lotukerfi')} class="study-tool-link">
 							<Icon name="atom" />
 							<span>Lotukerfi</span>
 						</a>

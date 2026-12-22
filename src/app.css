@@ -63,6 +63,18 @@
     --border-color: #ddd6c9;
     /* Text fields and switch tracks: 3:1 against the page (WCAG 1.4.11). */
     --border-input: #8f7c5c;
+    /* Status colours (plan step SF.1, UI-16), none of them the accent: a -strong tone for
+       text and icons, 4.5:1 on all five surfaces and on its -soft fill (tokens.test.ts),
+       and --on-success for the ink on a success fill. Use them instead of raw palette. */
+    --success-strong: #00714f;
+    --success-soft: #e6f4ec;
+    --on-success: #ffffff;
+    --warning-strong: #9a3412;
+    --warning-soft: #fff1e6;
+    --danger-strong: #b91c1c;
+    --danger-soft: #fdecec;
+    --info-strong: #1d4ed8;
+    --info-soft: #e8f0fe;
     /* The accent is a fill, a border or a decoration, never text: see --accent-strong. */
     --accent-color: #c78c20;
     /* Decision D01: ink on the amber fill (5.12:1), and a lighter hover under it
@@ -130,6 +142,15 @@
     --text-disabled: #6a6560;
     --border-color: #2e2e38;
     --border-input: #7a7670;
+    --success-strong: #00d492;
+    --success-soft: #12302a;
+    --on-success: #16161c;
+    --warning-strong: #fdba74;
+    --warning-soft: #38261a;
+    --danger-strong: #fca5a5;
+    --danger-soft: #3a1d21;
+    --info-strong: #93c5fd;
+    --info-soft: #1b2840;
     --accent-color: #e8a838;
     /* Ink: 8.66:1 on the amber, 10.33:1 on its hover. */
     --on-accent: #16161c;
@@ -189,6 +210,9 @@
      is the scroll container (no overflow wrapper), so this lives on <html>. */
   html {
     scroll-padding-top: 5rem;
+    /* The bottom corner controls' height (the tools button, the timer pill), so focus() and
+       anchor scrolling stop above them (S9.5; UI-12, WCAG technique C43) */
+    scroll-padding-bottom: 5rem;
   }
 }
 
@@ -410,6 +434,23 @@
   max-width: var(--line-width-wide);
 }
 
+/* The same widths keyed on <html data-line-width>, and they outrank the classes above
+   (plan step S6.2, register CODE-05). app.html's pre-paint script sets the attribute from
+   storage before the page draws, while the book layout's class is still the prerendered
+   default; the settings store keeps it in step after that. Keep the classes too: when nothing
+   is stored they carry the default from settings.ts, so no width is named twice. */
+:root[data-line-width="narrow"] .reading-content {
+  max-width: var(--line-width-narrow);
+}
+
+:root[data-line-width="medium"] .reading-content {
+  max-width: var(--line-width-medium);
+}
+
+:root[data-line-width="wide"] .reading-content {
+  max-width: var(--line-width-wide);
+}
+
 /* Container */
 .container {
   max-width: 80rem;
@@ -481,6 +522,22 @@
   box-shadow: 0 0 0 2px var(--focus-gap);
 }
 
+/* The one reduced-motion reset (plan step SF.3, register UI-25): CSS keyframes, hover fades
+   in component styles and smooth scrolling all stop. Outside every @layer, like the ring, so
+   it beats Tailwind's utilities. It cannot reach Svelte's transitions, which run on the Web
+   Animations API: import those from $lib/utils/transitions (ESLint enforces it), and ask
+   scrollBehavior() there before a script scrolls smoothly. e2e/reduced-motion.spec.ts. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Reading content styles */
 .reading-content {
   max-width: 52rem;
@@ -492,6 +549,65 @@
 
 .reading-content article.cnx-module {
   font-size: var(--font-size-base);
+}
+
+/* Paged, the content's 3rem of padding above and below sat on every page: above the running
+   title and between the last block and the page controls (S9.5; UI-08's trim (ii), call 1's
+   step 1). The pager's container carries data-paged-section while it pages, not after a failure. */
+[data-paged-section] .reading-content {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+/* The pager's other pages, under hidden="until-found" (S11.1, D13; CODE-08): the browser hides
+   their content (content-visibility: hidden) but keeps each box, so a note's padding and border
+   stood as an empty frame and every margin moved the page. On screen they leave the flow and take
+   no room, as display: none did; in print they render, for a print that starts without
+   beforeprint (on beforeprint the pager shows every block itself). Where the browser lacks
+   until-found the pager hides with plain hidden, which these rules never match. */
+@media screen {
+  [data-paged-section] [hidden="until-found"] {
+    position: absolute !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+}
+
+@media print {
+  [data-paged-section] [hidden="until-found"] {
+    content-visibility: visible;
+  }
+}
+
+/* The dock (S9.5; UI-12, [USER]'s layout of 2026-11-08): while a section pages, below 1024 px
+   the idle timer pill hides, and a running one keeps the pager bar's left end free
+   (24 px + 76 px + 8 px). From 1024 px the pill stays, in the bar's right end. */
+/* While a section pages, the docked bar is the bottom chrome: the scroll padding that keeps
+   focused things clear of the floating corner controls would push the bar itself (a Tab to
+   'Næsta' on a full page scrolled the page up 80 px), so it is 0 there */
+html:has([data-paged-section]) {
+  scroll-padding-bottom: 0;
+}
+
+/* The 2 px progress bar measured window scroll, which in paged mode follows the short page shown
+   (about 70 % on §1.2's first page): while a section pages, the label says where the reader is,
+   and the sidebar's ring follows the pager (S11.2, UI-10). Every other route keeps the bar. */
+html:has([data-paged-section]) .scroll-progress {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  body:has([data-paged-section]) .pomodoro.timer-idle {
+    display: none;
+  }
+  body:has(.pomodoro.timer-running) .paged-nav {
+    padding-left: 108px;
+  }
 }
 
 .reading-content h1,
@@ -1390,11 +1506,14 @@ td:has(> math.assistive-mathml) {
 /* TABLES                                    */
 /* ========================================== */
 
+/* Table and caption text follows the reader's text size (15px and 14px at the default 16px,
+   as before). content.css sizes module-page tables and captions the same way; these rules
+   are what chapter-end pages and every table header get. */
 .reading-content table {
   width: 100%;
   border-collapse: collapse;
   margin: 2rem 0;
-  font-size: 0.9375rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.9375);
   line-height: 1.5;
 }
 
@@ -1413,7 +1532,7 @@ td:has(> math.assistive-mathml) {
 .reading-content th {
   background-color: var(--bg-tertiary);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   text-transform: uppercase;
   letter-spacing: 0.025em;
   color: var(--text-primary);
@@ -1432,7 +1551,7 @@ td:has(> math.assistive-mathml) {
 .reading-content table caption {
   caption-side: bottom;
   padding: 0.75rem 0;
-  font-size: 0.9375rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.9375);
   font-style: italic;
   color: var(--text-secondary);
   text-align: left;
@@ -1567,6 +1686,10 @@ td:has(> math.assistive-mathml) {
   object-fit: contain;
   transition: transform 0.2s ease-out;
   user-select: none;
+  /* A white ground, as in the text. Many of the book's drawings are dark line
+     art on a transparent background, which the black backdrop above swallows,
+     so an opened drawing looked empty. A photo or an opaque figure covers it. */
+  background-color: #ffffff;
 }
 
 .figure-lightbox-caption {
@@ -1594,25 +1717,54 @@ td:has(> math.assistive-mathml) {
   padding: 0;
 }
 
+/* Figure images sit on white in both themes. efni's figures are drawn for a white
+   page: line art on a transparent ground, and some use white as if it were the
+   paper (white boxes behind molecules, white haloes around spheres), which the
+   warm page and the notes' grounds would show as white shapes. A background
+   paints only the image's own box: nothing moves. */
 .reading-content figure img {
   display: block;
   max-width: 100%;
   height: auto;
   border-radius: 0.5rem;
+  background-color: #ffffff;
 }
 
-/* Dark theme: figure images sit on a white card. Every composed vector figure
-   from efni is line art on a transparent background, which would otherwise
-   draw black lines straight onto the dark page (efni C140 ㊶). Raster figures
-   are opaque white already, so with the card all figures look alike. */
+/* Dark theme: the white ground gets padding, so it reads as a card around the
+   picture. Every composed vector figure from efni is line art on a transparent
+   background, which would otherwise draw black lines straight onto the dark
+   page (efni C140 ㊶); with the card, all figures look alike.
+   The card's padding sits outside the image's size: efni's H1 gives each image
+   width/height attributes (register §C201), and under Tailwind's border-box the
+   padding would go inside them and draw the picture 1rem smaller. content-box
+   alone would let a full-width figure overflow the column by 1rem, so max-width
+   keeps the card inside it. (Not `width: auto`: that drops the box the
+   attributes reserve before the image loads.) */
 .dark .reading-content figure img {
   background-color: #ffffff;
   padding: 0.5rem;
+  box-sizing: content-box;
+  max-width: calc(100% - 1rem);
+}
+
+/* Translated figures fill the column ([USER] ruling 2026-12-10, efni register
+   §C162). efni composes every translated figure as an SVG that declares its
+   print size in points (468 pt draws at 624 px), so on a desktop they were
+   drawn at 0.38–0.73 of the width live gives them; live's SVGs declare 1300 px
+   and fill the column. A vector picture scales without losing sharpness, so
+   the rule is keyed on `.svg`. Raster figures (OpenStax's own JPGs) keep their
+   natural size, as on live and on OpenStax, where enlarging them would blur
+   them. H1's width/height attributes still give the box its shape before the
+   image loads (they set the aspect ratio). In the dark theme the card's
+   max-width (above) keeps the picture to the column less the card's padding,
+   so the card stays inside the column. */
+.reading-content figure img[src$=".svg"] {
+  width: 100%;
 }
 
 .reading-content figcaption {
   margin-top: 1.25rem;
-  font-size: 0.875rem;
+  font-size: calc(var(--font-size-base, 16px) * 0.875);
   font-style: italic;
   line-height: 1.5;
   color: var(--text-secondary);
@@ -1871,10 +2023,13 @@ figure[data-figure-review]::before {
    * HIDDEN ELEMENTS
    * ---------------------------------------- */
 
-  /* Navigation and chrome */
-  header,
+  /* Navigation and chrome. Only the app's headers and asides: the section's own <header>
+     (its title, and its objectives where the page shows no box of its own) and the book's
+     asides (notes, examples, its everyday-life boxes) are text, and print (the worklist's
+     bl-print-glossary-terms; fix/print-header) */
+  header:not(.reading-content header),
   nav,
-  aside,
+  aside:not(.reading-content aside),
   footer,
   .sidebar,
   [role="navigation"],
@@ -1882,10 +2037,12 @@ figure[data-figure-review]::before {
     display: none !important;
   }
 
-  /* Interactive controls */
+  /* Interactive controls. Not the in-text glossary terms: the tooltip action gives each
+     role="button" (glossaryTerms.ts), but they are words of the text, and every one went
+     missing on paper */
   button,
   .btn,
-  [role="button"],
+  [role="button"]:not(.glossary-term),
   input[type="button"],
   input[type="submit"] {
     display: none !important;
@@ -1900,10 +2057,12 @@ figure[data-figure-review]::before {
     display: none !important;
   }
 
-  /* Skip links and screen reader elements */
+  /* Skip links and screen reader elements. A formula's drawing is not one: MathJax marks it
+     aria-hidden because the MathML beside it, clipped to 1px, is what a screen reader reads, so
+     hiding it printed every page without its formulas */
   .skip-link,
   .sr-only,
-  [aria-hidden="true"] {
+  [aria-hidden="true"]:not(mjx-container) {
     display: none !important;
   }
 
@@ -2197,6 +2356,15 @@ figure[data-figure-review]::before {
     font-size: 11pt !important;
   }
 
+  /* Paper does not scroll: a formula wider than the box it sits in (a paragraph, an equation,
+     a table cell) is shrunk to that box, keeping its proportions; a narrower one keeps its size.
+     At an A4 column, without it, 132 formulas on 41 pages were cut; with it, 33 on 2 pages, all
+     in a table too wide for the column */
+  mjx-container[jax="SVG"] > svg {
+    max-width: 100%;
+    height: auto;
+  }
+
   .equation-wrapper {
     page-break-inside: avoid;
     margin: 12pt 0;
@@ -2247,6 +2415,72 @@ figure[data-figure-review]::before {
     font-size: 10pt;
     font-style: italic;
     text-align: left;
+  }
+
+  /* The book's tables. content.css's screen sizes outrank the sizes above (it loads later and
+     its selectors are as specific or more), and its module tables are scroll boxes, which on
+     paper cut whatever passes the column's edge; under 640px, which an A4 column reaches when
+     printed above 100% (584px at 110%), app.css's phone rules make every table a scroll box
+     that does not wrap. So in the reading area a table is a table that wraps, in the 10pt type
+     above and in cells tighter than its 8pt 10pt, at which two of chapter 12's exercise tables
+     are still wider than an A4 column. On the 195 pages with maths or tables, at 110%, 66
+     tables were cut and 8 are; at 100%, 13 and 3 */
+  div.reading-content article table {
+    display: table;
+    overflow: visible;
+    width: 100%;
+    max-width: 100%;
+    font-size: 10pt;
+    white-space: normal;
+  }
+
+  div.reading-content article table :is(th, td) {
+    padding: 3pt 4pt;
+  }
+
+  /* Three tables are wider than an A4 column even so, and were cut at the page's edge: 2.3's
+     (Tafla 2.4) by 68 px, 20.1's by 197 (its sixth column) and appendix M's by 138 (with 29 of
+     its formulas). By [USER]'s ruling of 2026-12-13 they print in smaller type, each in the
+     largest half point at which it fits the column, 610 px at A4 (the page area less the
+     layout's 16 px sides): 8.5pt, 7pt and 7.5pt, at which they need 599, 607 and 599 px. Their
+     header cells keep their 10.5 to 10 ratio to the body cells, their formulas the 11 to 10 of
+     the rule above (which this outranks), and their cell padding is the 3pt 4pt above at 10pt,
+     scaled with the type. Keyed on the tables' ids, which come from OpenStax's CNXML: CSS cannot
+     tell a table that will be cut from one that will not, so this way no other table changes.
+     If a source refresh renamed one, this would no longer reach it, and
+     e2e/print-wide-tables.spec.ts, which finds the three by id, fails when chemistry is synced
+     and an id is missing. The smallest glyphs are 20.1's formula subscripts, about 5.25pt */
+  div.reading-content article table#fs-idm87646592 {
+    font-size: 8.5pt;
+  }
+
+  div.reading-content article table#fs-idp53743808 {
+    font-size: 7pt;
+  }
+
+  div.reading-content article table#fs-idp343615296 {
+    font-size: 7.5pt;
+  }
+
+  div.reading-content
+    article
+    table:is(#fs-idm87646592, #fs-idp53743808, #fs-idp343615296)
+    th {
+    font-size: 1.05em;
+  }
+
+  div.reading-content
+    article
+    table:is(#fs-idm87646592, #fs-idp53743808, #fs-idp343615296)
+    :is(th, td) {
+    padding: 0.3em 0.4em;
+  }
+
+  div.reading-content
+    article
+    table:is(#fs-idm87646592, #fs-idp53743808, #fs-idp343615296)
+    mjx-container[jax="SVG"] {
+    font-size: 1.1em !important;
   }
 
   /* ----------------------------------------

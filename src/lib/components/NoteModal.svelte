@@ -4,7 +4,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { fade, scale } from 'svelte/transition';
+	import { fade, scale } from '$lib/utils/transitions';
 	import type { HighlightColor } from '$lib/types/annotation';
 
 	interface Props {
@@ -138,7 +138,7 @@
 			<!-- Color selector -->
 			<div class="mb-4">
 				<span class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-300">
-					Litur yfirstrokunar
+					Litur yfirstrikunar
 				</span>
 				<div class="flex gap-2">
 					{#each HIGHLIGHT_COLORS as { color: c, label, hex } (c)}

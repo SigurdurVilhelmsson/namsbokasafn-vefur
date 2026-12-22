@@ -5,8 +5,8 @@
 	import { onMount, onDestroy } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { fade, scale } from 'svelte/transition';
+	import { page } from '$app/state';
+	import { fade, scale } from '$lib/utils/transitions';
 	import { loadTableOfContents } from '$lib/utils/contentLoader';
 	import {
 		searchContent,
@@ -23,6 +23,7 @@
 	} from '$lib/utils/searchIndex';
 	import type { TableOfContents } from '$lib/types/content';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		isOpen?: boolean;
 		bookSlug?: string;
@@ -33,6 +34,8 @@
 	let query = $state('');
 	let results: SearchResult[] = $state<SearchResult[]>([]);
 	let loading = $state(false);
+	/** The last search failed (its index build or the worker), so there are no results to show */
+	let searchFailed = $state(false);
 	let indexing = $state(false);
 	let toc = $state<TableOfContents | null>(null);
 	let chapters = $state<{ slug: string; title: string }[]>([]);
@@ -98,8 +101,10 @@
 		searchHistory = getSearchHistory();
 	}
 
-	// Debounced search
+	// Debounced search. Reading selectedChapter here makes a filter change search again: the
+	// timeout reads it untracked, so it used to wait for the next keystroke (code review M9).
 	$effect(() => {
+		void selectedChapter;
 		if (query && toc && bookSlug) {
 			clearTimeout(searchTimeout);
 			searchTimeout = setTimeout(() => performSearch(), 200);
@@ -115,25 +120,36 @@
 		}
 
 		loading = true;
+		searchFailed = false;
 
 		const filters: SearchFilters = {};
 		if (selectedChapter) {
 			filters.chapterSlug = selectedChapter;
 		}
 
-		const searchResults = await searchContent(query, toc, bookSlug, filters);
-		results = searchResults;
-		loading = false;
+		// A search rejects when its index build fails; the spinner must stop either way. The
+		// next keystroke builds again (searchIndex.ts clears a failed build).
+		try {
+			const searchResults = await searchContent(query, toc, bookSlug, filters);
+			results = searchResults;
 
-		// Add to search history after successful search
-		if (searchResults.length > 0) {
-			addToSearchHistory(query, searchResults.length);
-			refreshHistory();
+			// Add to search history after successful search
+			if (searchResults.length > 0) {
+				addToSearchHistory(query, searchResults.length);
+				refreshHistory();
+			}
+		} catch (error) {
+			console.error('Villa við leit:', error);
+			// An earlier query's results are not this query's answer
+			results = [];
+			searchFailed = true;
+		} finally {
+			loading = false;
 		}
 	}
 
 	function handleResultClick(result: SearchResult) {
-		goto(`/${bookSlug}/kafli/${result.chapterSlug}/${result.sectionSlug}`);
+		goto(pagePath(bookSlug, 'kafli', result.chapterSlug, result.sectionSlug));
 		close();
 	}
 
@@ -377,13 +393,19 @@
 					<div class="sr-only" aria-live="polite" aria-atomic="true">
 						{#if loading}
 							Leitar...
+						{:else if query.length >= 2 && searchFailed}
+							<!-- A failed search says so, not 'Engar niðurstöður fundust' ([USER]'s wording). Checked by [USER] as D20 batch 11 (2026-11-07). -->
+							Leitin tókst ekki. Reyndu aftur.
 						{:else if query.length >= 2 && results.length === 0}
 							Engar niðurstöður fundust fyrir {query}
 						{:else if results.length > 0}
 							{results.length} {results.length === 1 ? 'niðurstaða' : 'niðurstöður'} fundust
 						{/if}
 					</div>
-					{#if query.length >= 2 && !loading && results.length === 0}
+					{#if query.length >= 2 && !loading && searchFailed}
+						<!-- A failed search says so, not 'Engar niðurstöður fundust' ([USER]'s wording). Checked by [USER] as D20 batch 11 (2026-11-07). -->
+						<p class="text-center text-sm text-[var(--text-secondary)]">Leitin tókst ekki. Reyndu aftur.</p>
+					{:else if query.length >= 2 && !loading && results.length === 0}
 						<p class="text-center text-sm text-[var(--text-secondary)]">
 							Engar niðurstöður fundust fyrir &quot;{query}&quot;
 							{#if selectedChapter}í völdum kafla{/if}

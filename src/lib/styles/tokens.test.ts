@@ -75,6 +75,9 @@ const PAIRS: Pair[] = [
 	// accentText.test.ts). D01: ink, so the hover turns lighter in light mode.
 	{ fg: '--on-accent', bg: '--accent-color', min: 4.5, use: 'ink on the accent fill' },
 	{ fg: '--on-accent', bg: '--accent-fill-hover', min: 4.5, use: 'ink on the accent hover' },
+	// A switch's knob (ui/Switch.svelte, SF.2) is --focus-gap on both tracks: --focus-ring when
+	// on (the ring pairs below hold it) and --border-input when off (this pair).
+	{ fg: '--focus-gap', bg: '--border-input', min: 3, use: 'switch knob on the off track' },
 	// Text fields and switch tracks: a boundary needs 3:1 (WCAG 1.4.11).
 	...['--bg-primary', '--bg-secondary', '--accent-light'].map((bg) => ({
 		fg: '--border-input',
@@ -93,7 +96,15 @@ const PAIRS: Pair[] = [
 	...['again', 'hard', 'good', 'easy'].flatMap((r) => [
 		{ fg: `--rating-${r}`, bg: `--rating-${r}-bg`, min: 4.5, use: `'${r}' rating label` },
 		{ fg: '--text-secondary', bg: `--rating-${r}-bg`, min: 4.5, use: `'${r}' interval preview` }
-	])
+	]),
+	// Status colours (plan step SF.1, UI-16), none of them the accent: a strong tone for text
+	// and icons on every surface and on its own soft fill, and an ink on the strong fill (a
+	// completed objective's check). A bar or a boundary in a strong tone needs only 3:1.
+	...['success', 'warning', 'danger', 'info'].flatMap((status) => [
+		...SURFACES.map((bg) => ({ fg: `--${status}-strong`, bg, min: 4.5, use: `${status} text and icons` })),
+		{ fg: `--${status}-strong`, bg: `--${status}-soft`, min: 4.5, use: `${status} text on its soft fill` }
+	]),
+	{ fg: '--on-success', bg: '--success-strong', min: 4.5, use: 'ink on the success fill' }
 ];
 
 const key = (theme: string, p: Pair) => `${theme}: ${p.fg} on ${p.bg} (min ${p.min})`;

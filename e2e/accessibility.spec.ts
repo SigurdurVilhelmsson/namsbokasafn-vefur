@@ -4,12 +4,15 @@
  *
  * These verify fundamental a11y requirements across key pages.
  *
- * The "Accessibility ratchet" block at the end runs axe-core on five surfaces against
- * e2e/a11y-baseline.json (plan step S1.1); see e2e/helpers/axe.ts.
+ * The "Accessibility ratchet" block runs axe-core on five surfaces against
+ * e2e/a11y-baseline.json (plan step S1.1); see e2e/helpers/axe.ts. The block after it
+ * scans the three PdfDownloadButton variants (book home, chapter page, section toolbar),
+ * which no build without PDFs renders.
  */
 
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
-import { fieldsLabelledOnlyByPlaceholder, scanSurface, settle } from './helpers/axe';
+import { WCAG_TAGS, fieldsLabelledOnlyByPlaceholder, scanSurface, settle } from './helpers/axe';
 import { firstModuleSection, publishedBook } from './helpers/content-fixtures';
 
 test.describe('Landing Page Accessibility', () => {
@@ -115,8 +118,9 @@ test.describe('Landing Page Accessibility', () => {
 			const animationDuration = await bookCard.evaluate((el) => {
 				return window.getComputedStyle(el).animationDuration;
 			});
-			// With reduced motion, duration should be 0s or minimal
-			expect(animationDuration === '0s' || animationDuration === '0.01s').toBe(true);
+			// With reduced motion, any animation lasts 0.01 ms or less (app.css's reset, SF.3, reads
+			// '1e-05s'). Compared in seconds: 1e-5 * 1000 is 0.010000000000000002.
+			expect(parseFloat(animationDuration)).toBeLessThanOrEqual(1e-5);
 		}
 	});
 });
@@ -348,4 +352,143 @@ test.describe('Accessibility ratchet (axe, WCAG 2.1 A and AA)', () => {
 		for (const f of await fieldsLabelledOnlyByPlaceholder(page, '[role="dialog"]')) unnamed.push(`search: ${f}`);
 		expect(unnamed).toEqual([]);
 	});
+});
+
+// ---------------------------------------------------------------------------------------
+// The PDF download buttons, which the ratchet's surfaces never render
+// ---------------------------------------------------------------------------------------
+
+/**
+ * PdfDownloadButton shows only when /downloads/<book>/manifest.json lists its file, and CI has
+ * no PDFs, so the surfaces above never contain one of its three variants: 'Sækja bók sem PDF'
+ * on the book home (primary), and 'Sækja kafla N sem PDF' on the chapter page (compact) and in
+ * the section page's toolbar (icon). Every page under /<book>/ gets the manifest from the book
+ * layout's universal load, with SvelteKit's fetch. A prerender with no manifest gets a 404,
+ * whose body the load never reads, so nothing is inlined in the page: hydration runs the load
+ * again in the browser and fetches the file over the network, where page.route() answers it.
+ * No file under static/downloads/ is needed. A build made WITH PDFs inlines the real manifest
+ * and never asks, so the buttons render from that one: the names' sizes are matched as a pattern.
+ */
+const PDF_CHAPTER = (() => {
+	const m = SECTION?.match(/\/kafli\/(\d+)\//);
+	return m ? Number(m[1]) : null;
+})();
+
+const PDF_MANIFEST = BOOK && {
+	generatedAt: '2026-11-04T00:00:00.000Z',
+	bookSlug: BOOK,
+	// scripts/generate-pdfs.js names the whole book `<slug>-bok.pdf`; 48,234,496 bytes is "46 MB".
+	full: { file: `${BOOK}-bok.pdf`, sizeBytes: 48_234_496, pageCount: 1200 },
+	// The chapter the section scan opens, which both chapter variants look up by chapterNum. A
+	// chapter is `<slug>-kafli-NN.pdf`; 3,250,586 bytes is "3,1 MB".
+	chapters:
+		PDF_CHAPTER === null
+			? []
+			: [
+					{
+						chapterNum: PDF_CHAPTER,
+						title: `Kafli ${PDF_CHAPTER}`,
+						file: `${BOOK}-kafli-${String(PDF_CHAPTER).padStart(2, '0')}.pdf`,
+						sizeBytes: 3_250_586,
+						pageCount: 64,
+						startPage: 1
+					}
+				]
+};
+
+const PDF_SIZE = String.raw`\(\d+(,\d)? (B|KB|MB)\)`;
+
+interface PdfButton {
+	variant: 'primary' | 'compact' | 'icon';
+	where: string;
+	path: string | null;
+	/** The link's accessible name, size included. */
+	name: RegExp;
+	/** The button's container, which axe scans. */
+	scope: string;
+	/**
+	 * axe rules that must have measured the button and passed it, so an empty or wrong scope
+	 * cannot pass. An icon-only link has no text, so axe measures no colour for it (WCAG
+	 * 1.4.11's non-text contrast is outside axe): its name is what axe can check.
+	 */
+	measured: string[];
+}
+
+const PDF_BUTTONS: PdfButton[] = [
+	{
+		variant: 'primary',
+		where: 'book home',
+		path: BOOK && `/${BOOK}/`,
+		name: new RegExp(`^Sækja bók sem PDF ${PDF_SIZE}$`),
+		scope: '.book-home-actions',
+		measured: ['color-contrast', 'link-name']
+	},
+	{
+		variant: 'compact',
+		where: 'chapter page',
+		path: SECTION && SECTION.replace(/[^/]+\/$/, ''),
+		name: new RegExp(`^Sækja kafla ${PDF_CHAPTER} sem PDF ${PDF_SIZE}$`),
+		scope: '.chapter-view div:has(> a.pdf-btn-compact)',
+		measured: ['color-contrast', 'link-name']
+	},
+	{
+		variant: 'icon',
+		where: 'section page',
+		path: SECTION,
+		name: new RegExp(`^Sækja kafla ${PDF_CHAPTER} sem PDF ${PDF_SIZE}$`),
+		// The toolbar beside the reading time: print, PDF, share, notes and bookmark.
+		scope: 'div:has(> a.pdf-btn-icon)',
+		measured: ['link-name']
+	}
+];
+
+test.describe('PDF download buttons (axe, WCAG 2.1 A and AA)', () => {
+	// No service worker: page.route() does not see requests a service worker makes.
+	test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+
+	// The scan also runs label-content-name-mismatch (WCAG 2.5.3, the visible text must be in
+	// the name), which the compact button failed while it showed its size without the name's
+	// parentheses. It is not in `measured`: it applies only while a button has an aria-label.
+	for (const pdf of PDF_BUTTONS) {
+		for (const theme of THEMES) {
+			for (const viewport of VIEWPORTS) {
+				test(`${pdf.where} (${pdf.variant}), ${theme} theme at ${viewport.width} px: the button and its container have no failure`, async ({
+					page
+				}) => {
+					test.skip(!pdf.path, 'no published book is synced');
+					await page.setViewportSize(viewport);
+					await page.route(`**/downloads/${BOOK}/manifest.json`, (route) => route.fulfill({ json: PDF_MANIFEST }));
+					await seedTheme(page, theme);
+					await page.goto(pdf.path!);
+					await page.waitForLoadState('networkidle');
+					if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
+					else await expect(page.locator('html')).not.toHaveClass(/(^|\s)dark(\s|$)/);
+
+					// The name carries the size, as generate-pdfs.js's manifest gives it ("46 MB" and
+					// "3,1 MB" from the fixture; whatever size a build with real PDFs inlined). The icon
+					// variant has no text: its name is its aria-label (its title says the same).
+					const button = page.locator(`a.pdf-btn-${pdf.variant}`);
+					await expect(button).toBeVisible();
+					await expect(button).toHaveRole('link');
+					await expect(button).toHaveAccessibleName(pdf.name);
+					await expect(button).toHaveAttribute('href', new RegExp(`^/downloads/${BOOK}/[a-zA-Z0-9._-]+\\.pdf$`));
+
+					await settle(page);
+					const results = await new AxeBuilder({ page }).include(pdf.scope).withTags(WCAG_TAGS).analyze();
+					const failures = results.violations.flatMap((v) =>
+						v.nodes.map((n) => `${v.id} (${v.impact}): ${n.target.join(' ')}\n    ${n.failureSummary ?? ''}`)
+					);
+					expect(failures, failures.join('\n')).toEqual([]);
+					// Not a vacuous pass: axe measured the button itself (its element or its text), the
+					// one PDF button in the scope.
+					for (const rule of pdf.measured) {
+						const passed = results.passes
+							.find((r) => r.id === rule)
+							?.nodes.some((n) => n.target.join(' ').includes('pdf-btn') || n.html.includes('pdf-btn'));
+						expect(passed, `axe's ${rule} rule measured the ${pdf.variant} PDF button and passed it`).toBe(true);
+					}
+				});
+			}
+		}
+	}
 });

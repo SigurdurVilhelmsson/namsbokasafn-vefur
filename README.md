@@ -248,7 +248,7 @@ machine translation, credited that way.
 | Vélþýðing                        | Erlendur ([Miðeind](https://mideind.is/)) |
 
 **Chemistry 2e** — Paul Flowers, Klaus Theopold, Richard Langley, William R. Robinson.
-Icelandic edition: machine translation with human editorial review. CC BY 4.0.
+Icelandic edition: machine translation (Erlendur, Miðeind), reviewed by AI. CC BY 4.0.
 
 ## Status
 

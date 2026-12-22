@@ -37,10 +37,10 @@ This content is an Icelandic translation and adaptation of:
 
 **Adaptation Information:**
 
-- **Translation method**: machine translation (Erlendur, Miðeind) with human
-  editorial review. Credit follows the method — the machine is the translator;
+- **Translation method**: machine translation (Erlendur, Miðeind), reviewed by AI.
+  Credit follows the method — the machine is the translator;
   the people below are credited for ritstjórn and yfirlestur. Biology is
-  human-translated.
+  machine translation (Erlendur, Miðeind).
 - **Verkefnastjóri og ritstjórn**: Sigurður Einar Vilhelmsson
 - **Yfirlestur og málfar í efnafræði**: Guðrún Ingibjörg Stefánsdóttir
 - **Þýðing og yfirlestur í líffræði**: Þórhallur Halldórsson
@@ -51,7 +51,7 @@ This content is an Icelandic translation and adaptation of:
 
 **Modifications Made:**
 
-- Translation from English to Icelandic (machine translation with human review)
+- Translation from English to Icelandic (machine translation (Erlendur, Miðeind), reviewed by AI)
 - Adaptation of terminology for Icelandic educational context
 - Formatting adjustments for digital reader interface
 - Organization optimized for web-based learning
@@ -88,8 +88,8 @@ Available at: https://openstax.org/details/books/chemistry-2e
 **For This Translation:**
 
 ```
-Icelandic edition by Námsbókasafn (2025–2026): machine translation
-(Erlendur, Miðeind) with human editorial review. Licensed under CC BY 4.0.
+Icelandic edition by Námsbókasafn (2025–2026):
+machine translation (Erlendur, Miðeind), reviewed by AI. Licensed under CC BY 4.0.
 Available at: https://github.com/SigurdurVilhelmsson/namsbokasafn-vefur
 ```
 
@@ -98,8 +98,8 @@ Available at: https://github.com/SigurdurVilhelmsson/namsbokasafn-vefur
 ```
 This content is based on "Chemistry 2e" by Paul Flowers, Klaus Theopold,
 Richard Langley, and William R. Robinson (OpenStax, CC BY 4.0). Icelandic
-edition by Námsbókasafn (2025–2026): machine translation (Erlendur, Miðeind)
-with human editorial review. CC BY 4.0.
+edition by Námsbókasafn (2025–2026):
+machine translation (Erlendur, Miðeind), reviewed by AI. CC BY 4.0.
 ```
 
 > Use the licence of the **specific book** you are reusing. Lífræn efnafræði and

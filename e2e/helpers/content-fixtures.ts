@@ -23,6 +23,7 @@ import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { PUBLISHED_BOOKS, isRetired } from '../../scripts/lib/published-books.js';
+import type { SectionType } from '../../src/lib/types/content';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CONTENT_DIR = join(HERE, '..', '..', 'static', 'content');
@@ -33,7 +34,13 @@ export type Capability = 'index' | 'glossary';
 interface Toc {
 	index?: unknown;
 	glossary?: unknown;
-	chapters?: { number: number; slug?: string; sections?: { file?: string; title?: string; reviewed?: boolean }[] }[];
+	chapters?: {
+		number: number;
+		slug?: string;
+		sections?: { file?: string; title?: string; reviewed?: boolean; type?: string; metadata?: { objectives?: string[] } }[];
+	}[];
+	frontMatter?: { file?: string }[];
+	answerKey?: { chapter: number | string; file?: string }[];
 }
 
 function readToc(slug: string): Toc | null {
@@ -95,6 +102,24 @@ export function bookWithout(capability: Capability): string | null {
  * URL, so the choice is deterministic.
  */
 export function sectionsContaining(marker: string, limit: number): string[] {
+	return sectionsBy((html) => html.split(marker).length - 1, limit);
+}
+
+/**
+ * Like sectionsContaining, for markup a fixed string cannot name: the section pages
+ * matching `pattern` most often (it is made global, so every match counts).
+ */
+export function sectionsMatching(pattern: RegExp, limit: number): string[] {
+	const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
+	return sectionsBy((html) => html.match(global)?.length ?? 0, limit);
+}
+
+/** Reader URLs of the module sections `count` scores above 0, most first, ties by URL */
+export function sectionsScored(count: (html: string) => number, limit: number): string[] {
+	return sectionsBy(count, limit);
+}
+
+function sectionsBy(count: (html: string) => number, limit: number): string[] {
 	const found: { url: string; count: number }[] = [];
 	for (const slug of syncedBooks()) {
 		const chaptersDir = join(CONTENT_DIR, slug, 'chapters');
@@ -105,12 +130,57 @@ export function sectionsContaining(marker: string, limit: number): string[] {
 			for (const file of readdirSync(join(chaptersDir, chapter.name))) {
 				// Module sections only ("1-4-maelingar.html"): rollups route elsewhere.
 				if (!/^\d+-\d+-.+\.html$/.test(file)) continue;
-				const html = readFileSync(join(chaptersDir, chapter.name, file), 'utf-8');
-				const count = html.split(marker).length - 1;
-				if (count > 0) {
-					found.push({ url: `/${slug}/kafli/${chapter.name}/${file.slice(0, -5)}/`, count });
+				const score = count(readFileSync(join(chaptersDir, chapter.name, file), 'utf-8'));
+				if (score > 0) {
+					found.push({ url: `/${slug}/kafli/${chapter.name}/${file.slice(0, -5)}/`, count: score });
 				}
 			}
+		}
+	}
+	return found
+		.sort((a, b) => b.count - a.count || a.url.localeCompare(b.url))
+		.slice(0, limit)
+		.map((f) => f.url);
+}
+
+/**
+ * A chapter-end page: an exercises, summary or key-terms rollup (its TOC type; key terms are
+ * 'glossary'), or an answer key.
+ */
+export type ChapterEndKind = 'exercises' | 'summary' | 'glossary' | 'answer-key';
+
+/**
+ * Reader URLs of the chapter-end pages of one kind whose published HTML `count` scores above 0,
+ * most first, ties by URL: sectionsScored's twin for the pages it skips. Rollups are the TOC
+ * sections of that type, answer keys the entries of toc.answerKey, so every URL is one the
+ * reader routes.
+ */
+export function chapterEndPagesScored(kind: ChapterEndKind, count: (html: string) => number, limit: number): string[] {
+	const found: { url: string; count: number }[] = [];
+	for (const slug of syncedBooks()) {
+		const toc = readToc(slug);
+		const pages: { url: string; file: string }[] = [];
+		if (kind === 'answer-key') {
+			for (const entry of toc?.answerKey ?? []) {
+				if (!entry.file) continue;
+				pages.push({ url: `/${slug}/svarlykill/${entry.chapter}/`, file: join(CONTENT_DIR, slug, 'chapters', entry.file) });
+			}
+		} else {
+			for (const chapter of toc?.chapters ?? []) {
+				const number = String(chapter.number).padStart(2, '0');
+				for (const section of chapter.sections ?? []) {
+					if (section.type !== kind || !section.file) continue;
+					pages.push({
+						url: `/${slug}/kafli/${number}/${section.file.slice(0, -5)}/`,
+						file: join(CONTENT_DIR, slug, 'chapters', chapter.slug || number, section.file)
+					});
+				}
+			}
+		}
+		for (const page of pages) {
+			if (!existsSync(page.file)) continue;
+			const score = count(readFileSync(page.file, 'utf-8'));
+			if (score > 0) found.push({ url: page.url, count: score });
 		}
 	}
 	return found
@@ -138,7 +208,7 @@ export function glossaryTerms(slug: string): GlossaryTerm[] {
 export function bookWithFrontMatter(): string | null {
 	return (
 		syncedBooks().find((slug) => {
-			const toc = readToc(slug) as { frontMatter?: unknown[] } | null;
+			const toc = readToc(slug);
 			return (toc?.frontMatter?.length ?? 0) > 0;
 		}) ?? null
 	);
@@ -231,6 +301,16 @@ export function firstModuleSection(slug: string): string | null {
 	return null;
 }
 
+/**
+ * Reader URL of the book's first answer-key page, or null. Its prerendered HTML holds the book
+ * layout, with its default width class, but no `.reading-content`: the answer key's reading area,
+ * like a section's, arrives only when the app renders it.
+ */
+export function firstAnswerKeyPage(slug: string): string | null {
+	const entry = readToc(slug)?.answerKey?.[0];
+	return entry ? `/${slug}/svarlykill/${entry.chapter}/` : null;
+}
+
 /** Title of the section `firstModuleSection()` picks, or null. */
 export function firstModuleSectionTitle(slug: string): string | null {
 	for (const chapter of readToc(slug)?.chapters ?? []) {
@@ -254,6 +334,31 @@ export function tocSectionUrls(slug: string): string[] {
 		}
 	}
 	return urls;
+}
+
+/** Reader URL of the book's first section of a given type ('glossary', 'summary', …), or null. */
+export function sectionOfType(slug: string, type: string): string | null {
+	for (const chapter of readToc(slug)?.chapters ?? []) {
+		const section = chapter.sections?.find((s) => s.type === type && s.file);
+		if (section?.file) return `/${slug}/kafli/${String(chapter.number).padStart(2, '0')}/${section.file.slice(0, -5)}/`;
+	}
+	return null;
+}
+
+/**
+ * Reader URL of the published book's first chapter rollup of a TOC type ('summary',
+ * 'exercises', 'glossary' for key terms, 'equations' for key equations), or null. It
+ * reads the type the reader's policy reads (readerPolicy.isRollup), not the file name.
+ */
+export function rollupSection(type: SectionType): string | null {
+	const book = publishedBook();
+	return book ? sectionOfType(book, type) : null;
+}
+
+/** Reader URL of the book's first front-matter page (the Formáli, chapter 00), or null. */
+export function frontMatterSection(slug: string): string | null {
+	const file = readToc(slug)?.frontMatter?.[0]?.file;
+	return file ? `/${slug}/kafli/00/${file.slice(0, -5)}/` : null;
 }
 
 /** Reader URL of the book's module section with the longest title (a stress case for one-line layouts), or null. */
@@ -281,4 +386,34 @@ export function machineTranslatedSection(slug: string): string | null {
 		if (section?.file) return `/${slug}/kafli/${String(chapter.number).padStart(2, '0')}/${section.file.slice(0, -5)}/`;
 	}
 	return null;
+}
+
+/** A section that lists objectives and a chapter introduction, for the ticks-on-removed-objectives tests. */
+export interface ObjectiveFixture {
+	module: { chapter: string; slug: string; objectives: string[] };
+	introduction: { chapter: string; slug: string };
+	/** The book's objective count once every introduction's list is emptied, as efni's H2 ships it. */
+	totalWithoutIntroductions: number;
+}
+
+/** The book's first non-introduction section with objectives and its first introduction, or null. */
+export function objectiveFixture(slug: string): ObjectiveFixture | null {
+	let module: ObjectiveFixture['module'] | null = null;
+	let introduction: ObjectiveFixture['introduction'] | null = null;
+	let totalWithoutIntroductions = 0;
+	for (const chapter of readToc(slug)?.chapters ?? []) {
+		const folder = String(chapter.number).padStart(2, '0');
+		for (const section of chapter.sections ?? []) {
+			if (!section.file) continue;
+			const sectionSlug = section.file.slice(0, -5);
+			const objectives = section.metadata?.objectives ?? [];
+			if (section.type === 'introduction') {
+				introduction ??= { chapter: folder, slug: sectionSlug };
+				continue;
+			}
+			totalWithoutIntroductions += objectives.length;
+			if (objectives.length) module ??= { chapter: folder, slug: sectionSlug, objectives };
+		}
+	}
+	return module && introduction ? { module, introduction, totalWithoutIntroductions } : null;
 }

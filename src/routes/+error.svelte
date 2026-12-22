@@ -2,12 +2,13 @@
   Error Page - Displays user-friendly error messages with offline support
 -->
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import Icon from '$lib/components/Icon.svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { onMount } from 'svelte';
 	import { offline } from '$lib/stores/offline';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	// Check if we're offline
 	let isOffline = $state(false);
 	let isBookDownloaded = $state(false);
@@ -15,7 +16,7 @@
 
 	// Extract book slug from URL if we're on a book page
 	$effect(() => {
-		const pathParts = $page.url.pathname.split('/').filter(Boolean);
+		const pathParts = page.url.pathname.split('/').filter(Boolean);
 		if (pathParts.length > 0 && pathParts[0] !== 'demo') {
 			bookSlug = pathParts[0];
 		}
@@ -44,10 +45,10 @@
 	});
 
 	// Determine error type and message
-	let errorMessage = $derived($page.error?.message || '');
-	let is404 = $derived($page.status === 404);
-	let isOfflineError = $derived($page.status === 503 || (isOffline && errorMessage.includes('nettengingar')));
-	let isServerError = $derived($page.status && $page.status >= 500 && !isOfflineError);
+	let errorMessage = $derived(page.error?.message || '');
+	let is404 = $derived(page.status === 404);
+	let isOfflineError = $derived(page.status === 503 || (isOffline && errorMessage.includes('nettengingar')));
+	let isServerError = $derived(page.status && page.status >= 500 && !isOfflineError);
 
 	function retry() {
 		if (browser) {
@@ -146,7 +147,7 @@
 		<div class="flex flex-col sm:flex-row gap-3 justify-center">
 			{#if (isOfflineError || isOffline) && bookSlug && !isBookDownloaded}
 				<a
-					href="/{bookSlug}"
+					href={pagePath(bookSlug)}
 					class="btn-accent"
 				>
 					<Icon name="download" size="sm" />
@@ -197,9 +198,9 @@
 		{/if}
 
 		<!-- Status code (for debugging in non-offline cases) -->
-		{#if $page.status && $page.status !== 404 && !isOfflineError}
+		{#if page.status && page.status !== 404 && !isOfflineError}
 			<p class="mt-4 text-sm text-gray-400 dark:text-gray-500">
-				Villukóði: {$page.status}
+				Villukóði: {page.status}
 			</p>
 		{/if}
 	</div>

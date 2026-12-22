@@ -48,7 +48,7 @@ test.describe('Predict-first on /minniskort', () => {
 		await page.getByRole('button', { name: /^Rétt/ }).focus();
 		await page.keyboard.press('Enter');
 		await expect(question(page)).toBeFocused();
-		await expect(page.locator('[role="status"][aria-live="polite"]', { hasText: 'Kort 2 af 2' })).toHaveCount(1);
+		await expect(page.locator('[role="status"][aria-live="polite"]', { hasText: 'Spjald 2 af 2' })).toHaveCount(1);
 	});
 
 	test('after the last card, focus is on the completion heading', async ({ page }) => {

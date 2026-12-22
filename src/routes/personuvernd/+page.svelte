@@ -7,6 +7,8 @@
   page load. If a feature ever sends anything else, D03's data rule in
   CLAUDE.md needs a new decision first, and this page must change with it.
 
+  The recall items (S5.2-S5.5) were checked by [USER] as D20 batch 5 (2026-11-01).
+
   Checked by [USER] as D20 batch 4 (2026-10-27). GoatCounter's individual-pageview
   setting is off ([USER], 2026-10-27); the GoatCounter paragraph assumes it, so it
   must change if that setting is ever turned on.
@@ -48,7 +50,7 @@
 		<div class="container">
 			<h1>Gögnin þín og persónuvernd</h1>
 			<p class="lead">
-				Framvinda þín, athugasemdir, minniskort og annað sem þú gerir í Námsbókasafni eru geymd í
+				Framvinda þín, athugasemdir, minnisspjöld og annað sem þú gerir í Námsbókasafni eru geymd í
 				þessum vafra, á þessu tæki, og eru ekki send til okkar. Af tækinu fara aðeins beiðnir um
 				síðurnar sjálfar, talning síðuflettinga og endurgjöf ef þú sendir hana. Nánar hér fyrir neðan.
 			</p>
@@ -59,13 +61,22 @@
 				<ul>
 					<li>framvindu í bókunum: hvaða hlutar eru lesnir, hvar þú varst og bókamerki;</li>
 					<li>yfirstrikanir og athugasemdir sem þú skrifar;</li>
-					<li>minniskort og hvernig þér gekk að rifja þau upp;</li>
+					<li>minnisspjöld og hvernig þér gekk að rifja þau upp;</li>
+					<li>það sem þú skrifar þegar þú rifjar upp efni kafla eftir lesturinn;</li>
 					<li>námsmarkmið sem þú hefur merkt sem lokið, og hve vel þú telur þig kunna þau;</li>
 					<li>æfingadæmi sem þú hefur opnað og hvernig þér gekk með þau;</li>
-					<li>lestrartölfræði í Námsgreiningu: hve lengi og hvenær þú lest, lotur, röð daga og markmið;</li>
+					<li>
+						<!-- S9.5 added the reading-mode and tall-page counts to the sentence's end (PED-17).
+						     Checked by [USER] as D20 batch 12 (2026-11-08). -->
+						lestrartölfræði í Námsgreiningu: hve lengi og hvenær þú lest, lotur, röð daga og markmið,
+						hve oft upprifjun birtist og hvernig þú brást við henni, og hve oft þú skiptir um
+						lestrarstillingu og hve oft síða var hærri en skjárinn;
+					</li>
 					<li>síðustu leitarorð;</li>
-					<!-- D20: proposed wording (S4.3): the 'why' line's seen flag joins the settings item. -->
-					<li>stillingar, til dæmis letur, línubil og litaþema, og hvort þú hefur séð skýringu á minniskortunum;</li>
+					<!-- S5.3: the recall 'why' line's seen flag joins the settings
+					     item. Worded to cover S4.3's flashcard flag too, which rewrites this line on
+					     feature/reader-m4: at S4.5 keep this version. -->
+					<li>stillingar, til dæmis letur, línubil og litaþema, og hvaða skýringar þú hefur þegar séð;</li>
 					<li>bækur sem þú hefur sótt til að lesa án nettengingar.</li>
 				</ul>
 				<p>
@@ -83,6 +94,19 @@
 					upplýsingar um vafrann og hvaðan var vísað á síðuna. Skrárnar eru geymdar í um 90 daga.
 					Þær eru notaðar til að gæta öryggis vefsins og koma auga á misnotkun, til að finna og laga
 					villur og til að fylgjast með álagi á vefþjóninn.
+				</p>
+				<!-- SvelteKit 3 asks our server for /_app/version.json, to learn that a new build is out,
+				     when the tab regains focus or becomes visible and on its hourly poll
+				     (version.pollInterval's default). nginx keeps no log of /_app/ (measured
+				     2026-11-09; the 2026-11-10 version.json block keeps it off), so this must not
+				     say the checks are recorded (docs/decisions/2026-11-09-kit3-lib-alias-privacy-line-and-buildsw.md).
+				     Checked by [USER] as D20 (2026-12-07). 'Síðast uppfært' below is the kit 3
+				     train's date. -->
+				<p>
+					Meðan síða er opin spyr vafrinn vefþjóninn líka hvort ný útgáfa vefsins sé komin út, þegar
+					þú kemur aftur að síðunni og á klukkutíma fresti; sú beiðni sækir aðeins litla skrá með
+					útgáfunúmeri og ber ekkert um þig nema það sem allar beiðnir á netinu bera, IP-tölu og
+					upplýsingar um vafrann.
 				</p>
 				<h3>Talning síðuflettinga</h3>
 				<p>
@@ -106,8 +130,11 @@
 				</p>
 				<h3>Útflutningur</h3>
 				<p>
-					Ef þú flytur út athugasemdir eða tölfræði verður skráin til á tækinu þínu. Hún fer ekki
-					lengra nema þú sendir hana.
+					<!-- 'tölurnar úr Námsgreiningu' and 'Áður en þú sækir tölurnar' (S9.5: the counts file
+					     holds more than the recall counts). Checked by [USER] as D20 batch 12 (2026-11-08). -->
+					Ef þú flytur út athugasemdir, tölfræði eða tölurnar úr Námsgreiningu verður skráin til á
+					tækinu þínu. Hún fer ekki lengra nema þú sendir hana. Áður en þú sækir tölurnar sérðu
+					nákvæmlega hvað fer í skrána: tölurnar einar, ekkert sem þú skrifaðir.
 				</p>
 				<p>Annað sem þú gerir hér fer ekki af tækinu.</p>
 			</section>
@@ -115,12 +142,14 @@
 			<section aria-labelledby="erase">
 				<h2 id="erase">Að eyða gögnunum</h2>
 				<ul>
+					<!-- 'Eftir standa' no longer names the list of pages and figures fetched recently,
+					     which the erase now empties (bl-erase-workbox-expiration). Checked by [USER] as
+					     D20 batch 10 (2026-11-07). -->
 					<li>
 						Í {#if greiningHref}<a href={greiningHref}>Námsgreiningu</a>{:else}Námsgreiningu{/if} er
 						hnappurinn „Eyða öllum gögnum á þessu tæki“. Hann eyðir öllu sem talið er upp hér að ofan,
 						í öllum bókunum, líka niðurhöluðum bókum og afritum vefsins af síðum og myndum. Eftir standa
-						forrit vefsins sjálfs, listi yfir síður og myndir sem vefurinn sótti nýlega, og afrit sem
-						vafrinn geymir sjálfur í skyndiminni sínu.
+						forrit vefsins sjálfs og afrit sem vafrinn geymir sjálfur í skyndiminni sínu.
 					</li>
 					<li>
 						Til að eyða öllu, líka því, skaltu eyða gögnum vefsvæðisins namsbokasafn.is og skyndiminni
@@ -131,6 +160,7 @@
 						Þá eyðist allt þegar öllum einkagluggum er lokað. Skrár sem þú flytur út eða vistar á
 						tækinu, til dæmis myndir, verða þó eftir.
 					</li>
+					<li>Upprifjun um einn kafla geturðu eytt með „Eyða“ þegar hún birtist í lok kaflans.</li>
 					<li>Gögnin fylgja vafranum: þau flytjast ekki á milli tækja eða vafra.</li>
 				</ul>
 			</section>
@@ -139,7 +169,10 @@
 				<h2 id="more">Gott að vita</h2>
 				<p>Þessi síða lýsir því hvernig vefurinn virkar. Hún er ekki lögfræðiráðgjöf.</p>
 				<p>Spurningar? Sendu okkur línu með <a href="/feedback/">endurgjafarforminu</a>.</p>
-				<p class="updated">Síðast uppfært 27. október 2026.</p>
+				<!-- The date moves with the erase item's change (bl-erase-workbox-expiration; checked by
+				     [USER] as D20 batch 10, 2026-11-07). 2026-12-22 is the kit 3 train's date, for the
+				     version-check sentence above ([USER], 2026-12-07 and 2026-12-22). -->
+				<p class="updated">Síðast uppfært 22. desember 2026.</p>
 			</section>
 		</div>
 	</main>

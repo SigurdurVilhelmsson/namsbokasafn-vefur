@@ -5,7 +5,7 @@
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import { theme } from '$lib/stores';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { migrateStorageKeys } from '$lib/utils/storageMigration';
 	import PWAUpdater from '$lib/components/PWAUpdater.svelte';
 	import OfflineIndicator from '$lib/components/OfflineIndicator.svelte';

@@ -37,6 +37,13 @@ export const roster: RosterMember[] = [
 	}
 ];
 
-/** Host schools + funding note, shown beneath the roster. */
+/**
+ * Host schools + funding note, shown beneath the roster.
+ *
+ * Its last sentence is the follow-on grant's credit sentence, in the wording that grant's contract
+ * requires on published material. Keep it word for word: it is not editorial copy, so it carries no
+ * D20 marker. [USER] ruled on 2026-12-13 (efni, sync decision 7) that it goes here, on the front
+ * page only, until the first editor-reviewed chapter ships.
+ */
 export const rosterNote =
-	'Efnið er notað í kennslu við Kvennaskólann í Reykjavík og Fjölbrautaskólann við Ármúla. Verkefnið er styrkt af Sprotasjóði.';
+	'Efnið er notað í kennslu við Kvennaskólann í Reykjavík og Fjölbrautaskólann við Ármúla. Verkefnið er styrkt af Sprotasjóði. Verkefnið hefur hlotið styrk úr Skerfi frá menningar-, nýsköpunar- og háskólaráðuneytinu og Almannarómi.';

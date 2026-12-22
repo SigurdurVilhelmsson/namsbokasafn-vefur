@@ -88,9 +88,10 @@ licences (SIL OFL-1.1), not the MIT grant in section 1. See
 `static/fonts/LICENSES.md`.
 
 Translation and Adaptation:
-- Method: machine translation (Erlendur, Miðeind) with human editorial review.
+- Method: for chemistry, machine translation (Erlendur, Miðeind), reviewed by AI;
+  for the other books, machine translation (Erlendur, Miðeind).
   Credit follows the method: the machine is the translator; the people below are
-  credited for ritstjórn and yfirlestur. Biology is human-translated.
+  credited for ritstjórn and yfirlestur.
 - Verkefnastjóri og ritstjórn: Sigurður Einar Vilhelmsson
 - Yfirlestur og málfar í efnafræði: Guðrún Ingibjörg Stefánsdóttir
 - Þýðing og yfirlestur í líffræði: Þórhallur Halldórsson

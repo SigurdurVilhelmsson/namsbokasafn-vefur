@@ -4,7 +4,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import {
 		offline,
 		currentDownload,

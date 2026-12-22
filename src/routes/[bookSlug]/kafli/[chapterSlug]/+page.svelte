@@ -8,9 +8,11 @@
 	import { reader } from '$lib/stores';
 	import { isSectionRead, calcChapterProgress } from '$lib/stores/reader';
 	import { getChapterPath, getSectionPath } from '$lib/utils/contentLoader';
+	import { textbookPhrase } from '$lib/utils/metaDescription';
 	import PdfDownloadButton from '$lib/components/PdfDownloadButton.svelte';
 	import BookAttribution from '$lib/components/BookAttribution.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	// Get chapter path for number-based routing
@@ -65,7 +67,9 @@
 
 <svelte:head>
 	<title>Kafli {data.chapter.number}: {data.chapter.title} | {data.book?.title ?? data.bookSlug}</title>
-	<meta name="description" content="Kafli {data.chapter.number}: {data.chapter.title}. Efnafræði kennslubók á íslensku." />
+	<!-- The description ends with the book's own subject, from textbookPhrase() (M18; checked by
+	     [USER] as D20 batch 10, 2026-11-07) -->
+	<meta name="description" content="Kafli {data.chapter.number}: {data.chapter.title}. {textbookPhrase(data.book)}." />
 	<meta name="robots" content="index, follow" />
 	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/kafli/{chapterPath}/" />
 	<meta property="og:title" content="Kafli {data.chapter.number}: {data.chapter.title} | {data.book?.title ?? data.bookSlug}" />
@@ -132,7 +136,7 @@
 					{@const sectionType = getSectionType(section)}
 					{@const typeIcon = getSectionIcon(sectionType)}
 					<a
-						href="/{data.bookSlug}/kafli/{chapterPath}/{sectionPath}"
+						href={pagePath(data.bookSlug, 'kafli', chapterPath, sectionPath)}
 						class="group flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-4 transition-all hover:border-[var(--accent-subtle)] hover:bg-[var(--accent-light)]"
 					>
 						<!-- Read indicator -->
@@ -172,7 +176,7 @@
 		<!-- Navigation -->
 		<div class="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
 			<a
-				href="/{data.bookSlug}"
+				href={pagePath(data.bookSlug)}
 				class="inline-flex items-center gap-2 text-[var(--accent-strong)] hover:underline transition-colors"
 			>
 				<Icon name="chevron-left" size="sm" />
@@ -182,7 +186,7 @@
 			<!-- Start reading button -->
 			{#if targetSection}
 				<a
-					href="/{data.bookSlug}/kafli/{chapterPath}/{getSectionPath(targetSection)}"
+					href={pagePath(data.bookSlug, 'kafli', chapterPath, getSectionPath(targetSection))}
 					class="btn-accent"
 				>
 					{firstUnread ? 'Halda áfram' : 'Byrja að lesa'}

@@ -13,7 +13,7 @@
 	const tabs: { id: TabId; label: string; icon: IconName }[] = [
 		{ id: 'yfirlit', label: 'Yfirlit', icon: 'chart-column' },
 		{ id: 'lestur', label: 'Lestur', icon: 'book-open' },
-		{ id: 'minniskort', label: 'Minniskort', icon: 'credit-card' },
+		{ id: 'minniskort', label: 'Minnisspjöld', icon: 'credit-card' },
 		{ id: 'markmiđ', label: 'Markmið', icon: 'shield-check' }
 	];
 

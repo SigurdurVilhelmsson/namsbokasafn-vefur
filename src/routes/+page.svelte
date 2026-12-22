@@ -6,6 +6,7 @@
   import { settings } from '$lib/stores/settings';
   import { onMount, onDestroy } from 'svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import { scrollBehavior } from '$lib/utils/transitions';
   import BookCover from '$lib/components/BookCover.svelte';
   import LicenceBadge from '$lib/components/LicenceBadge.svelte';
   import type { PageData } from './$types';
@@ -13,6 +14,7 @@
   import { faqItems } from '$lib/data/faq';
   import { roster, rosterNote } from '$lib/data/about';
 
+  import { pagePath } from '$lib/utils/pagePath';
   let { data }: { data: PageData } = $props();
   let translationBooks = $derived(data.translationBooks);
   let sampleBooks = $derived(data.sampleBooks);
@@ -95,15 +97,15 @@
   /** Smooth scroll to anchor */
   function scrollTo(id: string) {
     const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    if (el) el.scrollIntoView({ behavior: scrollBehavior() });
   }
 </script>
 
 <svelte:head>
   <title>Námsbókasafn – Opnar kennslubækur á íslensku</title>
   <meta property="og:title" content="Námsbókasafn – Opnar kennslubækur á íslensku" />
-  <meta name="description" content="Gagnvirkt námsefni með íslenskum þýðingum á OpenStax kennslubókum. Orðasafn, minniskort og æfingar." />
-  <meta property="og:description" content="Gagnvirkt námsefni með íslenskum þýðingum á OpenStax kennslubókum. Orðasafn, minniskort og æfingar." />
+  <meta name="description" content="Gagnvirkt námsefni með íslenskum þýðingum á OpenStax kennslubókum. Orðasafn, minnisspjöld og æfingar." />
+  <meta property="og:description" content="Gagnvirkt námsefni með íslenskum þýðingum á OpenStax kennslubókum. Orðasafn, minnisspjöld og æfingar." />
   <meta property="og:type" content="website" />
   <link rel="canonical" href="https://namsbokasafn.is/" />
   <meta property="og:url" content="https://namsbokasafn.is/" />
@@ -177,8 +179,9 @@
       </p>
       <!-- Alternative tagline the editor may swap in later:
            "Þýtt með íslenskri vélþýðingu (Erlendur) og ritstýrt af kennurum með fagþekkingu." -->
+      <!-- The machine-translation credit, the same text as MACHINE_TRANSLATION_CREDIT ([USER], 2026-11-08). Checked by [USER] as D20 batch 12 (2026-11-08). -->
       <p class="hero-credit anim-item" style="--anim-delay: 250ms">
-        Vélþýtt og yfirlesið af starfandi raungreinakennurum.
+        Íslensk vélþýðing (Erlendur, Miðeind)
       </p>
       <div class="hero-actions anim-item" style="--anim-delay: 300ms">
         <a href="#kennslubaekur" class="btn-primary" onclick={(e: MouseEvent) => { e.preventDefault(); scrollTo('kennslubaekur'); }}>
@@ -208,7 +211,7 @@
           class="book-card clickable"
           style="--subject-color: var(--subject-{subject}, #6b7280); --card-delay: {index * 100}ms"
         >
-          <a href="/{book.slug}" class="book-link">
+          <a href={pagePath(book.slug)} class="book-link">
             <BookCover {book} {subject} />
             <div class="book-caption">
               <h3 class="book-name">{book.title}</h3>
@@ -229,11 +232,13 @@
                   {book.status === 'available' ? 'Í boði' : 'Í vinnslu'}
                 </span>
               </div>
-              <div class="caption-row caption-licence">
-                <LicenceBadge code={book.attribution.derivativeLicence} />
-              </div>
             </div>
           </a>
+          <!-- Beside the card link, never inside it: the badge is a link, and a link inside a
+               link made the parser split the card, so the page failed to hydrate -->
+          <div class="caption-row caption-licence">
+            <LicenceBadge code={book.attribution.derivativeLicence} />
+          </div>
         </article>
       {/each}
     </div>
@@ -252,7 +257,7 @@
             class="book-card clickable"
             style="--subject-color: var(--subject-{subject}, #6b7280); --card-delay: {index * 100}ms"
           >
-            <a href="/{book.slug}" class="book-link">
+            <a href={pagePath(book.slug)} class="book-link">
               <BookCover {book} {subject} />
               <div class="book-caption">
                 <h3 class="book-name">{book.title}</h3>
@@ -260,11 +265,12 @@
                   <span class="caption-meta">{book.stats?.translatedChapters ?? 1} kafli í forskoðun</span>
                   <span class="book-status status-preview">Forskoðun</span>
                 </div>
-                <div class="caption-row caption-licence">
-                  <LicenceBadge code={book.attribution.derivativeLicence} />
-                </div>
               </div>
             </a>
+            <!-- Beside the card link, never inside it (see the translations grid) -->
+            <div class="caption-row caption-licence">
+              <LicenceBadge code={book.attribution.derivativeLicence} />
+            </div>
           </article>
         {/each}
       </div>
@@ -334,12 +340,12 @@
     </div>
 
     <div class="tools-grid">
-      <!-- Minniskort -->
+      <!-- Minnisspjöld -->
       <div class="tool-card">
         <div class="tool-card-icon" style="background-color: color-mix(in srgb, var(--accent-color) 12%, transparent)">
           <Icon name="credit-card" size="md" style="color: var(--accent-strong)" />
         </div>
-        <h3>Minniskort</h3>
+        <h3>Minnisspjöld</h3>
         <p>Endurtekningarkerfi sem aðlagar sig að þér</p>
       </div>
 
@@ -382,10 +388,12 @@
           framhaldsskólakennurum. Markmiðið er að gera hágæða raungreinaefni
           aðgengilegt öllum íslenskum nemendum, gjaldfrjálst og á móðurmálinu.
         </p>
+        <!-- [USER]'s wording, "vélþýðing yfirfarin af gervigreind" (2026-12-08), said of chemistry
+             alone: the paused preview books in the catalogue are machine translation with no AI
+             pass. It replaces the teachers' review, which has not happened, and the line naming
+             biology. Checked by [USER] on 2026-12-13 (chemistry sync decision 22). -->
         <p>
-          Efnið er þýtt með aðstoð gervigreindar og yfirlesið af kennurum með
-          sérþekkingu á viðkomandi grein. Verkefnið hófst í efnafræði og nær nú
-          einnig til líffræði og fleiri raungreina.
+          Efnafræðibókin er vélþýðing yfirfarin af gervigreind.
         </p>
       </div>
       <div class="about-card">
@@ -864,8 +872,9 @@
     gap: 0.5rem;
   }
 
+  /* Outside the link now: 0.75rem = the caption's 0.35rem gap + the 0.4rem this row had */
   .caption-licence {
-    margin-top: 0.4rem;
+    margin-top: 0.75rem;
     justify-content: flex-start;
   }
 

@@ -43,12 +43,12 @@ test.describe("D04's rulings on /minniskort", () => {
 		await button(page, 'Æfa').click();
 		await rememberAll(page, 2);
 		await expect(page.getByRole('heading', { name: 'Vel gert!' })).toBeFocused();
-		await expect(page.getByText('Þú hefur lokið öllum kortum fyrir í dag.')).toBeVisible();
+		await expect(page.getByText('Þú hefur lokið öllum spjöldum fyrir í dag.')).toBeVisible();
 		expect(await intervals(page)).toEqual([1, 1]);
 
 		await button(page, 'Til baka').click();
 		await button(page, 'Æfa').click();
-		await expect(page.getByRole('heading', { name: 'Ekkert kort á dagskrá' })).toBeFocused();
+		await expect(page.getByRole('heading', { name: 'Ekkert spjald á dagskrá' })).toBeFocused();
 
 		await button(page, 'Aukaæfing').click();
 		await expect(question(page)).toBeFocused();

@@ -8,8 +8,9 @@
 	import type { TableOfContents } from '$lib/types/content';
 	import { analyticsStore, streakInfo, todayStats } from '$lib/stores/analytics';
 	import { loadTableOfContents, findSectionBySlug } from '$lib/utils/contentLoader';
-	import { getTodayDateString } from '$lib/utils/storeHelpers';
-	import { clearAllStorage, deleteLocalCaches } from '$lib/utils/storageMigration';
+	import { formatLocalDate, getTodayDateString } from '$lib/utils/storeHelpers';
+	import { countsExport, recallSummaryLine, recallTotals } from '$lib/utils/counters';
+	import { clearAllStorage, clearExpirationRecords, deleteLocalCaches } from '$lib/utils/storageMigration';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import {
 		AnalyticsTabs,
@@ -84,7 +85,7 @@
 			case 'reading':
 				return { icon: '📖', text: action === 'started' ? 'Byrjaði að lesa' : 'Las kafla' };
 			case 'flashcard':
-				return { icon: '🧠', text: 'Æfði minniskort' };
+				return { icon: '🧠', text: 'Æfði minnisspjöld' };
 			case 'quiz':
 				return { icon: '📝', text: 'Tók próf' };
 			case 'objective':
@@ -112,7 +113,8 @@
 		for (let i = 6; i >= 0; i--) {
 			const d = new Date(today);
 			d.setDate(d.getDate() - i);
-			const dateStr = d.toISOString().split('T')[0];
+			// Local, like the dailyStats keys; a UTC key showed the wrong day outside UTC (M7)
+			const dateStr = formatLocalDate(d);
 			const stats = $analyticsStore.dailyStats[dateStr];
 			days.push({
 				date: dateStr,
@@ -147,7 +149,28 @@
 		return entries;
 	}
 
-	// Export analytics data
+	// The counts-only export (plan step S5.5, D09): 'Flytja út' shows the file first, and
+	// 'Sækja skrá' saves exactly the text shown. Nothing is sent; the student decides whether
+	// and to whom to send the file. The text is made once, when the dialog opens.
+	let countsDialog: HTMLDialogElement | undefined = $state();
+	let countsFile = $state('');
+
+	function openCountsExport() {
+		countsFile = countsExport($analyticsStore.counters, getTodayDateString());
+		countsDialog?.showModal();
+	}
+
+	function downloadCounts() {
+		const url = URL.createObjectURL(new Blob([countsFile], { type: 'application/json' }));
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `namsbokasafn-tolur-${getTodayDateString()}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
+		countsDialog?.close();
+	}
+
+	// Download the whole statistics file ('Sækja alla tölfræði'; it was 'Flytja út' until S5.5)
 	function handleExport() {
 		const jsonData = analyticsStore.exportAnalytics();
 		const blob = new Blob([jsonData], { type: 'application/json' });
@@ -162,21 +185,26 @@
 	// Clear this page's statistics: the analytics store (sessions, reading times, daily stats,
 	// streaks, activity, and the goals on the Markmið tab). Learning objectives (/markmid),
 	// flashcards, bookmarks, highlights and reading progress stay (plan step S3.2, PED-14).
+	// The recall counts go with the statistics; the recalls a reader typed stay (S5.4).
 	function handleClearData() {
 		const message =
-			'Eyða lestrartölfræði, lotum, röð daga og markmiðum í Námsgreiningu í þessum vafra? Námsmarkmið, minniskort, bókamerki, yfirstrikanir, athugasemdir og framvinda í bókunum haldast. Þetta er ekki hægt að afturkalla.';
+			'Eyða lestrartölfræði, lotum, röð daga, markmiðum og tölum um upprifjun í Námsgreiningu í þessum vafra? Námsmarkmið, minnisspjöld, bókamerki, yfirstrikanir, athugasemdir, það sem þú skrifaðir í upprifjun og framvinda í bókunum haldast. Þetta er ekki hægt að afturkalla.';
 		if (confirm(message)) {
 			analyticsStore.clearAllData();
 		}
 	}
 
-	// Erase everything this site keeps in this browser: downloaded books and the browsing
-	// caches first, then every namsbokasafn key, then reload at once, before any store can
-	// write its in-memory state back (plan step S3.2, PED-14).
+	// Erase everything this site keeps in this browser: the service worker's expiry records,
+	// downloaded books and the browsing caches first, then every namsbokasafn key, then reload
+	// at once, before any store can write its in-memory state back (plan step S3.2, PED-14).
+	// The records go before the caches: a page the worker caches in between then leaves at
+	// most a record of a deleted entry, never a cached entry that no record would expire.
 	async function handleEraseAll() {
+		// It names the recall entries (S5.2), which it erases too (S5.4).
 		const message =
-			'Eyða öllu sem Námsbókasafn geymir í þessum vafra: framvindu, bókamerkjum, yfirstrikunum, athugasemdum, minniskortum, námsmarkmiðum, æfingadæmum, tölfræði og stillingum? Niðurhalaðar bækur eyðast líka. Þetta er ekki hægt að afturkalla.';
+			'Eyða öllu sem Námsbókasafn geymir í þessum vafra: framvindu, bókamerkjum, yfirstrikunum, athugasemdum, minnisspjöldum, upprifjunum, námsmarkmiðum, æfingadæmum, tölfræði og stillingum? Niðurhalaðar bækur eyðast líka. Þetta er ekki hægt að afturkalla.';
 		if (!confirm(message)) return;
+		await clearExpirationRecords();
 		await deleteLocalCaches();
 		clearAllStorage();
 		location.reload();
@@ -188,6 +216,9 @@
 	}
 
 	// Reactive data
+	// The recall prompt's own counts, added up across books like the cards above (plan step
+	// S5.4, PED-17); null until a prompt has been shown
+	let recallLine = $derived(recallSummaryLine(recallTotals($analyticsStore.counters)));
 	let last7Days = $derived(getLast7Days());
 	let maxSeconds = $derived(Math.max(...last7Days.map((d) => d.seconds), 1));
 	let topSections = $derived(getTopSections(5));
@@ -214,6 +245,8 @@
 	<meta name="description" content="Námsgreining og framvinduyfirlit fyrir {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:description" content="Námsgreining og framvinduyfirlit fyrir {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:type" content="website" />
+	<!-- The reader's own data, not the book: kept out of search results, links still followed -->
+	<meta name="robots" content="noindex, follow" />
 	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/greining/" />
 	<meta property="og:url" content="https://namsbokasafn.is/{data.bookSlug}/greining/" />
 </svelte:head>
@@ -224,11 +257,19 @@
 			Námsgreining
 		</h1>
 		<div class="flex flex-wrap gap-2">
+			<!-- 'Flytja út' is the counts-only export (S5.5, D09); the whole statistics file it used to
+			     download is 'Sækja alla tölfræði'. -->
+			<button
+				onclick={openCountsExport}
+				class="text-sm px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+			>
+				Flytja út
+			</button>
 			<button
 				onclick={handleExport}
 				class="text-sm px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
 			>
-				Flytja út
+				Sækja alla tölfræði
 			</button>
 			<!-- red-700, not red-600: 4.5:1 on the light page (the ratchet's old entry for this button). -->
 			<button
@@ -245,6 +286,50 @@
 			</button>
 		</div>
 	</div>
+
+	<!-- The counts-only export's preview (S5.5, D09). A native modal dialog: focus moves in, and
+	     focus returns to 'Flytja út' when it closes. -->
+	<!-- It closes itself on Escape: the site's Escape shortcut ('closeModal') calls preventDefault,
+	     which stops a native dialog's own Escape. -->
+	<dialog
+		bind:this={countsDialog}
+		onkeydown={(e) => {
+			if (e.key === 'Escape') countsDialog?.close();
+		}}
+		aria-labelledby="counts-export-title"
+		class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-5 text-[var(--text-primary)] backdrop:bg-black/50"
+	>
+		<h2 id="counts-export-title" class="text-lg font-semibold">Flytja út tölur</h2>
+		<p class="mt-2 text-sm text-[var(--text-secondary)]">
+			<!-- S9.5 added the reading-mode and tall-page counts to the list's middle (PED-17).
+			     Checked by [USER] as D20 batch 12 (2026-11-08). -->
+			Skráin geymir aðeins tölurnar hér fyrir neðan: hve oft upprifjun birtist í hverri bók og hvernig
+			þú brást við henni, hve oft þú skiptir um lestrarstillingu og hve oft síða var hærri en skjárinn,
+			og daginn í dag. Ekkert sem þú skrifaðir fer í hana.
+		</p>
+		<p class="mt-2 text-sm text-[var(--text-secondary)]">
+			Ekkert er sent. Þú ræður hvort og hverjum þú sendir skrána, til dæmis kennaranum þínum.
+		</p>
+		<!-- Focusable, so a keyboard can scroll it -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<pre
+			tabindex="0"
+			class="mt-3 max-h-64 overflow-auto rounded-lg bg-[var(--bg-secondary)] p-3 text-xs text-[var(--text-primary)]">{countsFile}</pre>
+		<div class="mt-4 flex justify-end gap-2">
+			<button
+				onclick={() => countsDialog?.close()}
+				class="rounded-lg px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)]"
+			>
+				Hætta við
+			</button>
+			<button
+				onclick={downloadCounts}
+				class="rounded-lg bg-[var(--accent-color)] px-4 py-2 text-sm font-medium text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-fill-hover)]"
+			>
+				Sækja skrá
+			</button>
+		</div>
+	</dialog>
 
 	<!-- Tab Navigation -->
 	<AnalyticsTabs bind:activeTab onchange={handleTabChange} />
@@ -323,6 +408,11 @@
 					</div>
 				</div>
 
+				{#if recallLine}
+					<!-- The line itself is in lib/utils/counters.ts (S5.4) -->
+					<p class="mb-8 text-sm text-[var(--text-secondary)]" data-recall-summary>{recallLine}</p>
+				{/if}
+
 				<!-- Weekly Chart -->
 				<div class="mb-8 p-6 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
 					<h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Síðustu 7 dagar</h2>
@@ -398,7 +488,7 @@
 						</div>
 						<div>
 							<p class="text-2xl font-bold text-gray-900 dark:text-gray-100">{$todayStats.flashcardsReviewed}</p>
-							<p class="text-sm text-gray-500 dark:text-gray-400">Minniskort í dag</p>
+							<p class="text-sm text-gray-500 dark:text-gray-400">Minnisspjöld í dag</p>
 						</div>
 						<div>
 							<p class="text-2xl font-bold text-gray-900 dark:text-gray-100">{$streakInfo.longest}</p>

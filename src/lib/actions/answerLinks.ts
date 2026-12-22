@@ -1,20 +1,27 @@
 /**
  * Answer Links Action
  *
- * Enables bidirectional navigation between exercises (:::practice-problem{#fs-id*})
- * and their answers (:::answer-entry{#fs-id*}) in answer key pages.
+ * Links end-of-chapter exercises and their answers both ways, by data efni's renderer writes.
  *
- * When viewing exercises:
- * - Adds "Sjá svar" (See answer) link to each exercise
- * - Links to the answer-key section with the specific answer highlighted
+ * On a chapter's exercise page (`.eoc-exercise`), an exercise whose `data-has-answer` is
+ * 'true' gets its number (`data-exercise-number`) turned into a link to
+ * /<book>/svarlykill/<chapter>#<id>, the id being `data-problem-id`, `id` or
+ * `data-exercise-id`. Pages rendered before efni wrote `data-has-answer` fall back to odd
+ * numbers.
  *
- * When viewing answer key:
- * - Adds "Sjá æfingu" (See exercise) link to each answer
- * - Links back to the exercises section with the specific exercise highlighted
+ * On the answer key (`.answer-entry`), each answer's number links back to its exercise on
+ * the chapter's exercise page (by `data-exercise-id` or `id`); an answer with no number
+ * gets an 'Æfing' button instead.
+ *
+ * On every page it is mounted on (section, appendix, answer key), arriving with a hash
+ * scrolls the element with that id smoothly to the centre 100 ms after mount and
+ * highlights it for 2 s, whatever the element is.
  */
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { goto } from '$app/navigation';
+import { scrollBehavior } from '$lib/utils/transitions';
+import { pagePath } from '$lib/utils/pagePath';
 
 export interface AnswerLinksOptions {
 	bookSlug: string;
@@ -22,6 +29,8 @@ export interface AnswerLinksOptions {
 	sectionSlug: string;
 	sectionType?: string;  // 'exercises' or 'answer-key'
 	chapterNumber?: number;  // Chapter number for answer key URLs
+	/** On an answer key: the slug of the chapter's (first) exercises page, from the table of contents */
+	exercisesSlug?: string;
 }
 
 /**
@@ -197,7 +206,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 		return { destroy: () => {} };
 	}
 
-	const { bookSlug, chapterSlug, sectionSlug, sectionType, chapterNumber } = options;
+	const { bookSlug, chapterSlug, sectionSlug, sectionType, chapterNumber, exercisesSlug } = options;
 	let buttons: HTMLButtonElement[] = [];
 	let links: HTMLAnchorElement[] = [];
 
@@ -218,6 +227,18 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 		.replace('answer-key', 'exercises')
 		.replace('svarlykill', 'aefingar');
 
+	/**
+	 * The exercise's address: the chapter's exercises page, by the slug the answer key page read
+	 * from the table of contents, else the old `{n}-exercises` guess (which the section page sends
+	 * on to the first exercises page, without the fragment). A split-slug book spreads a chapter's
+	 * exercises over several pages, so there an answer whose exercise is on a later page lands on
+	 * the first one: nothing here knows which page holds which exercise.
+	 */
+	function exerciseHref(exerciseId: string): string {
+		const page = exercisesSlug ?? (chapterNumber ? `${chapterNumber}-exercises` : exercisesSectionSlug);
+		return `${pagePath(bookSlug, 'kafli', chapterSlug, page)}#${exerciseId}`;
+	}
+
 	function cleanup() {
 		buttons.forEach((b) => b.remove());
 		links.forEach((l) => {
@@ -233,7 +254,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 
 		// Find exercise/answer containers
 		if (isExercisePage && chapterNumber) {
-			// On exercises page - add "See answer" links to odd-numbered exercises
+			// On an exercise page, link each answered exercise's number to its answer
 			// Answer keys are now at /svarlykill/[chapter] route
 			const exercises = node.querySelectorAll<HTMLElement>('.eoc-exercise');
 
@@ -273,7 +294,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 				// Make the number itself a link (OpenStax style)
 				// Link to the new answer key route: /svarlykill/[chapter]#[exerciseId]
 				if (exerciseNum) {
-					const url = `/${bookSlug}/svarlykill/${chapterNumber}#${exerciseId}`;
+					const url = `${pagePath(bookSlug, 'svarlykill', chapterNumber)}#${exerciseId}`;
 					const numberLink = createNumberLink(
 						exerciseNum,
 						`Fara í svar við æfingu ${exerciseNum}`,
@@ -303,8 +324,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 				// Make the number itself a link back to the exercise (OpenStax style)
 				// Exercises are at /kafli/[chapterSlug]/[chapter]-exercises
 				if (exerciseNum) {
-					const exercisesSlug = chapterNumber ? `${chapterNumber}-exercises` : exercisesSectionSlug;
-					const url = `/${bookSlug}/kafli/${chapterSlug}/${exercisesSlug}#${exerciseId}`;
+					const url = exerciseHref(exerciseId);
 					const numberLink = createNumberLink(
 						exerciseNum,
 						`Fara í æfingu ${exerciseNum}`,
@@ -323,9 +343,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 						'Æfing',
 						'Fara í æfinguna sem þetta svar tilheyrir',
 						() => {
-							const exercisesSlug = chapterNumber ? `${chapterNumber}-exercises` : exercisesSectionSlug;
-							const url = `/${bookSlug}/kafli/${chapterSlug}/${exercisesSlug}#${exerciseId}`;
-							goto(url);
+							goto(exerciseHref(exerciseId));
 						}
 					);
 
@@ -343,7 +361,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 			if (targetElement) {
 				// Scroll to element
 				setTimeout(() => {
-					targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+					targetElement.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
 					targetElement.classList.add('answer-link-highlight');
 					setTimeout(() => {
 						targetElement.classList.remove('answer-link-highlight');

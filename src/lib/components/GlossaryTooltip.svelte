@@ -4,9 +4,10 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { fade, scale } from 'svelte/transition';
+	import { fade, scale } from '$lib/utils/transitions';
 	import type { GlossaryTerm } from '$lib/types/content';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		term: GlossaryTerm;
 		position: { x: number; y: number };
@@ -109,7 +110,7 @@
 		<!-- Footer -->
 		<div class="border-t border-gray-200 dark:border-gray-700 px-4 py-3">
 			<a
-				href="/{bookSlug}/ordabok?search={encodeURIComponent(term.term)}"
+				href="{pagePath(bookSlug, 'ordabok')}?search={encodeURIComponent(term.term)}"
 				class="flex items-center justify-center gap-2 text-sm text-[var(--accent-strong)] hover:underline"
 			>
 				<Icon name="external-link" size="sm" />

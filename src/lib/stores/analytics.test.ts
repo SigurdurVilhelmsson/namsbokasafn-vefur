@@ -130,3 +130,97 @@ describe('analytics store sessions', () => {
 		expect(state.currentSession).toEqual(localSession);
 	});
 });
+
+describe('analytics store counters (plan step S5.4, PED-17)', () => {
+	const BOOK = 'efnafraedi-2e';
+	const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').counters;
+
+	beforeEach(() => {
+		localStorage.clear();
+	});
+
+	it('saves a counted event', async () => {
+		await importStore();
+		analyticsStore.countEvent(BOOK, 'recallShown');
+		expect(stored()).toEqual({ [BOOK]: { recallShown: 1 } });
+	});
+
+	it('loads state saved before counters existed with no counts', async () => {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedState()));
+		await importStore();
+		expect(get(analyticsStore).counters).toEqual({});
+	});
+
+	it('drops an unknown counter key on load', async () => {
+		const counters = { [BOOK]: { recallShown: 2, pageTurn: 7 }, 'not-a-book': { recallShown: 1 } };
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedState({ counters })));
+		await importStore();
+		expect(get(analyticsStore).counters).toEqual({ [BOOK]: { recallShown: 2 } });
+	});
+
+	it("drops an unknown counter key in another tab's write", async () => {
+		await importStore();
+		const counters = { [BOOK]: { recallSaved: 3, pageTurn: 7 } };
+		window.dispatchEvent(
+			new StorageEvent('storage', { key: STORAGE_KEY, newValue: JSON.stringify(persistedState({ counters })) })
+		);
+		expect(get(analyticsStore).counters).toEqual({ [BOOK]: { recallSaved: 3 } });
+	});
+
+	it("'Hreinsa tölfræði' (clearAllData) empties them", async () => {
+		await importStore();
+		analyticsStore.countEvent(BOOK, 'recallSkipped');
+		analyticsStore.clearAllData();
+		expect(stored()).toEqual({});
+	});
+});
+
+describe('analytics store counters: an uncounted book', () => {
+	beforeEach(() => {
+		localStorage.clear();
+	});
+
+	it('writes nothing for a book that is not counted', async () => {
+		await importStore();
+		// The test setup's localStorage is a mock whose setItem is already a spy.
+		const setItem = vi.mocked(localStorage.setItem);
+		setItem.mockClear();
+		analyticsStore.countEvent('not-a-book', 'recallShown');
+		expect(setItem).not.toHaveBeenCalled();
+	});
+});
+
+// Code review M7: the daily stats are keyed by the reader's local date, but "already visited
+// today" compared a UTC timestamp with it. Invisible in Iceland (UTC all year); elsewhere a
+// section read again the same morning counted as a new visit.
+describe('dates follow the reader’s clock, not UTC (code review M7)', () => {
+	const originalTz = process.env.TZ;
+
+	beforeEach(() => {
+		localStorage.clear();
+		process.env.TZ = 'Pacific/Auckland';
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		if (originalTz === undefined) delete process.env.TZ;
+		else process.env.TZ = originalTz;
+	});
+
+	it('a second read of a section the same local morning is not counted as another visit', async () => {
+		// 19:00 UTC on 1 November is 08:00 on 2 November in Auckland (UTC+13)
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-11-01T19:00:00Z'));
+		expect(new Date().getDate(), 'the timezone took effect').toBe(2);
+		await importStore();
+
+		analyticsStore.startReadingSession('book', 'ch', 'sec');
+		vi.setSystemTime(new Date('2026-11-01T19:05:00Z'));
+		analyticsStore.endReadingSession();
+		analyticsStore.startReadingSession('book', 'ch', 'sec');
+		vi.setSystemTime(new Date('2026-11-01T19:10:00Z'));
+		analyticsStore.endReadingSession();
+
+		expect(get(analyticsStore).dailyStats['2026-11-02'].sectionsVisited).toBe(1);
+	});
+});

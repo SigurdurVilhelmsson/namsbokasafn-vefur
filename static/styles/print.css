@@ -423,7 +423,46 @@ article.cnx-module a[href] {
   text-decoration-thickness: 0.5pt;
 }
 
-a[href]:not([href^="#"]):not([href^="/"])::after {
+/* Exercise ↔ answer links (PDF plan Task 3.3). The print chapter loader
+   (src/lib/utils/printAnswers.ts) turns an answered exercise's number into a
+   link to its answer, and the answer's number into a link back, and marks the
+   entry .print-linked. The link takes the place and box of the number app.css
+   draws with ::before, which stands down, so the page reads as before; dark
+   amber + underline like the content links above (the underline carries it in
+   greyscale). The exercise and answer-key articles are .chapter-resource, not
+   .cnx-module, so the content-link rule does not reach these. */
+.eoc-exercise.print-linked::before,
+.answer-entry.print-linked::before {
+  content: none;
+}
+
+a.print-answer-link,
+a.print-exercise-link {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 2.5rem;
+  padding-right: 0.5rem;
+  text-align: right;
+  font-weight: 700;
+  color: #8a5e14;
+  text-decoration: underline;
+  text-underline-offset: 1.5px;
+  text-decoration-thickness: 0.5pt;
+}
+
+/* An answer stays on one page: split, its number sat at the foot of one page
+   and its text started the next (chapter 20's answer 23, 2026-11-04 run). */
+.answer-entry {
+  break-inside: avoid;
+}
+
+/* Not after a link to namsbokasafn.is: the print loaders send links into the reader
+   there (src/lib/utils/printLinks.ts), and those print as text only ([USER],
+   2026-11-07). */
+a[href]:not([href^="#"]):not([href^="/"]):not(
+    [href^="https://namsbokasafn.is/"]
+  )::after {
   /* External absolute URLs — append the URL in a footnote-like style. */
   content: " (" attr(href) ")";
   font-size: 0.85em;
@@ -919,4 +958,13 @@ article.cnx-module table thead {
 article.cnx-module table tr {
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+/* 20.1's alkanes table: at the type above it is 4 px wider than the page area, and as a scroll
+   box (content.css) it lost its right edge. By [USER]'s ruling of 2026-12-13 it prints in
+   smaller type, as on Ctrl+P (app.css): at 0.925em it needs 617 of the 627 px. Keyed on its id,
+   which comes from OpenStax's CNXML, so no other table changes; 2.3's and appendix M's tables,
+   which app.css also shrinks, fit here as they are. e2e/print-wide-tables.spec.ts checks it */
+article.cnx-module table#fs-idp53743808 {
+  font-size: 0.925em;
 }

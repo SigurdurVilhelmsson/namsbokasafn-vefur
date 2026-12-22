@@ -6,9 +6,10 @@
 -->
 <script lang="ts">
 	import { onMount, onDestroy, untrack } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import Icon from '$lib/components/Icon.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	interface Props {
 		bookSlug?: string;
 		hasPeriodicTable?: boolean;
@@ -73,7 +74,7 @@
 
 	/** Close on route change */
 	$effect(() => {
-		void $page.url.pathname;
+		void page.url.pathname;
 		untrack(close);
 	});
 
@@ -93,25 +94,25 @@
 		...(hasPeriodicTable
 			? [
 					{
-						href: `/${bookSlug}/lotukerfi`,
+						href: pagePath(bookSlug, 'lotukerfi'),
 						label: 'Lotukerfi',
 						icon: 'periodic-table' as const
 					}
 				]
 			: []),
 		{
-			href: `/${bookSlug}/prof`,
+			href: pagePath(bookSlug, 'prof'),
 			label: 'Próf',
 			icon: 'quiz' as const
 		},
 		{
-			href: `/${bookSlug}/ordabok`,
+			href: pagePath(bookSlug, 'ordabok'),
 			label: 'Orðasafn',
 			icon: 'glossary' as const
 		},
 		{
-			href: `/${bookSlug}/minniskort`,
-			label: 'Minniskort',
+			href: pagePath(bookSlug, 'minniskort'),
+			label: 'Minnisspjöld',
 			icon: 'flashcards' as const
 		}
 	]);

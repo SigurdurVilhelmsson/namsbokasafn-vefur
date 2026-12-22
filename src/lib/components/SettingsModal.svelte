@@ -3,8 +3,10 @@
 -->
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { fade, scale } from 'svelte/transition';
+	import { fade, scale } from '$lib/utils/transitions';
 	import Icon from '$lib/components/Icon.svelte';
+	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
+	import Switch from '$lib/components/ui/Switch.svelte';
 	import {
 		settings,
 		fontSize,
@@ -263,45 +265,23 @@
 						</div>
 					</fieldset>
 
-					<!-- Line Height -->
-					<div>
-						<span id="settings-line-height-label" class="mb-3 block text-sm font-medium text-[var(--text-primary)]">
-							Línubil
-						</span>
-						<div class="grid grid-cols-3 gap-2 sm:flex" role="group" aria-labelledby="settings-line-height-label">
-							{#each lineHeights as height (height.value)}
-								<button
-									aria-pressed={$lineHeight === height.value}
-									onclick={() => settings.setLineHeight(height.value)}
-									class="flex-1 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {$lineHeight === height.value
-										? 'bg-[var(--accent-color)] text-[var(--on-accent)] shadow-sm'
-										: 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}"
-								>
-									{#if $lineHeight === height.value}<Icon name="check" size="sm" class="mr-1 inline-block align-[-2px]" />{/if}{height.label}
-								</button>
-							{/each}
-						</div>
-					</div>
+					<!-- Line height and line width: radios, so a screen reader hears which is chosen and Tab
+					     enters each group once (S11.3, UI-03) -->
+					<SegmentedControl
+						legend="Línubil"
+						name="settings-line-height"
+						options={lineHeights}
+						value={$lineHeight}
+						onchange={(value) => settings.setLineHeight(value)}
+					/>
 
-					<!-- Line Width -->
-					<div>
-						<span id="settings-line-width-label" class="mb-3 block text-sm font-medium text-[var(--text-primary)]">
-							Línubreidd
-						</span>
-						<div class="grid grid-cols-3 gap-2 sm:flex" role="group" aria-labelledby="settings-line-width-label">
-							{#each lineWidths as width (width.value)}
-								<button
-									aria-pressed={$lineWidth === width.value}
-									onclick={() => settings.setLineWidth(width.value)}
-									class="flex-1 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {$lineWidth === width.value
-										? 'bg-[var(--accent-color)] text-[var(--on-accent)] shadow-sm'
-										: 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}"
-								>
-									{#if $lineWidth === width.value}<Icon name="check" size="sm" class="mr-1 inline-block align-[-2px]" />{/if}{width.label}
-								</button>
-							{/each}
-						</div>
-					</div>
+					<SegmentedControl
+						legend="Línubreidd"
+						name="settings-line-width"
+						options={lineWidths}
+						value={$lineWidth}
+						onchange={(value) => settings.setLineWidth(value)}
+					/>
 
 					<!-- Glossary Highlighting -->
 					<div>
@@ -314,23 +294,13 @@
 									Undirstrika hugtök úr orðasafni í texta
 								</p>
 							</div>
-							<button
+							<Switch
 								id="glossary-highlighting-toggle"
-								role="switch"
-								aria-checked={$glossaryHighlighting}
+								checked={$glossaryHighlighting}
+								onchange={() => settings.toggleGlossaryHighlighting()}
 								aria-labelledby="glossary-highlighting-label"
 								aria-describedby="glossary-highlighting-help"
-								onclick={() => settings.toggleGlossaryHighlighting()}
-								class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {$glossaryHighlighting
-									? 'bg-[var(--accent-color)]'
-									: 'bg-gray-300 dark:bg-gray-600'}"
-							>
-								<span
-									class="inline-block h-4 w-4 transform rounded-full shadow transition-transform {$glossaryHighlighting
-										? 'translate-x-6 bg-[var(--on-accent)]'
-										: 'translate-x-1 bg-white'}"
-								></span>
-							</button>
+							/>
 						</div>
 					</div>
 
@@ -345,23 +315,13 @@
 									Sýna enska heitið á eftir hugtaki, t.d. „formúlumassa (e. formula mass)“
 								</p>
 							</div>
-							<button
+							<Switch
 								id="show-term-english-toggle"
-								role="switch"
-								aria-checked={$showTermEnglish}
+								checked={$showTermEnglish}
+								onchange={() => settings.toggleShowTermEnglish()}
 								aria-labelledby="show-term-english-label"
 								aria-describedby="show-term-english-help"
-								onclick={() => settings.toggleShowTermEnglish()}
-								class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {$showTermEnglish
-									? 'bg-[var(--accent-color)]'
-									: 'bg-gray-300 dark:bg-gray-600'}"
-							>
-								<span
-									class="inline-block h-4 w-4 transform rounded-full shadow transition-transform {$showTermEnglish
-										? 'translate-x-6 bg-[var(--on-accent)]'
-										: 'translate-x-1 bg-white'}"
-								></span>
-							</button>
+							/>
 						</div>
 					</div>
 
@@ -376,23 +336,13 @@
 									Útlitsstilling. Ekki hefur verið sýnt að hún bæti lestur
 								</p>
 							</div>
-							<button
+							<Switch
 								id="bionic-reading-toggle"
-								role="switch"
-								aria-checked={$bionicReading}
+								checked={$bionicReading}
+								onchange={() => settings.toggleBionicReading()}
 								aria-labelledby="bionic-reading-label"
 								aria-describedby="bionic-reading-help"
-								onclick={() => settings.toggleBionicReading()}
-								class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {$bionicReading
-									? 'bg-[var(--accent-color)]'
-									: 'bg-gray-300 dark:bg-gray-600'}"
-							>
-								<span
-									class="inline-block h-4 w-4 transform rounded-full shadow transition-transform {$bionicReading
-										? 'translate-x-6 bg-[var(--on-accent)]'
-										: 'translate-x-1 bg-white'}"
-								></span>
-							</button>
+							/>
 						</div>
 					</div>
 

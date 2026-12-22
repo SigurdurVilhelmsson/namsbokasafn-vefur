@@ -2,6 +2,7 @@ import type { PageLoad } from './$types';
 import {
 	loadTableOfContents,
 	loadSectionContent,
+	getSectionPath,
 	ContentLoadError
 } from '$lib/utils/contentLoader';
 import { error, isHttpError } from '@sveltejs/kit';
@@ -36,7 +37,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		// Parse chapter number
 		const chapterNum = parseInt(chapter, 10);
 		if (isNaN(chapterNum)) {
-			throw error(404, { message: 'Ógildur kaflnúmer' });
+			throw error(404, 'Ógildur kaflnúmer');
 		}
 
 		// Find the answer key entry for this chapter
@@ -45,7 +46,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		);
 
 		if (!answerKeyEntry) {
-			throw error(404, { message: 'Svarlykill fannst ekki fyrir þennan kafla' });
+			throw error(404, 'Svarlykill fannst ekki fyrir þennan kafla');
 		}
 
 		// Find the chapter info for the title
@@ -78,6 +79,15 @@ export const load: PageLoad = async ({ params, fetch }) => {
 			fetch
 		);
 
+		// The page the answers link back to: the chapter's exercises page, by its own slug. Chemistry
+		// has one (`6-exercises`). A split-slug book compiles one per kind of exercise
+		// (`4-conceptual-questions`, `4-problems-exercises`, …), and this names the first; an answer
+		// whose exercise is on a later page lands there too. (Reading those pages here to learn which
+		// holds which would inline them all into this prerendered page: physics chapter 4's grew from
+		// 43 kB to 381 kB.)
+		const firstExercises = chapterInfo?.sections.find((s) => s.type === 'exercises');
+		const exercisesSlug = firstExercises ? getSectionPath(firstExercises) : `${chapterNum}-exercises`;
+
 		// Build navigation for answer key pages
 		const currentIndex = toc.answerKey?.findIndex(
 			(entry) => entry.chapter === chapterNum
@@ -106,6 +116,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 			chapterTitle: chapterInfo?.title || `Kafli ${chapterNum}`,
 			answerKeyTitle: answerKeyEntry.title,
 			bookSlug,
+			exercisesSlug,
 			navigation: { previous, next }
 		};
 	} catch (e) {
@@ -113,7 +124,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		console.error('Failed to load answer key:', e);
 
 		if (e instanceof ContentLoadError && e.isOffline) {
-			throw error(503, { message: e.message });
+			throw error(503, e.message);
 		}
 
 		const errorMessage =
@@ -121,6 +132,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 				? 'Gat ekki hlaðið svarlykli. Athugaðu nettengingu.'
 				: 'Svarlykill fannst ekki.';
 
-		throw error(404, { message: errorMessage });
+		throw error(404, errorMessage);
 	}
 };

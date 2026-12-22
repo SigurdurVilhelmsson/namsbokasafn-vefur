@@ -97,7 +97,7 @@
 		Endurtekningar
 	</h2>
 	<p class="rp-description">
-		Farðu yfir kort og dæmi sem þarfnast endurtekningar.
+		Farðu yfir spjöld og dæmi sem þarfnast endurtekningar.
 	</p>
 
 	<!-- Progress bar -->

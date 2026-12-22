@@ -5,7 +5,7 @@
 
 import { writable, derived, get } from 'svelte/store';
 import { type SectionRename, renameInReader } from '$lib/utils/sectionRenames';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import {
 	createSectionKey,
 	createChapterPrefix,
@@ -31,6 +31,29 @@ export interface ScrollPosition {
 	scrollY: number; // Absolute scroll position in pixels
 	percentage: number; // 0-100 percentage of document scrolled
 	timestamp: string; // When this position was saved
+	/** Where a paged reader was, when they left paging (S11.3) */
+	page?: PagePlace;
+}
+
+/**
+ * Where a paged reader was (plan step S11.3, register CODE-07, D13): the part, and the page's
+ * first block by its id, or by its index in the part when it carries none. A page number would
+ * not do: the split depends on the window and the font size. It lives inside the section's
+ * ScrollPosition record, so #258's renameInReader carries it with the record.
+ */
+export interface PagePlace {
+	unit: number;
+	block: string | null;
+	item: number;
+}
+
+/** A stored place, or null when it has another shape: what localStorage holds is not trusted */
+export function readPagePlace(value: unknown): PagePlace | null {
+	if (!value || typeof value !== 'object') return null;
+	const { unit, block, item } = value as Record<string, unknown>;
+	const index = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+	if (!index(unit) || !index(item) || (block !== null && typeof block !== 'string')) return null;
+	return { unit, block, item };
 }
 
 export interface ScrollPositions {
@@ -42,7 +65,9 @@ interface ReaderState {
 	currentChapter: string | null;
 	currentSection: string | null;
 	bookmarks: string[];
-	scrollProgress: number; // 0-100 percentage of current section scrolled
+	/** Read and written by no code since S11.2: kept so the stored shape stays the same for other
+	 *  tabs and older builds. The live value is `sectionProgress` below, in memory only. */
+	scrollProgress: number;
 	scrollPositions: ScrollPositions; // Per-section scroll positions for persistence
 }
 
@@ -84,6 +109,15 @@ function loadState(): ReaderState {
 	}
 	return defaultState;
 }
+
+/**
+ * How far through the section on screen the reader is, 0-100, for the sidebar's ring. In
+ * memory only (plan step S11.2, UI-10): the pager sets it on every page turn, and S9.3 keeps the
+ * reader store unwritten while the pager works (CODE-07). Saved in the reader store, it was also
+ * rewritten to localStorage on every scroll event, and another tab's scrolling moved this tab's
+ * ring. Nothing read it back from storage: each section starts it at 0.
+ */
+const sectionProgress = writable(0);
 
 function createReaderStore() {
 	const { subscribe, set, update } = writable<ReaderState>(loadState());
@@ -215,16 +249,21 @@ function createReaderStore() {
 
 		reset: () => set(defaultState),
 
-		// Update scroll progress (0-100)
+		// How far through the section on screen the reader is, 0-100: window scroll, or the
+		// pager's page (S11.2). In memory only, never saved: see sectionProgress
 		setScrollProgress: (progress: number) => {
-			update((state) => ({
-				...state,
-				scrollProgress: Math.max(0, Math.min(100, progress))
-			}));
+			sectionProgress.set(Math.max(0, Math.min(100, progress)));
 		},
 
 		// Save scroll position for a section (for reading position persistence)
-		saveScrollPosition: (bookSlug: string, chapterSlug: string, sectionSlug: string, scrollY: number, percentage: number) => {
+		saveScrollPosition: (
+			bookSlug: string,
+			chapterSlug: string,
+			sectionSlug: string,
+			scrollY: number,
+			percentage: number,
+			page?: PagePlace
+		) => {
 			const sectionId = createSectionKey(bookSlug, chapterSlug, sectionSlug);
 			// Only save if user has scrolled past the first 5% (to avoid saving initial positions)
 			if (percentage < 5) return;
@@ -236,7 +275,8 @@ function createReaderStore() {
 					[sectionId]: {
 						scrollY,
 						percentage,
-						timestamp: getCurrentTimestamp()
+						timestamp: getCurrentTimestamp(),
+						...(page ? { page } : {})
 					}
 				}
 			}));
@@ -274,7 +314,7 @@ export const bookmarks = derived(reader, ($reader) => $reader.bookmarks);
 
 export const readingProgress = derived(reader, ($reader) => $reader.progress);
 
-export const scrollProgress = derived(reader, ($reader) => $reader.scrollProgress);
+export const scrollProgress = { subscribe: sectionProgress.subscribe };
 
 export const scrollPositions = derived(reader, ($reader) => $reader.scrollPositions);
 

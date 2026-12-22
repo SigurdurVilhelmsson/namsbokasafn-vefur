@@ -12,6 +12,7 @@
 	import { extractReviewBlocks, type ReviewBlock } from '$lib/utils/reviewExtractor';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	/** Icelandic labels for block types */
@@ -55,6 +56,12 @@
 		}
 	});
 
+	// Only the newest choice may write its results: each chip starts a long run of fetches, and
+	// a slower earlier run ('Allir kaflar') used to replace a quicker later one (code review M17).
+	// Plain variables, not $state: bookkeeping, never rendered.
+	let currentRequest = 0;
+	let inFlight: AbortController | null = null;
+
 	/**
 	 * Select a chapter (or all chapters) and fetch review blocks
 	 */
@@ -65,6 +72,12 @@
 		sectionGroups = [];
 
 		if (!toc) return;
+
+		inFlight?.abort();
+		const controller = new AbortController();
+		inFlight = controller;
+		const request = ++currentRequest;
+		const isCurrent = () => request === currentRequest;
 
 		const chapters = index === null
 			? toc.chapters
@@ -80,9 +93,11 @@
 				const chapterFolder = getChapterFolder(chapter);
 
 				for (const section of chapter.sections) {
+					if (!isCurrent()) return;
 					try {
 						const response = await fetch(
-							`/content/${data.bookSlug}/chapters/${chapterFolder}/${section.file}`
+							`/content/${data.bookSlug}/chapters/${chapterFolder}/${section.file}`,
+							{ signal: controller.signal }
 						);
 						if (!response.ok) continue;
 
@@ -99,12 +114,14 @@
 				}
 			}
 
+			if (!isCurrent()) return;
 			sectionGroups = groups;
 		} catch (e) {
+			if (!isCurrent()) return;
 			error = 'Villa við að sækja efni';
 			console.error(e);
 		} finally {
-			loadingBlocks = false;
+			if (isCurrent()) loadingBlocks = false;
 		}
 	}
 
@@ -114,7 +131,7 @@
 	function sectionUrl(chapter: Chapter, section: Section): string {
 		const chapterPath = getChapterPath(chapter);
 		const sectionPath = getSectionPath(section);
-		return `/${data.bookSlug}/kafli/${chapterPath}/${sectionPath}`;
+		return pagePath(data.bookSlug, 'kafli', chapterPath, sectionPath);
 	}
 
 	/**
@@ -136,6 +153,8 @@
 	<meta name="description" content="Samantekt og yfirlit yfir kafla í {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:description" content="Samantekt og yfirlit yfir kafla í {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:type" content="website" />
+	<!-- The reader's own data, not the book: kept out of search results, links still followed -->
+	<meta name="robots" content="noindex, follow" />
 	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/yfirlit/" />
 	<meta property="og:url" content="https://namsbokasafn.is/{data.bookSlug}/yfirlit/" />
 </svelte:head>

@@ -37,6 +37,7 @@
         <h2>Efnisyfirlit</h2>
         <ul>
           <li><a href="#access">Aðgangur að efni</a></li>
+          <li><a href="#teaching">Kennsla með Námsbókasafni</a></li>
           <li><a href="#content-status">Staða efnis</a></li>
           <li><a href="#known-issues">Þekkt vandamál</a></li>
           <li><a href="#quality">Gæði þýðinga</a></li>
@@ -54,13 +55,15 @@
 
         <p>Námsbókasafn býður upp á opnar kennslubækur á íslensku. Efnið er aðgengilegt öllum án innskráningar.</p>
 
-        <a href="/efnafraedi-2e" class="book-link group">
+        <a href="/efnafraedi-2e/" class="book-link group">
           <div class="book-icon chemistry">
             <Icon name="flask-conical" size="lg" class="text-[var(--on-accent)]" />
           </div>
+          <!-- All 21 chapters are published. No chapter titles on this page, because they may
+               still change ([USER], 2026-12-13, chemistry sync decision 21). -->
           <div class="book-info">
             <strong>Efnafræði</strong>
-            <span>Kaflar 1-4 tiltækir</span>
+            <span>Kaflar 1–21 tiltækir</span>
           </div>
           <Icon name="chevron-right" size="md" class="text-[var(--text-secondary)] group-hover:text-[var(--accent-strong)]" />
         </a>
@@ -72,57 +75,57 @@
 
         <h3>Beintenglar á kafla</h3>
         <p>Þú getur deilt beintengla á sérstaka kafla með nemendum:</p>
+        <!-- Chapter numbers only: the titles may still change ([USER], 2026-12-13, chemistry sync
+             decision 21), and those of chapters 1, 3 and 4 already differed from the synced
+             toc.json (efni d966748d0). The addresses use two digits, as the book's own links do;
+             the one-digit /kafli/1 opens chapter 1 too (checked on namsbokasafn.is, 2026-12-13). -->
         <ul class="link-list">
-          <li><code>/efnafraedi-2e/kafli/1</code> - Kafli 1: Grunnhugtök</li>
-          <li><code>/efnafraedi-2e/kafli/2</code> - Kafli 2: Atóm, sameindir og jónir</li>
-          <li><code>/efnafraedi-2e/kafli/3</code> - Kafli 3: Efnatengi og sameindagerð</li>
-          <li><code>/efnafraedi-2e/kafli/4</code> - Kafli 4: Efnaformúlur</li>
+          <li><code>/efnafraedi-2e/kafli/01</code> - Kafli 1</li>
+          <li><code>/efnafraedi-2e/kafli/02</code> - Kafli 2</li>
+          <li><code>/efnafraedi-2e/kafli/03</code> - Kafli 3</li>
+          <li><code>/efnafraedi-2e/kafli/04</code> - Kafli 4</li>
         </ul>
       </section>
 
       <!-- Section: Content Status -->
+      <!-- Section: Teaching (plan step S5.4; PED-39's routines, PED-25's 'why' for teachers).
+           Recall only for now: predict-first comes to main with M4 (S4.5).
+           Checked by [USER] as D20 batch 5 (2026-11-01). -->
+      <section class="section" id="teaching">
+        <h2>
+          <Icon name="square-pen" size="md" class="text-[var(--accent-strong)]" />
+          Kennsla með Námsbókasafni
+        </h2>
+
+        <p>Í lok hvers kafla biður Námsbókasafn nemandann að rifja upp 2–3 meginatriði kaflans með eigin orðum, án þess að fletta til baka. Upprifjun úr minni styrkir námið meira en endurlestur. Nemandinn getur alltaf sleppt henni.</p>
+
+        <h3>Þrjár leiðir til að nota upprifjunina í kennslu</h3>
+        <ol>
+          <li>Settu nemendum fyrir kafla og biddu þá að ljúka upprifjuninni í lok hans.</li>
+          <li>Byrjaðu næstu kennslustund á því að spyrja aftur um meginatriði kaflans, til dæmis á töflunni.</li>
+          <li>Láttu nemendur bera upprifjun sína saman í pörum og við námsmarkmið kaflans.</li>
+        </ol>
+
+        <p>Upprifjunin er geymd í vafra nemandans og fer ekki af tækinu, svo þú sérð hana aðeins ef nemandinn sýnir þér hana. Nemandinn sér hana aftur í lok kaflans og getur eytt henni. Á Námsgreiningu sér nemandinn hve oft hann hefur vistað eða sleppt upprifjun. Með „Flytja út“ getur hann sótt þær tölur í skrá, eftir að hafa séð hvað í henni er, og sent þér hana ef hann vill; textinn sjálfur fer aldrei í skrána. Nánar á síðunni <a href="/personuvernd/">Gögnin þín og persónuvernd</a>.</p>
+      </section>
+
       <section class="section" id="content-status">
         <h2>
           <Icon name="clipboard-check" size="md" class="text-[var(--accent-strong)]" />
           Staða efnis
         </h2>
 
-        <p>Efnið er á mismunandi stigum yfirferðar. Hér er yfirlit yfir núverandi stöðu:</p>
+        <!-- No chapter's review status is written here: the reader marks every part that has not been
+             reviewed ('Vélþýtt efni'). The table that stood here marked chapter 1 'Yfirfarið', a review
+             that has not happened ([USER], 2026-12-08). The first sentence is [USER]'s wording.
+             Checked by [USER] on 2026-12-13 (chemistry sync decision 22). -->
+        <p>Texti efnafræðibókarinnar er vélþýðing yfirfarin af gervigreind. Hver kaflahluti sem hefur ekki farið í gegnum yfirlestur ber merkið „Vélþýtt efni“.</p>
 
-        <table class="status-table">
-          <thead>
-            <tr>
-              <th>Kafli</th>
-              <th>Titill</th>
-              <th>Staða</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>1</td>
-              <td>Grunnhugtök efnafræðinnar</td>
-              <td><span class="status-badge reviewed">Yfirfarið</span></td>
-            </tr>
-            <tr>
-              <td>2</td>
-              <td>Atóm, sameindir og jónir</td>
-              <td><span class="status-badge mt">Vélþýtt</span></td>
-            </tr>
-            <tr>
-              <td>3</td>
-              <td>Efnatengi og sameindagerð</td>
-              <td><span class="status-badge mt">Vélþýtt</span></td>
-            </tr>
-            <tr>
-              <td>4</td>
-              <td>Efnaformúlur og mólmassi</td>
-              <td><span class="status-badge mt">Vélþýtt</span></td>
-            </tr>
-          </tbody>
-        </table>
-
+        <!-- The reader's 'Vélþýtt efni' notice, word for word, with its warning to check facts
+             (PreviewBanner.svelte; [USER], 2026-12-13, chemistry sync decision 19). It replaces
+             'Athugið: Kaflar merktir sem "Vélþýtt" …'. 'Tilkynna villu' opens the feedback form. -->
         <div class="highlight-box warning">
-          <p><strong>Athugið:</strong> Kaflar merktir sem "Vélþýtt" hafa ekki verið yfirfarnir af mönnum. Þeir geta innihaldið þýðingarvillur. Vinsamlegast tilkynna villur gegnum endurgjafar eyðublaðið.</p>
+          <p><strong>Vélþýtt efni.</strong> Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær. <a href="/feedback/">Tilkynna villu</a></p>
         </div>
       </section>
 
@@ -136,10 +139,14 @@
         <p>Hér eru helstu takmörkunum sem nemendur og kennarar gætu rekist á meðan á tilraunaverkefninu stendur:</p>
 
         <h3>Myndir og skýringarmyndir</h3>
+        <!-- True of the chemistry efni 15e2d9865 publishes ([USER], 2026-12-08): 710 of its 1,147 images are
+             translated copies. The other 437 were not examined for text; 7 of them are retired copies,
+             known to leave English text in place, so 7 is a floor, not a count. It replaces three items
+             saying most figures, and all text inside figures, were still in English. No count here, so
+             it does not go stale with the next figure run. Checked by [USER] on 2026-12-13
+             (chemistry sync decision 22). -->
         <ul>
-          <li><strong>Myndir á ensku:</strong> Flestar skýringarmyndir eru enn á ensku, þar með talið myndir með texta og merkilappum.</li>
-          <li><strong>Myndir af töflum:</strong> Sumar töflur eru sem myndir og texti í þeim er ekki þýddur.</li>
-          <li><strong>Myndatextar:</strong> Myndatextar undir myndum eru þýddir en texti innan mynda er ekki.</li>
+          <li><strong>Texti í myndum:</strong> Texti í flestum myndum bókarinnar hefur verið þýddur, en í sumum myndum er hann enn á ensku.</li>
         </ul>
 
         <h3>Stærðfræðijöfnur</h3>
@@ -150,18 +157,18 @@
 
         <h3>Tenglar og tilvísanir</h3>
         <ul>
-          <li><strong>Innri tenglar:</strong> Sumir tenglar á aðra hluta bókarinnar virka kannski ekki ef sá hluti er ekki enn þýddur.</li>
           <li><strong>Ytri tenglar:</strong> Tenglar á ytri síður (t.d. Wikipedia) vísa á enskar síður.</li>
         </ul>
 
-        <h3>Efni sem vantar</h3>
-        <ul>
-          <li><strong>Kafli 1:</strong> Vantar inngangskafla og æfingar (væntanlegt).</li>
-          <li><strong>Kaflar 5-21:</strong> Ekki þýddir enn, en væntanlegir á næstu mánuðum.</li>
-        </ul>
+        <!-- 'Efni sem vantar' stood here and went ([USER], 2026-12-08): its two items were out of date,
+             and with nothing missing it is not a known problem. Efni 15e2d9865 publishes all 21
+             chapters, each with its introduction, exercises, answer key, summary and key terms, the
+             preface and the 13 appendices. The 'Innri tenglar' item above went because its stated
+             cause is gone (no part of the book is left untranslated); links themselves were not
+             checked. A removal, so no string here for the D20 check. -->
 
         <div class="highlight-box">
-          <p><strong>Ef þú finnur vandamál:</strong> Vinsamlegast <a href="/feedback">sendu okkur línu</a> svo við getum lagfært það. Allar ábendingar eru vel þegnar!</p>
+          <p><strong>Ef þú finnur vandamál:</strong> Vinsamlegast <a href="/feedback/">sendu okkur línu</a> svo við getum lagfært það. Allar ábendingar eru vel þegnar!</p>
         </div>
       </section>
 
@@ -172,13 +179,12 @@
           Gæði þýðinga
         </h2>
 
-        <h3>Yfirfarið efni</h3>
-        <p>Kaflar merktir sem "Yfirfarið" hafa verið:</p>
-        <ul>
-          <li>Þýddir af vélþýðingakerfi</li>
-          <li>Yfirfarnir af íslenskum fagaðila</li>
-          <li>Staðfestir fyrir íslenskan fræðaheimild</li>
-        </ul>
+        <!-- [USER]'s wording (2026-12-08) in place of 'Yfirfarið efni', which listed a review by an
+             Icelandic expert that has not happened. The heading is the ruled phrase; the paragraph is
+             new. Checked by [USER] on 2026-12-13 (chemistry sync decision 22), as one text whose
+             first sentence is this heading. -->
+        <h3>Vélþýðing yfirfarin af gervigreind</h3>
+        <p>Í efnafræðibókinni fór gervigreind yfir vélþýðinguna frá Erlendi (Miðeind) áður en textinn var birtur. Sú yfirferð er ekki yfirlestur kennara og kaflahlutar sem hafa ekki farið í gegnum yfirlestur bera áfram merkið „Vélþýtt efni“.</p>
 
         <h3>Vélþýtt efni</h3>
         <p>Kaflar merktir sem "Vélþýtt" nota háþróaða vélþýðingu en hafa ekki verið yfirfarnir af mönnum. Þetta þýðir:</p>
@@ -203,7 +209,7 @@
 
         <p>Ef þú finnur villu í þýðingu eða tæknilegt vandamál, vinsamlegast láttu okkur vita:</p>
 
-        <a href="/feedback" class="feedback-link">
+        <a href="/feedback/" class="feedback-link">
           <Icon name="square-pen" size="md" />
           Senda endurgjöf
         </a>
@@ -244,7 +250,7 @@
           <div class="contact-card">
             <Icon name="square-pen" size="lg" class="text-[var(--accent-strong)] mb-2" />
             <h4>Endurgjöf</h4>
-            <a href="/feedback">Opna eyðublað</a>
+            <a href="/feedback/">Opna eyðublað</a>
           </div>
         </div>
 
@@ -527,62 +533,6 @@
     border-radius: 0.25rem;
     font-size: 0.875rem;
     color: var(--accent-strong);
-  }
-
-  /* Status table */
-  .status-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-    margin: 1rem 0;
-  }
-
-  .status-table th,
-  .status-table td {
-    padding: 0.75rem;
-    text-align: left;
-    border-bottom: 1px solid var(--border-color);
-  }
-
-  .status-table th {
-    font-weight: 500;
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-  }
-
-  .status-table td {
-    color: var(--text-primary);
-  }
-
-  .status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 500;
-  }
-
-  .status-badge.reviewed {
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  .status-badge.mt {
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  :global(.dark) .status-badge.reviewed {
-    background: rgba(22, 163, 74, 0.2);
-    color: #86efac;
-  }
-
-  :global(.dark) .status-badge.mt {
-    background: rgba(217, 119, 6, 0.2);
-    color: #fcd34d;
   }
 
   /* Feedback link */

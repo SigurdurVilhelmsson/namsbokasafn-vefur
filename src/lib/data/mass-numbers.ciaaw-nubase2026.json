@@ -1,0 +1,456 @@
+{
+  "_meta": {
+    "source": "https://ciaaw.org/radioactive-elements.htm",
+    "title": "Most stable known isotopes of radioactive elements",
+    "publisher": "CIAAW, the IUPAC Commission on Isotopic Abundances and Atomic Weights",
+    "basis": "The 2026 Nubase Evaluation",
+    "fetched": "2026-12-21",
+    "about": "The elements with no standard atomic weight. Periodic tables print the mass number of the most stable known isotope of each in square brackets. CIAAW lists that isotope, and lists several where their half-lives cannot yet be told apart.",
+    "use": "Each element the table brackets shows one of the mass numbers listed here for it. Where several are listed, which one it shows is a choice recorded in efni's register (2026-12-21: hassium 271, the longest half-life given). When CIAAW revises the list, add a new dated copy beside this one and point the tests at it; do not edit this copy.",
+    "parsing": "Copied from the page's table: the atomic number, the symbol, CIAAW's English name, and each mass number with its half-life as printed (the standard uncertainty of the last digits in parentheses)."
+  },
+  "elements": [
+    {
+      "n": 43,
+      "symbol": "Tc",
+      "name": "technetium",
+      "isotopes": [
+        {
+          "massNumber": 97,
+          "halfLife": "4.21(16) Ma"
+        },
+        {
+          "massNumber": 98,
+          "halfLife": "4.2(3) Ma"
+        }
+      ]
+    },
+    {
+      "n": 61,
+      "symbol": "Pm",
+      "name": "promethium",
+      "isotopes": [
+        {
+          "massNumber": 145,
+          "halfLife": "17.7(4) a"
+        }
+      ]
+    },
+    {
+      "n": 84,
+      "symbol": "Po",
+      "name": "polonium",
+      "isotopes": [
+        {
+          "massNumber": 209,
+          "halfLife": "124(3) a"
+        }
+      ]
+    },
+    {
+      "n": 85,
+      "symbol": "At",
+      "name": "astatine",
+      "isotopes": [
+        {
+          "massNumber": 210,
+          "halfLife": "8.1(4) h"
+        }
+      ]
+    },
+    {
+      "n": 86,
+      "symbol": "Rn",
+      "name": "radon",
+      "isotopes": [
+        {
+          "massNumber": 222,
+          "halfLife": "3.8215(2) d"
+        }
+      ]
+    },
+    {
+      "n": 87,
+      "symbol": "Fr",
+      "name": "francium",
+      "isotopes": [
+        {
+          "massNumber": 223,
+          "halfLife": "22.00(7) min"
+        }
+      ]
+    },
+    {
+      "n": 88,
+      "symbol": "Ra",
+      "name": "radium",
+      "isotopes": [
+        {
+          "massNumber": 226,
+          "halfLife": "1600(7) a"
+        }
+      ]
+    },
+    {
+      "n": 89,
+      "symbol": "Ac",
+      "name": "actinium",
+      "isotopes": [
+        {
+          "massNumber": 227,
+          "halfLife": "21.772(3) a"
+        }
+      ]
+    },
+    {
+      "n": 93,
+      "symbol": "Np",
+      "name": "neptunium",
+      "isotopes": [
+        {
+          "massNumber": 237,
+          "halfLife": "2144(7) ka"
+        }
+      ]
+    },
+    {
+      "n": 94,
+      "symbol": "Pu",
+      "name": "plutonium",
+      "isotopes": [
+        {
+          "massNumber": 244,
+          "halfLife": "81.3(3) Ma"
+        }
+      ]
+    },
+    {
+      "n": 95,
+      "symbol": "Am",
+      "name": "americium",
+      "isotopes": [
+        {
+          "massNumber": 243,
+          "halfLife": "7.352(9) ka"
+        }
+      ]
+    },
+    {
+      "n": 96,
+      "symbol": "Cm",
+      "name": "curium",
+      "isotopes": [
+        {
+          "massNumber": 247,
+          "halfLife": "15.6(5) Ma"
+        }
+      ]
+    },
+    {
+      "n": 97,
+      "symbol": "Bk",
+      "name": "berkelium",
+      "isotopes": [
+        {
+          "massNumber": 247,
+          "halfLife": "1.38(25) ka"
+        }
+      ]
+    },
+    {
+      "n": 98,
+      "symbol": "Cf",
+      "name": "californium",
+      "isotopes": [
+        {
+          "massNumber": 251,
+          "halfLife": "898(44) a"
+        }
+      ]
+    },
+    {
+      "n": 99,
+      "symbol": "Es",
+      "name": "einsteinium",
+      "isotopes": [
+        {
+          "massNumber": 252,
+          "halfLife": "471.7(1.9) d"
+        }
+      ]
+    },
+    {
+      "n": 100,
+      "symbol": "Fm",
+      "name": "fermium",
+      "isotopes": [
+        {
+          "massNumber": 257,
+          "halfLife": "100.5(2) d"
+        }
+      ]
+    },
+    {
+      "n": 101,
+      "symbol": "Md",
+      "name": "mendelevium",
+      "isotopes": [
+        {
+          "massNumber": 258,
+          "halfLife": "51.50(29) d"
+        }
+      ]
+    },
+    {
+      "n": 102,
+      "symbol": "No",
+      "name": "nobelium",
+      "isotopes": [
+        {
+          "massNumber": 259,
+          "halfLife": "58(5) min"
+        }
+      ]
+    },
+    {
+      "n": 103,
+      "symbol": "Lr",
+      "name": "lawrencium",
+      "isotopes": [
+        {
+          "massNumber": 262,
+          "halfLife": "212(18) min"
+        },
+        {
+          "massNumber": 264,
+          "halfLife": "5.4(1.8) h"
+        },
+        {
+          "massNumber": 266,
+          "halfLife": "22(14) h"
+        }
+      ]
+    },
+    {
+      "n": 104,
+      "symbol": "Rf",
+      "name": "rutherfordium",
+      "isotopes": [
+        {
+          "massNumber": 267,
+          "halfLife": "55(18) min"
+        }
+      ]
+    },
+    {
+      "n": 105,
+      "symbol": "Db",
+      "name": "dubnium",
+      "isotopes": [
+        {
+          "massNumber": 268,
+          "halfLife": "17(5) h"
+        }
+      ]
+    },
+    {
+      "n": 106,
+      "symbol": "Sg",
+      "name": "seaborgium",
+      "isotopes": [
+        {
+          "massNumber": 267,
+          "halfLife": "14(8) min"
+        },
+        {
+          "massNumber": 269,
+          "halfLife": "16(4) min"
+        }
+      ]
+    },
+    {
+      "n": 107,
+      "symbol": "Bh",
+      "name": "bohrium",
+      "isotopes": [
+        {
+          "massNumber": 270,
+          "halfLife": "5(3) min"
+        },
+        {
+          "massNumber": 274,
+          "halfLife": "57(27) s"
+        }
+      ]
+    },
+    {
+      "n": 108,
+      "symbol": "Hs",
+      "name": "hassium",
+      "isotopes": [
+        {
+          "massNumber": 269,
+          "halfLife": "16(5) s"
+        },
+        {
+          "massNumber": 270,
+          "halfLife": "9(4) s"
+        },
+        {
+          "massNumber": 271,
+          "halfLife": "70(40) s"
+        }
+      ]
+    },
+    {
+      "n": 109,
+      "symbol": "Mt",
+      "name": "meitnerium",
+      "isotopes": [
+        {
+          "massNumber": 276,
+          "halfLife": "7(3) s"
+        },
+        {
+          "massNumber": 278,
+          "halfLife": "6(3) s"
+        }
+      ]
+    },
+    {
+      "n": 110,
+      "symbol": "Ds",
+      "name": "darmstadtium",
+      "isotopes": [
+        {
+          "massNumber": 281,
+          "halfLife": "26.6(4.5) s"
+        },
+        {
+          "massNumber": 282,
+          "halfLife": "2.2(1.7) min"
+        }
+      ]
+    },
+    {
+      "n": 111,
+      "symbol": "Rg",
+      "name": "roentgenium",
+      "isotopes": [
+        {
+          "massNumber": 282,
+          "halfLife": "130(50) s"
+        }
+      ]
+    },
+    {
+      "n": 112,
+      "symbol": "Cn",
+      "name": "copernicium",
+      "isotopes": [
+        {
+          "massNumber": 285,
+          "halfLife": "43(7) s"
+        },
+        {
+          "massNumber": 286,
+          "halfLife": "72(57) s"
+        },
+        {
+          "massNumber": 287,
+          "halfLife": "41(23) s"
+        }
+      ]
+    },
+    {
+      "n": 113,
+      "symbol": "Nh",
+      "name": "nihonium",
+      "isotopes": [
+        {
+          "massNumber": 285,
+          "halfLife": "2.3(5) s"
+        },
+        {
+          "massNumber": 286,
+          "halfLife": "12(5) s"
+        },
+        {
+          "massNumber": 290,
+          "halfLife": "8(6) s"
+        }
+      ]
+    },
+    {
+      "n": 114,
+      "symbol": "Fl",
+      "name": "flerovium",
+      "isotopes": [
+        {
+          "massNumber": 289,
+          "halfLife": "2.4(5) s"
+        },
+        {
+          "massNumber": 290,
+          "halfLife": "1.17(9) s"
+        },
+        {
+          "massNumber": 291,
+          "halfLife": "4.8(2.6) s"
+        }
+      ]
+    },
+    {
+      "n": 115,
+      "symbol": "Mc",
+      "name": "moscovium",
+      "isotopes": [
+        {
+          "massNumber": 286,
+          "halfLife": "80(60) s"
+        }
+      ]
+    },
+    {
+      "n": 116,
+      "symbol": "Lv",
+      "name": "livermorium",
+      "isotopes": [
+        {
+          "massNumber": 291,
+          "halfLife": "26(12) ms"
+        },
+        {
+          "massNumber": 292,
+          "halfLife": "15(5) ms"
+        },
+        {
+          "massNumber": 293,
+          "halfLife": "70(30) ms"
+        }
+      ]
+    },
+    {
+      "n": 117,
+      "symbol": "Ts",
+      "name": "tennessine",
+      "isotopes": [
+        {
+          "massNumber": 294,
+          "halfLife": "70(30) ms"
+        }
+      ]
+    },
+    {
+      "n": 118,
+      "symbol": "Og",
+      "name": "oganesson",
+      "isotopes": [
+        {
+          "massNumber": 295,
+          "halfLife": "680(540) ms"
+        }
+      ]
+    }
+  ]
+}

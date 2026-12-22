@@ -5,6 +5,7 @@
 
 import { goto } from '$app/navigation';
 import { settings, DEFAULT_SHORTCUTS, type ShortcutAction } from '$lib/stores/settings';
+import { pagePath } from '$lib/utils/pagePath';
 
 // =============================================================================
 // TYPES
@@ -58,7 +59,7 @@ const SHORTCUT_METADATA: Record<
 	},
 	goFlashcards: {
 		description: 'Go to flashcards',
-		descriptionIs: 'Fara í minniskort',
+		descriptionIs: 'Fara í minnisspjöld',
 		category: 'navigation'
 	},
 	goGlossary: {
@@ -103,16 +104,29 @@ const SHORTCUT_METADATA: Record<
 // =============================================================================
 
 /**
- * Check if user is typing in an input field
+ * One rule for "a key typed here belongs to the field", read by the global shortcuts and
+ * by the pager's keyAction (KeyContext.typing; plan step S8.4, register CODE-18).
+ *
+ * Any <input> counts, a checkbox or radio too: a radio group and a range slider use the
+ * arrows, and Space toggles a checkbox, so neither the section shortcuts nor the pager may
+ * take those keys from it. Editable content counts by the nearest valid contenteditable
+ * value, in any letter case: "", "true" and "plaintext-only" do, so an element inside an
+ * editable host does, and a contenteditable="false" island does not. Any other value is
+ * invalid and inherits, as the HTML spec says, so the search goes on to the next ancestor
+ * with the attribute. That is what isContentEditable computes in a browser; jsdom does not
+ * implement isContentEditable, so the rule is written out.
  */
-function isTyping(): boolean {
-	const activeElement = document.activeElement;
-	if (!activeElement) return false;
+const EDITABLE_VALUES = new Set(['', 'true', 'plaintext-only']);
 
-	const tagName = activeElement.tagName.toLowerCase();
-	const isEditable = activeElement.getAttribute('contenteditable') === 'true';
-
-	return tagName === 'input' || tagName === 'textarea' || tagName === 'select' || isEditable;
+export function isTyping(el: Element | null = document.activeElement): boolean {
+	if (!el) return false;
+	if (el.matches('input, textarea, select')) return true;
+	for (let host = el.closest('[contenteditable]'); host; host = host.parentElement?.closest('[contenteditable]') ?? null) {
+		const value = host.getAttribute('contenteditable')!.toLowerCase();
+		if (value === 'false') return false;
+		if (EDITABLE_VALUES.has(value)) return true;
+	}
+	return false;
 }
 
 /**
@@ -132,20 +146,48 @@ export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
 	if (!arrow) return false;
 	if (event.shiftKey) return true;
 	for (let el = document.activeElement; el && el !== document.body; el = el.parentElement) {
-		const overflowX = getComputedStyle(el).overflowX;
-		if ((overflowX === 'auto' || overflowX === 'scroll') && el.scrollWidth > el.clientWidth) {
-			return true;
-		}
+		if (scrollsSideways(el)) return true;
 	}
 	return false;
 }
 
 /**
- * Navigate to previous/next section by clicking the section nav link
- * (`data-nav` on NavigationButtons). Returns false when there is none, so the
- * key keeps its default on pages without section navigation.
+ * True for a box that scrolls sideways and is wider inside than out: a wide table or a long
+ * equation. The paged reader leaves an arrow pressed, or a swipe begun, inside one to the box
+ * (S9.1, CODE-09).
  */
-function navigatePrevNext(direction: 'prev' | 'next'): boolean {
+export function scrollsSideways(el: Element): boolean {
+	const overflowX = getComputedStyle(el).overflowX;
+	return (overflowX === 'auto' || overflowX === 'scroll') && el.scrollWidth > el.clientWidth;
+}
+
+/** Keys the paged reader turns pages with (PagedReaderControls). */
+const PAGE_TURN_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', ' ']);
+
+/**
+ * Go to the previous or next section by clicking the section nav link (`data-nav` on
+ * NavigationButtons). Returns false, so the key keeps its default, when there is no such
+ * link, when it is disabled, or when the section is paged ([data-paged-section]) and
+ * `key` is one the pager turns pages with, unless the pager is at its end and the
+ * direction is 'next'.
+ */
+function navigatePrevNext(direction: 'prev' | 'next', key: string): boolean {
+	// A paged section turns pages with these keys; leave them to it. Keyed on
+	// the section page's mark, present from mount, not on the page controls:
+	// those render only once images and fonts are in, and in that gap → skipped
+	// a section. A shortcut rebound to another key still works. Once the pager is
+	// on its last page and has finished the section (the mark reads 'end', the
+	// state that disables 'Næsta'), it has no page left to turn, so → goes on to
+	// the next section (CODE-17). ← keeps turning back a page: freeing it would
+	// leave the section. This listener must run BEFORE the pager's, and does: the
+	// layout adds it once at mount, the pager at the end of its async init, and a
+	// target's listeners run in the order they were added. Run after it, it would
+	// read the 'end' that Svelte's flush between the two listeners writes, so the
+	// press that turned to the last page (or finished the section) would change
+	// section too. Moving this listener later or the pager's earlier breaks that.
+	const mark = document.querySelector('[data-paged-section]');
+	const pagerAtEnd = direction === 'next' && mark?.getAttribute('data-paged-section') === 'end';
+	if (mark && PAGE_TURN_KEYS.has(key) && !pagerAtEnd) return false;
 	const link = document.querySelector<HTMLElement>(`[data-nav="${direction}"]`);
 	if (!link || link.hasAttribute('disabled')) return false;
 	link.click();
@@ -269,16 +311,16 @@ export function keyboardShortcuts(node: HTMLElement, options: KeyboardShortcutsO
 			currentOptions;
 
 		return {
-			prevSection: () => !keyBelongsElsewhere(event) && navigatePrevNext('prev'),
-			nextSection: () => !keyBelongsElsewhere(event) && navigatePrevNext('next'),
+			prevSection: () => !keyBelongsElsewhere(event) && navigatePrevNext('prev', event.key),
+			nextSection: () => !keyBelongsElsewhere(event) && navigatePrevNext('next', event.key),
 			goHome: () => {
-				if (bookSlug) goto(`/${bookSlug}`);
+				if (bookSlug) goto(pagePath(bookSlug));
 			},
 			goFlashcards: () => {
-				if (bookSlug) goto(`/${bookSlug}/minniskort`);
+				if (bookSlug) goto(pagePath(bookSlug, 'minniskort'));
 			},
 			goGlossary: () => {
-				if (bookSlug) goto(`/${bookSlug}/ordabok`);
+				if (bookSlug) goto(pagePath(bookSlug, 'ordabok'));
 			},
 			toggleSidebar: () => settings.toggleSidebar(),
 			toggleFocusMode: () => onToggleFocusMode?.(),

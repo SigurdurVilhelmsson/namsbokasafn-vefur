@@ -7,6 +7,7 @@ import {
 } from '$lib/utils/contentLoader';
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { books, getBook } from '$lib/types/book';
+import { pagePath } from '$lib/utils/pagePath';
 
 export const prerender = true;
 
@@ -36,7 +37,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 		const appendix = findAppendixByLetter(toc, appendixLetter);
 
 		if (!appendix) {
-			throw error(404, { message: 'Viðauki fannst ekki' });
+			throw error(404, 'Viðauki fannst ekki');
 		}
 
 		// Vefur-side interactive-appendix mapping (book config): efni emits the semantic
@@ -46,12 +47,12 @@ export const load: PageLoad = async ({ params, fetch }) => {
 			(a) => a.letter === appendixLetter
 		);
 		if (configInteractive) {
-			throw redirect(307, `/${bookSlug}${configInteractive.componentPath}`);
+			throw redirect(307, pagePath(bookSlug, configInteractive.componentPath));
 		}
 
 		// If appendix is interactive (like periodic table), redirect to component
 		if (appendix.isInteractive && appendix.componentPath) {
-			throw redirect(307, `/${bookSlug}${appendix.componentPath}`);
+			throw redirect(307, pagePath(bookSlug, appendix.componentPath));
 		}
 
 		// Load appendix content
@@ -79,9 +80,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 
 		// Handle offline errors with specific messaging
 		if (e instanceof ContentLoadError && e.isOffline) {
-			throw error(503, {
-				message: e.message
-			});
+			throw error(503, e.message);
 		}
 
 		// Provide more specific error message
@@ -90,8 +89,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
 				? 'Gat ekki hlaðið viðauka. Athugaðu nettengingu.'
 				: 'Viðauki fannst ekki eða gat ekki hlaðið efni.';
 
-		throw error(404, {
-			message: errorMessage
-		});
+		throw error(404, errorMessage);
 	}
 };

@@ -37,7 +37,8 @@
 	 * the rating waits here, with the answer still showing, until 'Áfram'. What counts as a
 	 * miss is classifyPrediction's rule, so 'Að hluta' is one too.
 	 */
-	// D20: proposed wording (D04, PED-20): the message after a confident miss (D04's draft).
+	// The message after a confident miss (D04's draft, PED-20). This file's wording was checked
+	// by [USER] as D20 batch 8 (2026-11-03).
 	const CONFIDENT_MISS_MESSAGE = 'Þú hélst að þú myndir þetta — skoðaðu svarið vel.';
 	let pendingRating: DifficultyRating | null = $state(null);
 
@@ -107,18 +108,18 @@
 			{isFlipped ? back : front}
 		</p>
 		{#if isFlipped && predictedKnown !== null}
-			<!-- D20: proposed wording (PED-20): the prediction echoed on the answer side, 'Þú sagðir: …'. -->
+			<!-- The prediction echoed on the answer side, 'Þú sagðir: …' (PED-20). -->
 			<p class="ptr-echo">Þú sagðir: {predictedKnown ? 'Man það' : 'Man það ekki'}</p>
 		{/if}
 	</div>
 </div>
 
 {#if !isFlipped}
-	<!-- D20: proposed wording (KEEP-02, predict-first): the hint, 'Man það' and 'Man það ekki'. -->
+	<!-- Predict first (KEEP-02): the hint, 'Man það' and 'Man það ekki'. -->
 	<div class="ptr-step" class:ptr-step--compact={compact}>
 		<p class="ptr-hint">Reyndu fyrst að rifja upp svarið — manstu það?</p>
 		{#if showWhy}
-			<!-- D20: proposed wording (PED-25): the one-time 'why' line. It claims only what the
+			<!-- The one-time 'why' line (PED-25). It claims only what the
 			     evidence supports (an answer seen first feels known; a prediction shows what is),
 			     never that effort or difficulty means it is working. -->
 			<p class="ptr-why">
@@ -139,13 +140,13 @@
 	<div class="ptr-step" class:ptr-step--compact={compact}>
 		<p class="ptr-miss">{CONFIDENT_MISS_MESSAGE}</p>
 		<div class="flex justify-center">
-			<!-- D20: proposed wording (D04, PED-20): 'Áfram', which records the rating and moves on. -->
+			<!-- 'Áfram' (D04, PED-20), which records the rating and moves on. -->
 			<button type="button" onclick={goOn} class="ptr-predict ptr-goon">Áfram</button>
 		</div>
 	</div>
 {:else}
 	<div class="ptr-step" class:ptr-step--compact={compact}>
-		<!-- D20: proposed wording (D04, PED-08): the hint that asks for correctness, not ease. -->
+		<!-- The hint asks for correctness, not ease (D04, PED-08). -->
 		<p class="ptr-hint">Berðu saman við svarið: hafðirðu rétt fyrir þér?</p>
 		<RatingButtons {intervals} onrate={rate} {compact} />
 	</div>

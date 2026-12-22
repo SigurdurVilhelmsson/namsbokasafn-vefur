@@ -29,11 +29,11 @@ it. Nothing is edited in the lane. It only pulls `main`.
 - **Its `.env.production`:** copied from the main checkout. Since S3.3 (decision
   D03) no code reads its `VITE_API_URL`, so builds from the lane send nothing to
   the editorial server; the line is dead and can go.
-- **No sync runs in the lane.** A deploy from the lane publishes no new content,
-  and a sync run in another checkout never reaches it (`sync-content.js` writes
-  to its own checkout's `static/content`). Publishing new content has no written
-  procedure yet: write one before the chemistry hold lifts (see `CLAUDE.md`,
-  Current Development Status).
+- **A sync runs in the lane only in a content deploy.** A train publishes no
+  new content, and a sync run in another checkout never reaches the lane
+  (`sync-content.js` writes to its own checkout's `static/content`). New
+  content is published by "The checklist for a content deploy" below, which
+  syncs into the lane from a separate checkout of the named efni commit.
 
 It was made like this (the two rsync calls only read from the server):
 
@@ -74,10 +74,12 @@ deploy.
 
 2. **Check that no UI text waits for its check** (decision D20). New or changed
    Icelandic strings merge marked `D20: proposed` and are checked as one batch
-   before the train that ships them:
+   before the train that ships them. The check reads `scripts/` as well as `src/`,
+   because the PDFs' metadata and footer strings live in `scripts/lib/` (D20 batch
+   10 had five there, which a `src`-only check never saw):
 
    ```bash
-   git grep -n -A4 'D20: proposed' -- src; s=$?; if [ $s -eq 1 ]; then echo "no proposed strings"; else echo "STOP: strings marked 'D20: proposed' are unchecked, or git grep failed (status $s)"; fi
+   git grep -n -A4 'D20: proposed' -- src scripts; s=$?; if [ $s -eq 1 ]; then echo "no proposed strings"; else echo "STOP: strings marked 'D20: proposed' are unchecked, or git grep failed (status $s)"; fi
    ```
 
    Only `no proposed strings` passes. On `STOP`, check the listed strings as one
@@ -137,7 +139,8 @@ deploy.
    kinds have happened: 63 KaTeX font files (2026-10-03, #214), and the
    service worker's runtime, which gets a new name whenever its code changes
    (`workbox-049f39f7.js` replaced by `workbox-1f0b60bb.js` on 2026-10-04,
-   #260). A deleted page under a book, or any path under `content/`, stops the
+   #260). Since train 21 (2026-12-22) the runtime is part of `sw.js`, so it no
+   longer shows up here. A deleted page under a book, or any path under `content/`, stops the
    deploy: a renamed section shows up here as a deleted page.
 
    Then compare the sitemap's URLs with the live ones. Any URL that appears or
@@ -149,6 +152,11 @@ deploy.
    ```
 
    Expect `same N URLs`, with N the live count (366 on 2026-10-23).
+
+   If the dry run says `_nginx/… would change`, nginx needs a reload after the
+   deploy (step 7), since it reads its maps only when it loads its configuration.
+   Every build after one whose tables of contents changed says so, and so does
+   the first deploy that carries the maps (SEO PR 5).
 
 6. **Back up the live build** on the server, then check the copy. The script
    runs on the server and writes only into `~/backups` there:
@@ -170,7 +178,18 @@ deploy.
    Files the train added (new hashed `_app/` files) stay behind, unused. After
    train 1 the `-n` run would have copied back 304 files and deleted none.
 
-7. **Deploy:** the same `deploy.js` command with `--apply`.
+7. **Deploy:** the same `deploy.js` command with `--apply`. If it said the
+   nginx maps changed, reload nginx from your own terminal (sudo asks for your
+   password), then check the short addresses and the `Link` headers from outside:
+
+   ```bash
+   ssh -t siggi@kvenno.app 'sudo nginx -t && sudo systemctl reload nginx'
+   node scripts/check-nginx-maps.js --live --after-apply
+   ```
+
+   `nginx -t` warns `could not build optimal map_hash`: expected. The check
+   needs the server config that reads the maps (SEO PR 5's apply). Before it is
+   applied, run it without `--after-apply`.
 
 8. **Check the live site.** The version must equal the lane's build, every
    `/_app/immutable/` file that chemistry's and the frozen books' pages name
@@ -199,6 +218,176 @@ deploy.
    made-up `/_app/immutable/` path answers 404, and a page that does not exist
    prints the `STOP` line for the app shell. The check sees only the files each
    page's HTML names, not the ones the app loads later.
+
+### The checklist for a content deploy
+
+A content deploy publishes new pages from efni. It runs in the lane too, so the
+lane is still the only place a deploy starts, and after it the lane's content
+is the server's again. Written 2026-11-05 for the chemistry release (efni
+register §C207). It first ran on 2026-12-15, for chemistry: efni `190a78642`
+with vefur `e16ffa0`, build `1797326145572`. Apart from step 1 (below), it ran
+as written, and the live checks matched the build. Correct it where a later
+run shows it wrong.
+
+**What the first run showed** (2026-12-15):
+
+- Step 1's `worktree add` fails when the release checkout is already there,
+  and it was, kept from earlier checks. Move the existing one to the commit
+  instead, after the fetch, with
+  `git -C ~/dev/repos/namsbokasafn-efni-release checkout --detach $sha`; the
+  two checks after it still apply.
+- Step 3's dry run lists files by size and time, so it cannot show a file whose
+  content changed but whose size did not: a picture redrawn at the same byte
+  size was listed at both efni commits. Step 6's checksum comparison is the
+  check that sees such a change.
+- Step 5's `validate-content.js` printed 38 warnings, "Section renamed but not
+  redirected … now 404s". They name addresses from the slug map's history, none
+  of them a live page. Step 4 is the redirect gate; only an error in
+  `validate-content.js` is a stop.
+- Chemistry's offline download grew from 345 MB to 467 MB.
+
+**Before you start.** Each of these is a stop:
+
+- [USER] has lifted the hold for this book, in writing.
+- The efni commit to publish is named, and it is on efni's `origin/main`.
+- The redirect rows for every page the release renames are merged to vefur
+  `main` (`src/lib/data/sectionRedirects.ts`). A row is inert until its target
+  page is published, so the rows go first (CLAUDE.md, "A rename retires a reader
+  URL"). Write them from the efni commit itself: check it out as in step 1, pull
+  the lane to `main` (`git pull --ff-only`, so it has the generator), check that
+  the lane's content is still the server's (step 4 of the train checklist), and
+  run in the lane:
+
+  ```bash
+  book=efnafraedi-2e
+  node scripts/check-content-renames.js --book $book static/content/$book \
+    ~/dev/repos/namsbokasafn-efni-release/books/$book/05-publication/mt-preview
+  ```
+
+  It prints the rows to add and the existing rows to re-point, ready to paste.
+  It reads efni's `mt-preview` only, so for a book with a `faithful` layer the
+  synced tree can differ: step 4 below, the same check on the synced tree, is
+  the gate.
+
+- No `D20: proposed` string waits on `main` (step 2 of the train checklist).
+
+1. **Check out the efni commit on its own,** never the efni working checkout,
+   which holds whatever branch a session left there:
+
+   ```bash
+   sha=<the efni commit>
+   git -C ~/dev/repos/namsbokasafn-efni fetch origin
+   git -C ~/dev/repos/namsbokasafn-efni worktree add --detach ~/dev/repos/namsbokasafn-efni-release $sha
+   git -C ~/dev/repos/namsbokasafn-efni merge-base --is-ancestor $sha origin/main && echo "on origin/main" || echo "STOP: not on origin/main"
+   git -C ~/dev/repos/namsbokasafn-efni-release status --porcelain | head
+   ```
+
+   Only `on origin/main` and an empty status pass.
+
+2. **Update the lane and keep a copy of the book as it is now:**
+
+   ```bash
+   cd ~/dev/repos/namsbokasafn-vefur-deploy
+   git pull --ff-only
+   npm ci
+   book=efnafraedi-2e
+   before=~/.cache/content-deploy/$(date +%F)-$book-before
+   mkdir -p ~/.cache/content-deploy && cp -a static/content/$book $before
+   ```
+
+   Check first that the lane's copy is still the server's (step 4 of the train
+   checklist, run before the sync). If it is not, stop: the copy is the
+   baseline for every check below.
+
+3. **Sync that one book, dry run first:**
+
+   ```bash
+   node scripts/sync-content.js --source ~/dev/repos/namsbokasafn-efni-release --dry-run $book
+   node scripts/sync-content.js --source ~/dev/repos/namsbokasafn-efni-release $book
+   cat static/content/$book/sync-stamp.json
+   ```
+
+   Name the book, so nothing else is synced, and never pass `--prune`. While
+   [USER]'s hold is written only in prose, the allowlist does not stop the sync;
+   that is why the first condition above is a stop. Read the output:
+   - `deleting toc.json` and `deleting sync-stamp.json` are expected;
+     `Regenerating toc.json...` must appear and
+     `Warning: Failed to regenerate` must not, or the book vanishes from the
+     build with exit 0;
+   - `Stamped sync-stamp.json: efni <sha>` must name `$sha`, and the stamp must
+     say `"onOriginMain": true` and `"dirty": false`;
+   - an unresolved conflict count is a stop (two pages for one module; the
+     sync's exit code stays 0 on purpose).
+
+4. **Check every page the sync removed:**
+
+   ```bash
+   node scripts/check-content-renames.js $before static/content/$book
+   ```
+
+   It pairs the two trees on `data-module-id`, and checks every row the book
+   already has against the new tree. Only `every removed page has its redirect`
+   passes. A `STOP rename` line needs a redirect row; a `STOP stale row` line is
+   an existing row whose target the release renames again, which leaves its old
+   address a 404 (the route goes one hop, and only to a published target), so it
+   must be re-pointed. The tool prints both kinds, ready to paste: merge them to
+   `main`, pull, then run step 4 again. A `STOP deleted` line is a module the
+   release drops, which must be expected. An appendix that keeps its letter
+   prints `ok` and needs no row, since its address is `/vidauki/<letter>/`.
+   Measured 2026-11-05: a whole-book re-render of chemistry renamed 34 pages
+   against efni `main`'s prepared tree, so expect a long list. On 2026-11-10 the
+   lane's copy against efni `main` (`363ee8c95`) gave 56 renames, 6 of them
+   appendices: 50 rows to add and both existing chemistry rows to re-point.
+   Against efni's ② preview (`48dbbb7a2`) it gave 26 renames: 20 rows to add
+   and none to re-point. The count depends on the efni commit, so only a run
+   against the release commit says what the rows are.
+
+5. **Build:** `npm run build`. Its `validate-content.js` must pass.
+
+6. **Compare with the server.** Run the checksum command from step 4 of the
+   train checklist. This time the lists differ, by design: every changed file
+   must sit under `chapters/`, or be `toc.json`, `offline-manifest.json`,
+   `glossary.json`, `index.json`, `slug-map.*.json` or `sync-stamp.json`. A
+   difference anywhere else is a stop.
+
+7. **Dry run, and read it** (step 5 of the train checklist). Now the deletions
+   include the renamed pages, under `content/$book/chapters/` and under
+   `$book/kafli/`. Each must be one of step 4's renames, and its old address
+   must have a redirect stub in the build:
+
+   ```bash
+   ls build/$book/kafli/<chapter>/<old slug>/index.html
+   ```
+
+   The sitemap diff drops each old address and adds its new one; nothing else
+   may appear or disappear.
+
+8. **Back up the live build** (step 6 of the train checklist), then **deploy**
+   with `--apply`.
+
+9. **Check the live site.** The train checklist's step 8, then the content
+   itself. A page address always answers 200 (the app shell), so fetch a
+   content file and a control:
+
+   ```bash
+   site=https://namsbokasafn.is
+   f=$(ls build/content/$book/chapters/01/ | grep -m1 '^1-1-')
+   curl -fsS "$site/content/$book/chapters/01/$f" | grep -c 'data-module-id'
+   curl -s -o /dev/null -w 'control: %{http_code} %{size_download} bytes\n' "$site/content/$book/chapters/01/no-such-page.html"
+   diff <(curl -fsS "$site/content/$book/sync-stamp.json") build/content/$book/sync-stamp.json && echo "live stamp matches"
+   ```
+
+   The first must print 1 or more, the control a 404 of about 160 bytes, and
+   the stamps must match. Then open one old address from step 4 in a browser:
+   it must land on its new page.
+
+10. **Tidy up:** `git -C ~/dev/repos/namsbokasafn-efni worktree remove ~/dev/repos/namsbokasafn-efni-release`.
+    Keep `$before` until the release has been live for a while. To roll back,
+    restore the backup from step 8 (the train checklist's step 6 shows how).
+
+The PDFs are not part of this. They ship separately (see "Refreshing the
+PDFs"), and not before their links into the reader are fixed (CLAUDE.md,
+Known, not fixed).
 
 ## Before you deploy
 
@@ -265,8 +454,12 @@ refuses to run if it holds no books: the list of books to protect is derived
 from it, plus every book vefur registers, so a frozen book stays protected even
 when that efni checkout lacks it (the run prints a warning). It also refuses if
 the build has no content for a book the allowlist publishes, since deploying
-would delete that live book. It hands rsync these rules, and prints them on
-every run:
+would delete that live book, and if the build's service worker would not work:
+its `sw.js` imports a file the build lacks, its precache manifest lists one (the
+browser then fails the new worker's install, and readers keep the old one), or
+it has no precache manifest the script can read. The run prints how many
+precached files it checked (121 on 2026-11-04). It hands rsync these rules, and
+prints them on every run:
 
 - `P /_app/immutable/**` — keeps the hashed CSS/JS of earlier builds on the
   server while the new build's files upload. The frozen books' pages are never
@@ -338,7 +531,9 @@ manual step.
 - **Domain:** `namsbokasafn.is`
 - **Nginx config:** `/etc/nginx/sites-available/namsbokasafn.is` — keep in
   sync with `nginx-config-example.conf` in the repo root; after editing:
-  `sudo nginx -t && sudo systemctl reload nginx`
+  `sudo nginx -t && sudo systemctl reload nginx`. It reads two maps from the
+  deployed build (`build/_nginx/`), so a deploy that changes them needs the same
+  reload.
 - **SSL:** Let's Encrypt via certbot (auto-renewal)
 - **No backend** — all state is client-side in localStorage
 

@@ -3,7 +3,9 @@
 -->
 <script lang="ts">
 	import type { PageData } from './$types';
+	import { countNoun } from '$lib/utils/plural';
 	import Icon from '$lib/components/Icon.svelte';
+	import DeckCardList from '$lib/components/DeckCardList.svelte';
 	import {
 		flashcardStore,
 		currentDeck,
@@ -17,6 +19,7 @@
 	import { announce } from '$lib/stores/announcer';
 	import { tick } from 'svelte';
 
+	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
 	// All user decks from the store
@@ -36,7 +39,7 @@
 			doneHeadingEl?.focus();
 		} else {
 			round?.focus();
-			announce(`Kort ${$studyProgress.current + 1} af ${$studyProgress.total}`);
+			announce(`Spjald ${$studyProgress.current + 1} af ${$studyProgress.total}`);
 		}
 	}
 
@@ -59,10 +62,10 @@
 </script>
 
 <svelte:head>
-	<title>Minniskort | {data.book?.title ?? 'Bók'}</title>
-	<meta property="og:title" content="Minniskort | {data.book?.title ?? 'Bók'}" />
-	<meta name="description" content="Minniskort og endurtekningarkerfi fyrir {data.book?.title ?? 'kennslubók'}" />
-	<meta property="og:description" content="Minniskort og endurtekningarkerfi fyrir {data.book?.title ?? 'kennslubók'}" />
+	<title>Minnisspjöld | {data.book?.title ?? 'Bók'}</title>
+	<meta property="og:title" content="Minnisspjöld | {data.book?.title ?? 'Bók'}" />
+	<meta name="description" content="Minnisspjöld og endurtekningarkerfi fyrir {data.book?.title ?? 'kennslubók'}" />
+	<meta property="og:description" content="Minnisspjöld og endurtekningarkerfi fyrir {data.book?.title ?? 'kennslubók'}" />
 	<meta property="og:type" content="website" />
 	<link rel="canonical" href="https://namsbokasafn.is/{data.bookSlug}/minniskort/" />
 	<meta property="og:url" content="https://namsbokasafn.is/{data.bookSlug}/minniskort/" />
@@ -70,7 +73,7 @@
 
 <div class="max-w-2xl mx-auto">
 	<h1 class="flashcard-heading">
-		Minniskort
+		Minnisspjöld
 	</h1>
 
 	{#if !$currentDeck}
@@ -85,14 +88,14 @@
 				</div>
 
 				<h2 class="flashcard-subheading">
-					Engin minniskort enn
+					Engin minnisspjöld enn
 				</h2>
 				<p class="flashcard-description">
-					Til að búa til minniskort, veldu texta í kafla og smelltu á „Minniskort" í valmyndinni sem birtist.
+					Til að búa til minnisspjald, veldu texta í kafla og smelltu á „Minnisspjald" í valmyndinni sem birtist.
 				</p>
 
 				<a
-					href="/{data.bookSlug}"
+					href={pagePath(data.bookSlug)}
 					class="flashcard-start-btn"
 				>
 					<Icon name="book-open" />
@@ -125,7 +128,7 @@
 								<p class="deck-card-desc">{deck.description}</p>
 							{/if}
 							<div class="deck-card-stats">
-								<span>{stats.total} kort</span>
+								<span>{countNoun(stats.total, 'spjald', 'spjöld')}</span>
 								{#if stats.due > 0}
 									<span class="deck-card-stats-due">{stats.due} til endurtekningar</span>
 								{/if}
@@ -142,7 +145,7 @@
 							>
 								Æfa
 							</button>
-							<!-- D20: proposed wording (D04, PED-11): 'Aukaæfing', extra practice with every card. -->
+							<!-- 'Aukaæfing', extra practice with every card (D04, PED-11). Checked by [USER] as D20 batch 8 (2026-11-03). -->
 							<button
 								onclick={() => startStudy(deck.id, 'extra')}
 								class="flashcard-secondary-btn"
@@ -152,6 +155,8 @@
 							</button>
 						</div>
 					</div>
+					<!-- Each card with 'Eyða' (S7.2, UI-14) -->
+					<DeckCardList deckId={deck.id} />
 				{/each}
 			</div>
 		{/if}
@@ -166,19 +171,19 @@
 
 			<h2 class="flashcard-subheading" tabindex="-1" bind:this={doneHeadingEl}>
 				{#if nothingDue}
-					<!-- D20: proposed wording (D04, PED-11): the empty due session, and the line after extra practice. -->
-					Ekkert kort á dagskrá
+					<!-- The empty due session, and the line after extra practice (D04, PED-11). Checked by [USER] as D20 batch 8 (2026-11-03). -->
+					Ekkert spjald á dagskrá
 				{:else}
 					Vel gert!
 				{/if}
 			</h2>
 			<p class="flashcard-description">
 				{#if nothingDue}
-					Engin kort eru komin á tíma í dag. Viltu taka aukaæfingu með öllum kortunum?
+					Engin spjöld eru komin á tíma í dag. Viltu taka aukaæfingu með öllum spjöldunum?
 				{:else if $studyProgress.mode === 'extra'}
 					Aukaæfingu lokið.
 				{:else}
-					Þú hefur lokið öllum kortum fyrir í dag.
+					Þú hefur lokið öllum spjöldum fyrir í dag.
 				{/if}
 			</p>
 
@@ -204,7 +209,7 @@
 			<!-- Progress bar -->
 			<div class="mb-6">
 				<div class="flashcard-progress-text">
-					<span>Kort {$studyProgress.current + 1} af {$studyProgress.total}</span>
+					<span>Spjald {$studyProgress.current + 1} af {$studyProgress.total}</span>
 					<span>{$studyProgress.total > 0 ? Math.round(($studyProgress.current / $studyProgress.total) * 100) : 0}%</span>
 				</div>
 				<div

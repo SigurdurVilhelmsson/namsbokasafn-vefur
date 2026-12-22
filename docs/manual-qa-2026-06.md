@@ -9,11 +9,20 @@ you go. Each batch is independent.
 
 - **Batch A–C:** production (namsbokasafn.is) after deploying current `main`,
   or `npm run dev` against main.
-- **Batch D–E:** a build of `feature/reader-v1.1` (all four P0 items merged).
-  These gate the v1.1.0 merge to main.
+- **Batch D–E:** on the live site (step S0.4), since 2026-11-12. Until then
+  S0.4 named S0.3's trial build (`feature/reader-v1.1` at `dde768e` merged
+  with main `62ea95e` of 2026-10-23, never pushed), which predated M1–M3 and
+  whose worktrees were removed that day. On the live site the pager is dark,
+  so page a section with `?lestur=sidur`, and batch E is "Batch E as M9
+  amends it" below, which S9.6 also runs there (S9.1; M9's exit criterion is
+  batch E "as amended"). Of batch D only P0.2, the recall prompt, is live:
+  its P0.3 items run on a `main` build at S4.5, and P0.1 comes with M12.
+  `feature/reader-v1.1` is never merged into main: its pieces are ported to
+  main as small PRs.
 - **Batch F:** on the Linode server itself.
-- **Batch G:** a build of `feature/reader-v1.2` (all four P1 items merged).
-  Gates the v1.2.0 merge, after v1.1.0 ships.
+- **Batch G:** a build of `main` after the step that ports each P1 item:
+  P1.4 at S12.4, P1.2 at S13.4, P1.3 at S14.4, P1.1 at S14.7, each item
+  amended to the ruled form first. `feature/reader-v1.2` is never merged.
 
 Automated coverage already in place (no need to re-verify by hand):
 svelte-check, ESLint, the full Vitest suite, and Playwright e2e (incl. the
@@ -33,6 +42,19 @@ release branch has a real CI result on its current head — `feature/reader-v1.1
 2026-07-25) failed in about 3 s, before a runner started. Both are 250+ commits
 behind `main`: merge `main` in and let CI run before relying on "all green" for
 D–E or G._
+
+_2026-11-04: the merge advice above no longer applies: neither release branch is
+ever merged into main (strategy C), and main is never merged into
+`feature/reader-v1.2` ([CODE-04]). Batches D–E run first on S0.3's trial build,
+which was never pushed and so has no CI; S0.3's note records its checks
+(svelte-check and lint clean, 863 unit tests passing, all 19 pagination tests
+passing, and only #249's three expected flashcard e2e failures). Batch E's rerun
+at S9.6 and batch G run on main builds, under main's CI._
+
+_2026-11-12: S0.4 no longer uses S0.3's trial build, whose worktrees were
+removed that day: batches D–E run on the live site, which serves main's code as
+the last train deployed it (train 17, `main` `8754201`), under main's CI, as
+S9.6's batch E and batch G do._
 
 **Automated verification of Batches A & B (2026-06-17):** driven end-to-end with
 Playwright/Chromium against `npm run dev`, using **in-app SPA navigation**
@@ -144,7 +166,8 @@ The reactivity sweep (#112), store fixes (#113, #115, #116) and Icelandic (#117)
 
 ## Batch D — Reader v1.1: measure, predict-first, recall (~15 min)
 
-Run against a `feature/reader-v1.1` build.
+Run on the live site (S0.4), where only P0.2 is live; the P0.3 items run on a
+`main` build at S4.5, and P0.1 comes with M12 (see "Where to run what").
 
 - [ ] **P0.1:** in a private window (fresh profile), body text uses the
       narrow measure (~70 chars/line). Your normal profile keeps whatever
@@ -163,6 +186,13 @@ Run against a `feature/reader-v1.1` build.
       `namsbokasafn:recall`. Navigating to the next section clears the prompt.
 
 ## Batch E — Reader v1.1: pagination (the big one, ~30 min)
+
+_2026-11-08: this is batch E as written for v1.1's trial build (S0.4). For the live
+site at S9.6, run "Batch E as M9 amends it" below instead._
+
+_2026-11-12: S0.4 now runs on the live site too, so it also runs "Batch E as M9
+amends it" below, not this batch; the trial build's worktrees were removed that
+day._
 
 This is the batch that genuinely needs judgment, not just verification.
 Use a long, figure-heavy chapter (Chapter 1 has many figures) and an
@@ -185,8 +215,12 @@ equation-heavy section.
 - [ ] Reload a deep link (`...#sub-2-p-1`) — it opens on that page.
 - [ ] Change font size mid-section — pages recompute, you stay within ±1
       page of where you were. Same for window resize.
-- [ ] Bionic reading toggle in paged mode — content rebuilds, pagination
-      recovers (MutationObserver heal).
+- [ ] Bionic reading toggle in paged mode — the bold comes and goes on the
+      page you are on, and the pages re-split with you within ±1 page of
+      where you were. (The re-split comes from the pager's settings
+      subscription, which re-splits on settings changes such as typography;
+      bionic reading wraps and unwraps words in place, so nothing is
+      rebuilt.)
 - [ ] Settings → Lestrarstilling → "Samfellt skrun": controls disappear,
       the full section scrolls exactly as before, nothing missing. Toggle
       back — pagination returns.
@@ -201,26 +235,164 @@ equation-heavy section.
 
 **Judgment calls — note your verdict**
 
-- [ ] Available-height heuristic (viewport − 260 px chrome): do pages feel
-      right, or chopped too short / too tall? → tune the constant in
-      `PagedReaderControls.availableHeight()`.
-- [ ] Should the recall prompt fire per _sub-section_ instead of per
-      section (the spec's preference — callback already wired)? Decide
-      after reading a few chapters paged.
+- [ ] Page height: a page may fill the window's inner height − 96 px − the
+      gap above the first block − the gap below the last − 76 px, never
+      below 240 px (the same on the trial build and on main today). Do
+      pages feel right, or chopped too short / too tall? Note the lines per
+      page, and how many pages need window scrolling, at each width.
+      _2026-11-04: call 1 was ruled on 2026-10-23: maximise usable lines.
+      S9.5 applies it, so main's pages grow after S9.5, and M9 amends this
+      item then._
+- _2026-11-04: per-section or per-sub-section recall is no longer a
+  judgment call here. Call 2 was ruled per section on 2026-10-23, as
+  built: the prompt comes once, at the section's end. The pager's
+  `onsubsectioncomplete` callback is declared but not passed: the section
+  page gives the pager only `oncomplete`._
 - [ ] Default `paged` for everyone, or `scrolled` default with paged
-      opt-in for launch? (Plan says paged default; this is the moment to
-      veto.)
+      opt-in for launch? This is open call 3: [USER] rules it at S10.2,
+      from the in-class crossover, and until then D06 keeps main's default
+      scrolled. (The trial build pages by default only because v1.1 was
+      written that way.)
 
 **Screen reader (VoiceOver or NVDA, ~10 min)**
 
-- [ ] Page turns announce "Síða X af Y".
+- [ ] On arrival and on each page turn, the screen reader announces
+      "Hluti N af M · Síða X af Y", the label's own text.
 - [ ] The "Samfellt skrun" setting is discoverable and its explanation read.
 - [ ] In scrolled mode the section reads top-to-bottom normally.
 
+## Batch E as M9 amends it — the live dark pager (S9.6, ~45 min)
+
+_Written 2026-11-08 for train 12, which ships S9.1–S9.5 dark: no reader sees the pager
+without a link, and no picker is rendered (D06; the opt-in waits for S11.1–S11.3 and
+S11.5). Run it on namsbokasafn.is after the train, at three widths (a phone, the iPad,
+a laptop), with one screen reader. M9's exit criterion is this batch passing._
+
+**How to open a section paged.** Add `?lestur=sidur` to its address. The link's mode
+lasts until you leave the section pages (the link rule, sticky as built). Live addresses
+(live chemistry is the 2026-08 sync, so take slugs from the live site, not efni):
+
+- §1.1 <https://namsbokasafn.is/efnafraedi-2e/kafli/01/1-1-efnafraedi-i-samhengi/?lestur=sidur>
+- §1.2 <https://namsbokasafn.is/efnafraedi-2e/kafli/01/1-2-efnishamur-og-flokkun-efnis/?lestur=sidur> (figures)
+- §3.1 <https://namsbokasafn.is/efnafraedi-2e/kafli/03/3-1-formulumassi-og-molhugtakid/?lestur=sidur> (worked examples, Dæmi 3.1)
+- §5.3 <https://namsbokasafn.is/efnafraedi-2e/kafli/05/5-3-vermi/?lestur=sidur> (equations, 18–27 pages)
+- §14.3 <https://namsbokasafn.is/efnafraedi-2e/kafli/14/14-3-hlutfallslegur-styrkur-syra-og-basa/?lestur=sidur> (opens with a sub-section)
+
+⚠️ 'Síðuskipt' and 'Samfellt skrun' store your choice. After 'Síðuskipt', every section
+pages without a link; tap 'Samfellt skrun' to go back to scrolling.
+
+**On every page (S9.2, S9.4)**
+
+- [ ] The section title stands above every page, not only the first; no page is the
+      title alone (§14.3 opens on its first sub-section).
+- [ ] Page 1 has the full 'Vélþýtt efni' banner above the content; every page's bar
+      has the compact '⚠ Vélþýtt' marker and 'Tilkynna villu', which opens the feedback
+      form with this section filled in. The learning objectives stay above the window on
+      arrival (ruling 1).
+- [ ] "Hluti N af M · Síða X af Y" is accurate.
+
+**The docked bar (S9.5): on a real phone**
+
+_The bar was never seen on a device: in Chrome's phone emulation it stuck too low on tall
+pages, which a plain touch test does not show. This is the check that matters most._
+
+- [ ] iPhone (Safari) and an Android phone (Chrome), portrait: the bar sits at the
+      bottom of the screen. On a page taller than the screen (scroll inside it, or find
+      one on §1.2 or §5.3), the bar **stays on screen at the bottom** while you scroll,
+      and nothing scrolls out from under it unread.
+- [ ] Nothing covers '‹' or '›' (the arrows replace 'Fyrri' and 'Næsta' below 640 px):
+      the tools button sits in the bar's right end, and the timer pill is hidden while
+      the section pages and the timer is idle.
+- [ ] Start a timer (switch to 'Samfellt skrun', start it, tap 'Síðuskipt'): the running
+      timer sits in the bar's left end, clear of '‹'.
+- [ ] The last page's button says 'Ljúka kafla' in words, and the counter stays legible.
+- [ ] The second line ('⚠ Vélþýtt · Tilkynna villu', 'Samfellt skrun') is readable and
+      each part takes a tap.
+- [ ] Rotate to landscape and back: pages re-split, the label stays sane, nothing is
+      covered. Note anything that sits under the iPhone's home indicator.
+- [ ] Swipe left/right turns pages; a sideways drag in a wide table (§2.7) scrolls the
+      table and keeps the page; a pinch never turns; vertical scroll and pull-to-refresh
+      are not hijacked.
+- [ ] On a short page you may see blank space after 'Næsti kafli' at the very end (room
+      added so a page's top can scroll under the header; at most about 116 px measured).
+      Say if it bothers you.
+
+**Keys and pages (S9.1)**
+
+- [ ] → and ← turn a page at once. Space and PageDown on a page taller than the window
+      scroll to its end before turning; Shift+Space and PageUp do the same upwards.
+      Typing in search or a text box never turns pages.
+- [ ] Figures with captions, tables, display equations and notes are never split, and
+      no heading is left as the last line of a page.
+- [ ] **The 'Lausn' trial (D11), §3.1 at all three widths:** a worked example taller
+      than the page breaks once, before its check-your-learning part, so that part and
+      its 'Sýna svar' open the next page; an example that fits stays whole. Verdict:
+      keep it, or switch it off (`EXAMPLE_BREAK_TRIAL` in `paginate.ts`).
+- [ ] Practice problems and glossary tooltips work on later pages.
+- [ ] Reload a deep link (`…#sub-2-p-1`): it opens on that page. Change the font size, or
+      resize the window: pages re-split, and you stay within a page of where you were.
+- [ ] Bionic reading on and off: the bold comes and goes on the page you are on.
+
+**Figures and focus (S9.2, S9.4)**
+
+- [ ] Tap a 'Mynd' link in the text (§1.1, §1.2): the figure opens in the lightbox over
+      the page, and the page and its label stay. Escape or 'Loka' closes it, with focus
+      back on the link. A link to a table still turns to the table's page.
+- [ ] With the keyboard: focus a link in the text and press →: focus moves to the page,
+      not lost. After an arrow-key turn a focus ring is drawn around the page. Verdict:
+      fine, or distracting?
+
+**The way out and the section's end (S9.3)**
+
+- [ ] 'Síðuskipt' / 'Samfellt skrun' sit above the objectives, and 'Samfellt skrun' also
+      under the counter. From a page past the first, 'Samfellt skrun' scrolls the whole
+      section, nothing missing, with the text you were reading where it was. 'Síðuskipt'
+      brings back the same page.
+- [ ] No 'Merkja kafla sem lesinn' button sits under the pager; the toolbar's 'Merkja sem
+      lesið' still works.
+- [ ] 'Ljúka kafla' on the last page opens the recall prompt in the page's place (the
+      page's text gone, the title above). 'Fyrri' shows the last page again. After
+      'Sleppa' or 'Vista', focus is on 'Næsti kafli', in view. On a section already
+      prompted, 'Ljúka kafla' goes straight to 'Næsti kafli'. The section shows read in
+      the sidebar.
+- [ ] Open Settings on a later page and close it (Loka or Escape): the page does not
+      jump.
+
+**Judgment calls: note your verdict**
+
+- [ ] **Page height (call 1, now applied).** Do pages feel right, or too short or too
+      tall? At each width note the lines a page holds and how many pages need window
+      scrolling. Measured locally on §1.2 before the train: the page is 68% of a
+      1280×800 window (24 pages), 76% at 768×1024 (18), 71% at 390×844 (31), 60% at
+      375×667 (35).
+- [ ] The 'Lausn' trial and the focus ring, above.
+- [ ] Default reading mode (call 3) stays open until S10.2; nothing to rule here.
+
+**Screen reader (VoiceOver on the iPad, or NVDA)**
+
+- [ ] On arrival and on each turn it says the position with the sub-section, e.g.
+      "Hluti 2 af 3: Flokkun efnis, síða 4 af 13" (or "Hluti 1 af 3, síða 2 af 2" in an
+      introduction). Is the wording right? (D20 batch 12.)
+- [ ] Headings list the section title (h1) on every page.
+- [ ] 'Samfellt skrun' is reached before the objectives. **After switching to it, a
+      say-all reads the section to the end** (M9's acceptance).
+- [ ] The bar's marker reads "Vélþýtt efni. Þessi eining hefur ekki enn verið yfirlesin
+      og kann að innihalda þýðingarvillur og staðreyndavillur. Sannreyndu mikilvægar
+      upplýsingar, til dæmis með samanburði við ensku útgáfuna, áður en þú treystir á þær."
+      (the notice's words since 2026-12-13, chemistry sync decision 19);
+      'Ljúka kafla' is announced as a button.
+- [ ] In scrolled mode the section reads top to bottom as before.
+
+---
+
 ## Batch G — Reader v1.2: P1 features (~20 min)
 
-Run against a `feature/reader-v1.2` build. Gates the v1.2.0 merge
-(after v1.1.0 ships).
+Run on a build of `main` after the step that ports each P1 item: P1.4 at
+S12.4, P1.2 at S13.4, P1.3 at S14.4 and P1.1 at S14.7. Each step amends
+its items to the ruled form first, because this batch was written for a
+`feature/reader-v1.2` build (on which P1.2 never renders). v1.2 is never
+merged into main; each item gates the train that ships its feature (the
+exit criteria of M12–M14).
 
 - [ ] **P1.4 fonts:** Settings → Leturgerð shows "Atkinson Hyperlegible"
       ("Hannað fyrir hámarks læsileika") and it renders in the preview and
@@ -277,5 +449,8 @@ Run against a `feature/reader-v1.2` build. Gates the v1.2.0 merge
 
 ---
 
-When D and E pass (and the judgment calls are decided),
-`feature/reader-v1.1` is ready to merge to main as **v1.1.0**.
+`feature/reader-v1.1` is never merged into main (strategy C): it stays
+frozen at `dde768e` (tag `reader-v1.1-port-source`) as the porting source,
+and each piece moves to main as a small PR. **v1.1.0** is tagged on main at
+S11.4, once [USER] has ruled call 3 (S10.2) and batch E, as M9 amends it,
+passes on the release build.

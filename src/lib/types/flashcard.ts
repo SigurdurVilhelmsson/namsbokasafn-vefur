@@ -38,7 +38,8 @@ export const DIFFICULTY_TO_QUALITY: Record<DifficultyRating, StudyQuality> = {
  * decision D04 ruled ('Erfitt' became 'Að hluta', 'Gott' became 'Rétt'; srs.ts and the
  * qualities above are unchanged). Every place that shows a rating reads this table.
  */
-// D20: proposed wording (D04, PED-08): 'Rangt', 'Að hluta' and 'Rétt' ('Auðvelt' is unchanged).
+// 'Rangt', 'Að hluta' and 'Rétt' (D04, PED-08; 'Auðvelt' is unchanged) were checked by [USER]
+// as D20 batch 8 (2026-11-03).
 export const RATINGS: { value: DifficultyRating; label: string }[] = [
   { value: 'again', label: 'Rangt' },
   { value: 'hard', label: 'Að hluta' },

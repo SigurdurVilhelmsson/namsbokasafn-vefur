@@ -23,11 +23,11 @@ test.describe('Orðasafn gating (R6-6)', () => {
 		test.skip(!WITH_GLOSSARY, 'no synced book ships a glossary — nothing to assert the positive case on');
 		await page.goto(`/${WITH_GLOSSARY}`);
 		await page.waitForLoadState('networkidle');
-		// Minniskort is unconditional — its presence proves the sidebar toc loaded.
-		await expect(page.locator(`aside.sidebar a[href$="/${WITH_GLOSSARY}/minniskort"]`)).toHaveCount(
+		// The /minniskort link is unconditional — its presence proves the sidebar toc loaded.
+		await expect(page.locator(`aside.sidebar a[href$="/${WITH_GLOSSARY}/minniskort/"]`)).toHaveCount(
 			1
 		);
-		await expect(page.locator(`aside.sidebar a[href$="/${WITH_GLOSSARY}/ordabok"]`)).toHaveCount(1);
+		await expect(page.locator(`aside.sidebar a[href$="/${WITH_GLOSSARY}/ordabok/"]`)).toHaveCount(1);
 	});
 
 	test('sidebar hides the Orðasafn link for a book with no glossary', async ({ page }) => {
@@ -35,10 +35,10 @@ test.describe('Orðasafn gating (R6-6)', () => {
 		await page.goto(`/${WITHOUT_GLOSSARY}`);
 		await page.waitForLoadState('networkidle');
 		await expect(
-			page.locator(`aside.sidebar a[href$="/${WITHOUT_GLOSSARY}/minniskort"]`)
+			page.locator(`aside.sidebar a[href$="/${WITHOUT_GLOSSARY}/minniskort/"]`)
 		).toHaveCount(1);
 		await expect(
-			page.locator(`aside.sidebar a[href$="/${WITHOUT_GLOSSARY}/ordabok"]`)
+			page.locator(`aside.sidebar a[href$="/${WITHOUT_GLOSSARY}/ordabok/"]`)
 		).toHaveCount(0);
 	});
 

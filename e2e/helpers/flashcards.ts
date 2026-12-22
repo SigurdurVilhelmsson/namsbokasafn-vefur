@@ -40,7 +40,7 @@ export async function seedDeck(page: Page): Promise<void> {
 export async function openFlashcards(page: Page, { seed }: { seed: boolean }): Promise<void> {
 	if (seed) await seedDeck(page);
 	await page.goto(`/${syncedBooks()[0]}/minniskort/`);
-	await expect(page.getByRole('heading', { name: 'Minniskort', level: 1 })).toBeVisible({
+	await expect(page.getByRole('heading', { name: 'Minnisspjöld', level: 1 })).toBeVisible({
 		timeout: 15000
 	});
 }
