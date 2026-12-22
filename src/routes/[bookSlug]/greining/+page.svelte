@@ -312,7 +312,7 @@
 			Skráin geymir aðeins tölurnar hér fyrir neðan: hve oft upprifjun birtist í hverri bók og hvernig
 			þú brást við henni, hve oft þú skiptir um lestrarstillingu og hve oft síða var hærri en skjárinn,
 			og daginn í dag.
-			<!-- D20: proposed (S5.4, PED-17): the flashcard predictions' outcomes. -->
+			<!-- The flashcard predictions' outcomes (S5.4, PED-17). Checked by [USER] as D20 (2026-12-22). -->
 			Þar er líka talið hve oft „Man það“ og „Man það ekki“ stóðust í síðustu svörum þínum við
 			minnisspjöldum, í öllum bókum saman. Aukaæfing er ekki talin með. Ekkert sem þú skrifaðir fer í
 			hana.
