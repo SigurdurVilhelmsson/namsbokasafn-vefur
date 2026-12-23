@@ -131,7 +131,7 @@ Example:
 - date-fns (date formatting), fuse.js (fuzzy search)
 - Husky + lint-staged pre-commit hooks (ESLint + Prettier)
 - Vitest + Playwright for tests
-- Node >= 22.22.2 required (`.nvmrc` pins 22) — see dependency rule 3 below
+- Node >= 26 required (`.nvmrc` pins 26) — see dependency rule 3 below
 
 ## SRS Algorithm
 
@@ -396,14 +396,14 @@ Static site on a Linode server (nginx). Output goes to the `build/` directory. N
    three_ peers admit 7.
 2. **`package-lock.json` is in `.prettierignore`.** npm owns its formatting; prettier
    rewrites it and the next `npm install` rewrites it back, forever.
-3. **The Node floor is `>=22.22.2`, and `.nvmrc` says `22`.** Raised 2026-08-19 with
-   PR #205 because **jsdom 30** requires `^22.22.2 || ^24.15.0 || >=26.0.0` (jsdom 29
-   allowed `^20.19.0`). Before that, three declarations disagreed: `engines` said
-   `>=20.19.0`, `.nvmrc` said `20`, CI said `node-version: '22'` — so **CI stayed green
-   while anyone following `.nvmrc` had broken tests**. There is no `.npmrc`, so engines
-   are advisory: npm warns rather than fails, and the breakage surfaces at test runtime.
-   Keep all three in step. efni requires `>=22.0.0`; ours is stricter on purpose, because
-   efni has no jsdom dependency.
+3. **The Node floor is `>=26.0.0`, `.nvmrc` says `26`, and CI's three `node-version` pins say `'26'`:
+   keep all three in step.** Node 22, the previous floor, ends on 2027-04-30; 26 is LTS until 2029-04-30
+   (`docs/decisions/2026-12-07-node-26-with-npm-11-in-january.md`). In August 2026 the three disagreed, and
+   **CI stayed green while anyone following `.nvmrc` had broken tests**. There is no `.npmrc`, so engines
+   are advisory: npm warns rather than fails, and the breakage surfaces at test runtime. **npm is the 11.x that
+   Node 26 bundles, and it writes the lockfile**: npm 10 strips the `libc` lines, and npm 12 is not taken (same
+   decision). The deploy lane builds with the dev machine's Node, so that default must be 26 too
+   (`nvm alias default 26`). Nothing of this repo runs on the server's Node.
 
 ### E2E gating fixtures must be derived, never hardcoded
 

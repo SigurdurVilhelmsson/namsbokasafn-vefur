@@ -19,8 +19,8 @@ Thank you for your interest in contributing to Námsbókasafn! This guide will h
 
 ### Prerequisites
 
-- **Node.js** 22.22.2 or higher (`.nvmrc` pins 22, so `nvm use` picks it up)
-- **npm** 9.0 or higher
+- **Node.js** 26 or higher (`.nvmrc` pins 26, so `nvm use` picks it up)
+- **npm** 11, the version Node 26 comes with
 - **Git**
 - A code editor (VS Code recommended)
 
