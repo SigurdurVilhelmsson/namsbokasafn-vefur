@@ -63,11 +63,13 @@ server in 1,894 lines of the same checksum comparison.
 Run every step in the lane. Any difference you cannot explain stops the
 deploy.
 
-1. **Update and build:**
+1. **Update and build**, on the Node that `.nvmrc` names (26 since
+   2026-12-23; this machine's default can be older):
 
    ```bash
    cd ~/dev/repos/namsbokasafn-vefur-deploy
    git pull --ff-only
+   nvm use
    npm ci
    npm run build
    ```
