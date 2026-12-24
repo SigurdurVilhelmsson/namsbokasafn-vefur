@@ -3,8 +3,9 @@
  * its headings in Bricolage Grotesque (docs/plans/2026-07-01-pdf-redesign-plan.md, "Typography").
  * Until 2026-12-24 only the chapter-end pages were. Section text took the sans fallback in
  * content.css's `article.cnx-module` rule, which asks for the reader's chosen face, and the /print
- * pages have none. And the summary's headings printed as plain text: print.css's heading rules
- * named the section articles only.
+ * pages have none. The chapter-end pages' titles and the summary's headings printed as plain text:
+ * print.css's heading rules named the section articles only. And titles in example boxes printed at
+ * 18pt, larger than a section's headings, since content.css's rule for them outranks print.css's.
  *
  * The type's size depends on the page's width too. Where anything is wider than the page area,
  * page.pdf() shrinks the whole print to fit it, with no warning: a web address in a footnote of
@@ -77,6 +78,8 @@ async function fontsDrawn(page: Page, selector: string): Promise<string[]> {
 	return fonts.map((font) => font.familyName);
 }
 
+const SECTION_HEADING = 'article.cnx-module section[id]:not(.footnotes) > h2';
+
 /** How a heading is set */
 const headingStyle = (page: Page, selector: string) =>
 	page
@@ -123,14 +126,30 @@ test.describe("The PDFs' type", () => {
 		expect(tooWide).toEqual({});
 	});
 
-	for (const [label, summary, section] of [
-		['title is', 'article.summary header h1', 'article.cnx-module header h1'],
-		['section headings are', 'article.summary section > h2', 'article.cnx-module section[id]:not(.footnotes) > h2']
+	for (const [label, chapterEnd, section] of [
+		["a chapter summary's title is", 'article.summary header h1', 'article.cnx-module header h1'],
+		["the exercise page's title is", 'article.exercises header h1', 'article.cnx-module header h1'],
+		["the answer page's title is", 'article.answer-key header h1', 'article.cnx-module header h1'],
+		["a chapter summary's section headings are", 'article.summary section > h2', SECTION_HEADING]
 	] as const) {
-		test(`a chapter summary's ${label} set as a section's`, async ({ page }) => {
+		test(`${label} set as a section's`, async ({ page }) => {
 			test.skip(!PAGES.chapter, 'no synced chapter has a summary');
 			await openPrintPage(page, PAGES.chapter!);
-			expect(await headingStyle(page, summary)).toEqual(await headingStyle(page, section));
+			expect(await headingStyle(page, chapterEnd)).toEqual(await headingStyle(page, section));
+		});
+	}
+
+	for (const [label, heading] of [
+		["an example's title is", 'aside.example > h4'],
+		["an example's 'Svar:' is", 'aside.example aside.note > h4']
+	] as const) {
+		test(`${label} smaller than a section's heading, and larger than the text`, async ({ page }) => {
+			test.skip(!PAGES.chapter, 'no synced chapter has a summary');
+			await openPrintPage(page, PAGES.chapter!);
+			const sizeOf = async (selector: string) => parseFloat((await headingStyle(page, selector)).fontSize);
+			const size = await sizeOf(`article.cnx-module ${heading}`);
+			expect(size).toBeLessThan(await sizeOf(SECTION_HEADING));
+			expect(size).toBeGreaterThan(await sizeOf('article.cnx-module section > p'));
 		});
 	}
 });
