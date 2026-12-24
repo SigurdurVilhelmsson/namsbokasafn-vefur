@@ -7,6 +7,7 @@
 	import type { PageData } from './$types';
 	import type { Glossary, GlossaryTerm } from '$lib/types/content';
 	import Skeleton from '$lib/components/Skeleton.svelte';
+	import { compareIcelandic } from '$lib/utils/icelandicOrder';
 
 	let { data }: { data: PageData } = $props();
 
@@ -35,9 +36,6 @@
 		}
 	});
 
-	// Icelandic collation for proper alphabetization
-	const icelandicCollator = new Intl.Collator('is', { sensitivity: 'base' });
-
 	let filteredTerms = $derived.by(() => {
 		if (!glossary) return [] as GlossaryTerm[];
 		return glossary.terms
@@ -50,13 +48,13 @@
 					!selectedLetter || term.term.toUpperCase().startsWith(selectedLetter);
 				return matchesSearch && matchesLetter;
 			})
-			.sort((a: GlossaryTerm, b: GlossaryTerm) => icelandicCollator.compare(a.term, b.term));
+			.sort((a: GlossaryTerm, b: GlossaryTerm) => compareIcelandic(a.term, b.term));
 	});
 
 	let letters = $derived.by(() => {
 		if (!glossary) return [] as string[];
 		return [...new Set(glossary.terms.map((t: GlossaryTerm) => t.term[0].toUpperCase()))]
-			.sort((a: string, b: string) => icelandicCollator.compare(a, b));
+			.sort(compareIcelandic);
 	});
 
 	function clearFilters() {
