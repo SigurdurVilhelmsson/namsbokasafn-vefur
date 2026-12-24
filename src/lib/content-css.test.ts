@@ -515,3 +515,59 @@ describe('content.css scaled-down drawings inside paragraphs', () => {
 		expect(ruleFor(':is(td, th) span.scaled-down img')).toMatch(/max-width:\s*100%/);
 	});
 });
+
+/**
+ * Step lists. OpenStax labels the items of a `stepwise` list 'Step 1.', and [USER] chose 'Skref 1.'
+ * for ours (2026-12-24). e2e/step-lists.spec.ts reads the labels as they are drawn and spoken.
+ */
+describe('content.css step lists', () => {
+	const list = 'article.cnx-module ol.stepwise';
+	const everywhere = rulesOf(
+		blocksOf(CSS_WITHOUT_COMMENTS, '@media').reduce((css, block) => css.replace(block, ''), CSS_WITHOUT_COMMENTS)
+	);
+	const phone = blocksOf(CSS_WITHOUT_COMMENTS, '@media')
+		.filter((block) => preludeOf(block) === '@media (max-width: 768px)')
+		.flatMap((block) => rulesOf(insideOf(block)));
+	/** Where the rule of `rules` that has `selector` stands, and its body */
+	const find = (rules: typeof RULES, selector: string) => {
+		const at = rules.findIndex((r) => r.selectors.includes(selector));
+		return { at, body: rules[at]?.body ?? '' };
+	};
+
+	it("count 'Skref 1.', 'Skref 2.' and so on", () => {
+		const style = find(everywhere, '@counter-style skref').body;
+		expect(decl(style, 'system')).toBe('extends decimal');
+		expect(decl(style, 'prefix')).toMatch(/^(["'])Skref \1$/);
+	});
+
+	it('take that label on every surface, print too, on module and chapter-end pages', () => {
+		for (const selector of [list, 'article.chapter-resource ol.stepwise'])
+			expect(decl(find(everywhere, selector).body, 'list-style-type'), selector).toBe('skref');
+	});
+
+	it('come after the decimal default, which is as specific', () => {
+		const decimal = everywhere.findIndex((r) =>
+			r.selectors.some((s) => /^article\.cnx-module ol:not\(\[style\*=/.test(s))
+		);
+		expect(decimal).toBeGreaterThanOrEqual(0);
+		expect(find(everywhere, list).at).toBeGreaterThan(decimal);
+	});
+
+	// Safari before 17 has no @counter-style and drops the declaration that names one. In the shorthand
+	// it would drop the position too, and the '1.' it falls back to would hang in a gutter that a phone
+	// no longer has, cut off by the list's scroll box
+	it('set the position apart from the type, for browsers without @counter-style', () => {
+		const { body } = find(everywhere, list);
+		expect(decl(body, 'list-style-position')).toBe('inside');
+		expect(decl(body, 'list-style')).toBe('');
+	});
+
+	it("start where an example's paragraphs do, at every width", () => {
+		const paragraph = 'article.cnx-module aside.example p';
+		const inExample = 'article.cnx-module aside.example > ol.stepwise';
+		const left = (rules: typeof RULES, selector: string) => inline(find(rules, selector).body, 'padding')[0];
+		expect(left(everywhere, 'article.cnx-module ol')).toBe(left(everywhere, paragraph));
+		expect(left(phone, paragraph)).toBeGreaterThan(0);
+		expect(left(phone, inExample)).toBe(left(phone, paragraph));
+	});
+});
