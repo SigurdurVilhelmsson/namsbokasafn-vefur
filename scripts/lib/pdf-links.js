@@ -312,3 +312,79 @@ export function linkSiteUrisToDests(doc, destNames, bookSlug) {
 	}
 	return turned;
 }
+
+/**
+ * Move every destination of a document that has coordinates.
+ *
+ * Chromium writes them as if the page had no margins, though it draws the page's text and its
+ * links inside them: each jump opened a margin too high (20 mm, with print.css's margins) and as
+ * far to the left. printToPdf (pdf-print.js) corrects each print with this, once, so whatever is
+ * read or copied from it later is right.
+ *
+ * @param {import('pdf-lib').PDFDocument} doc
+ * @param {(pageIndex: number) => { right: number, down: number }} shiftOf  the shift for the
+ *   destinations on a page, in PDF points
+ */
+export function shiftDests(doc, shiftOf) {
+	const dests = doc.context.lookup(doc.catalog.get(PDFName.of('Dests')));
+	if (!(dests instanceof PDFDict)) return;
+	const indexByRef = new Map(doc.getPages().map((p, i) => [p.ref.toString(), i]));
+
+	for (const [, valueRef] of dests.entries()) {
+		let dest = doc.context.lookup(valueRef);
+		if (dest instanceof PDFDict) dest = doc.context.lookup(dest.get(PDFName.of('D')));
+		if (!(dest instanceof PDFArray) || dest.get(1)?.toString() !== '/XYZ') continue;
+		const pageIndex = indexByRef.get(dest.get(0)?.toString());
+		if (pageIndex === undefined) continue;
+
+		const { right, down } = shiftOf(pageIndex);
+		const [left, top] = [dest.get(2), dest.get(3)];
+		if (left instanceof PDFNumber) dest.set(2, PDFNumber.of(left.asNumber() + right));
+		if (top instanceof PDFNumber) dest.set(3, PDFNumber.of(top.asNumber() - down));
+	}
+}
+
+/**
+ * The names among `names` that are glossary entries' (`gloss-N`, src/lib/utils/printGlossary.ts).
+ * A chapter's print has a destination of such a name for each term it links, on the link itself.
+ *
+ * @param {Iterable<string>} names
+ */
+export function termLinkNames(names) {
+	return [...new Set(names)].filter((name) => name.startsWith('gloss-'));
+}
+
+/**
+ * Throw if a term link would have no glossary entry to open. Its name still resolves then, to the
+ * word the link stands on, so nothing else would show it.
+ *
+ * @param {Iterable<string>} names  the destination names of the parts that hold the links
+ * @param {{ has(name: string): boolean }} entries  the glossary's destinations, from harvestDests
+ */
+export function assertTermsHaveEntries(names, entries) {
+	const missing = termLinkNames(names).filter((name) => !entries.has(name));
+	if (missing.length === 0) return;
+	throw new Error(
+		`${missing.length} linked terms have no entry in the glossary, so their links would go nowhere: ${missing.join(', ')}`
+	);
+}
+
+/**
+ * Append a chapter's own glossary (/print/<book>/kafli/<NN>/ordabok) to the chapter's PDF, and
+ * point the chapter's term links at its entries.
+ *
+ * @param {import('pdf-lib').PDFDocument} chapterDoc
+ * @param {import('pdf-lib').PDFDocument} glossaryDoc
+ */
+export async function appendChapterGlossary(chapterDoc, glossaryDoc) {
+	const entries = harvestDests(glossaryDoc);
+	assertTermsHaveEntries(harvestDests(chapterDoc).keys(), entries);
+
+	const offset = chapterDoc.getPageCount();
+	for (const page of await chapterDoc.copyPages(glossaryDoc, glossaryDoc.getPageIndices())) {
+		chapterDoc.addPage(page);
+	}
+	const registry = new Map();
+	mergeChapterDests(registry, entries, offset, 0, new Set());
+	writeMergedDests(chapterDoc, registry);
+}

@@ -23,11 +23,12 @@ const BRAND_FACES = ['Bricolage Grotesque', 'JetBrains Mono', 'Literata'];
 interface Toc {
 	chapters?: { number: number; sections?: { file?: string }[] }[];
 	appendices?: unknown[];
+	glossary?: unknown;
 }
 
 /**
  * The /print page of the first synced chapter that has a summary, the one of that book's
- * appendices, and all of that book's: every chapter's and the appendices'
+ * appendices, and all of that book's: every chapter's and its glossary's, and the appendices'
  */
 function printPages(): { chapter?: string; appendices?: string; all: string[] } {
 	for (const slug of syncedBooks()) {
@@ -36,7 +37,12 @@ function printPages(): { chapter?: string; appendices?: string; all: string[] } 
 		const chapter = toc.chapters?.find((c) => c.sections?.some((s) => s.file?.endsWith('-summary.html')));
 		if (!chapter) continue;
 		const appendices = toc.appendices?.length ? `/print/${slug}/vidauki/` : undefined;
-		return { chapter: urlOf(chapter), appendices, all: [...toc.chapters!.map(urlOf), ...(appendices ? [appendices] : [])] };
+		const glossaries = toc.glossary ? toc.chapters!.map((c) => `${urlOf(c)}ordabok/`) : [];
+		return {
+			chapter: urlOf(chapter),
+			appendices,
+			all: [...toc.chapters!.map(urlOf), ...(appendices ? [appendices] : []), ...glossaries]
+		};
 	}
 	return { all: [] };
 }

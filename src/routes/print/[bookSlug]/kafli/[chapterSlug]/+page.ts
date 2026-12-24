@@ -7,13 +7,8 @@ import {
 	getSectionPath
 } from '$lib/utils/contentLoader';
 import { books, getBook } from '$lib/types/book';
-import {
-	sortGlossaryTerms,
-	buildTermIndex,
-	linkGlossaryTerms,
-	type TermIndex
-} from '$lib/utils/printGlossary';
 import { extractArticle, markMachineTranslated } from '$lib/utils/printContent';
+import { loadGlossaryTerms, loadLinkedSections } from '$lib/utils/printLoaders';
 import { linkExercisesToAnswers } from '$lib/utils/printAnswers';
 import { scopeFootnoteBackLinks } from '$lib/utils/printFootnotes';
 import { readerAnchor, anchorArticle, resolveReaderLinks } from '$lib/utils/printLinks';
@@ -57,26 +52,17 @@ export const load: PageLoad = async ({ params, fetch }) => {
 
 		const folder = getChapterPath(chapter);
 
-		// Glossary term-index for linking `<dfn class="term">` → back-of-book entry
-		// (`#gloss-N`), matching the /ordabok route's sort. Tolerate absence.
-		let termIndex: TermIndex = { byTerm: new Map(), byEnglish: new Map() };
-		try {
-			const gRes = await fetch(`/content/${bookSlug}/glossary.json`);
-			if (gRes.ok) termIndex = buildTermIndex(sortGlossaryTerms((await gRes.json()).terms ?? []));
-		} catch {
-			// no glossary — leave dfns unlinked
-		}
+		// For linking `<dfn class="term">` to its glossary entry (`#gloss-N`): the book's, and in
+		// the chapter's own PDF the one from the ordabok route below this one. A book without a
+		// glossary leaves its dfns unlinked.
+		const terms = await loadGlossaryTerms(bookSlug, fetch);
 
 		const blocks: PrintBlock[] = [];
 		// Each section's anchor, named from its reader address, so a link into the reader
 		// that names a section of this chapter can jump to it (src/lib/utils/printLinks.ts).
 		const anchors: string[] = [];
-		for (const section of chapter.sections) {
-			const url = `/content/${bookSlug}/chapters/${folder}/${section.file}`;
-			const res = await fetch(url);
-			if (!res.ok) continue; // tolerate missing files (e.g., partial books) — don't break the build
-			const html = await res.text();
-			let article = linkGlossaryTerms(extractArticle(html), termIndex);
+		for (const { section, article: linked } of await loadLinkedSections(bookSlug, chapter, terms, fetch)) {
+			let article = linked;
 			const anchor = readerAnchor(
 				`/${bookSlug}/kafli/${folder}/${getSectionPath(section)}`,
 				bookSlug

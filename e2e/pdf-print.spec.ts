@@ -14,9 +14,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
-import { PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from 'pdf-lib';
 import { harvestDests } from '../scripts/lib/pdf-links.js';
 import { printToPdf } from '../scripts/lib/pdf-print.js';
+import { linkRects } from './helpers/pdf-link-rects';
 
 const ORIGIN = 'http://pdf-print.test';
 
@@ -131,5 +132,50 @@ test.describe("print.css's hidden link targets", () => {
 
 	test('still give the anchor a destination', async ({ page }) => {
 		expect([...harvestDests(await printFlushPage(page, TARGETS)).keys()]).toEqual(['sec-1']);
+	});
+});
+
+/**
+ * Where a link lands. Chromium writes a destination as if the page had no margins, so every jump in
+ * the PDFs opened a margin too high, 20 mm: a glossary link showed the entries above the one it
+ * names (2026-12-24). A link that is its own target shows both ends: the link's rectangle is where
+ * the target is drawn, and the destination is where the PDF opens.
+ */
+test.describe("printToPdf's destinations", () => {
+	const PRINT_CSS = readFileSync(fileURLToPath(new URL('../static/styles/print.css', import.meta.url)), 'utf-8');
+	const target = (id: string, above: number) =>
+		`<div style="height: ${above}mm"></div><p style="margin: 0"><a id="${id}" href="#${id}">${id}</a></p>`;
+
+	test('are where their targets are drawn, on the first page and on the others', async ({ page }) => {
+		await page.route(`${ORIGIN}/**`, (route) =>
+			route.fulfill({
+				contentType: 'text/html',
+				body: `<!doctype html><html><head><style>${PRINT_CSS}</style></head><body><div class="print-document">
+					<section>${target('first-page-top', 0)}${target('first-page', 100)}</section>
+					<section style="break-before: page">${target('second-page-top', 0)}${target('second-page', 100)}</section>
+					<section style="break-before: page; column-count: 2; column-fill: auto; height: 100mm">
+						${target('column-1', 40)}<div style="break-before: column"></div>${target('column-2', 60)}
+					</section></div></body></html>`
+			})
+		);
+		await page.emulateMedia({ media: 'screen' }); // as generate-pdfs.js prints
+		const out = test.info().outputPath('destinations.pdf');
+		await printToPdf(page, `${ORIGIN}/`, out);
+
+		const doc = await PDFDocument.load(readFileSync(out), { updateMetadata: false });
+		const dests = harvestDests(doc);
+		const links = linkRects(doc);
+		expect(links.map((link) => link.name).sort()).toEqual(
+			['column-1', 'column-2', 'first-page', 'first-page-top', 'second-page', 'second-page-top'].sort()
+		);
+		// In points. Chromium draws on whole pixels, so up to about one; without the margins, 57 to 79.
+		const off = links
+			.map(({ name, pageIndex, left, top }) => {
+				const { pageIndex: opens, params } = dests.get(name)!;
+				const [x, y] = params.slice(1, 3).map((n) => (n as PDFNumber).asNumber());
+				return { name, pages: opens - pageIndex, right: x - left, up: y - top };
+			})
+			.filter(({ pages, right, up }) => pages !== 0 || Math.abs(right) > 2 || Math.abs(up) > 2);
+		expect(off).toEqual([]);
 	});
 });

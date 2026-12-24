@@ -14,7 +14,19 @@
  * printed 78 pages, with 38 figures still loading after page.pdf() returned.
  */
 
+import { readFileSync, writeFileSync } from 'node:fs';
+import { PDFDocument } from 'pdf-lib';
 import { assertPrintable } from './pdf-books.js';
+import { shiftDests } from './pdf-links.js';
+
+/**
+ * The page margins, in millimetres: print.css's `@page` and, for the top of a print's first page,
+ * its `@page :first`. Chromium leaves them out of the destinations it writes, so printToPdf adds
+ * them. Change them with print.css (e2e/pdf-print.spec.ts fails if they differ).
+ */
+const MARGIN = { top: 20, right: 22, bottom: 22, left: 22 };
+const FIRST_PAGE_TOP = 28;
+const POINTS_PER_MM = 72 / 25.4;
 
 /**
  * How long one print waits for its images, in milliseconds. A chapter's figures
@@ -107,7 +119,8 @@ export function assertImagesLoaded(report, url, timeoutMs) {
 /**
  * Print `url` to `outFile` as A4, after its fonts and every image have loaded.
  * Throws for an error page (assertPrintable) and for a missing image
- * (assertImagesLoaded). Returns the image report.
+ * (assertImagesLoaded). The PDF's links open where their targets are drawn (shiftDests).
+ * Returns the image report.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} url
@@ -135,7 +148,14 @@ export async function printToPdf(page, url, outFile, { imageTimeoutMs = IMAGE_SE
 		// preferCSSPageSize honours print.css's @page margins (20/22/22/22mm —
 		// symmetric binding-safe sides for double-sided binding); these mirror
 		// that for clarity and any non-CSS-page-size fallback.
-		margin: { top: '20mm', bottom: '22mm', left: '22mm', right: '22mm' }
+		margin: Object.fromEntries(Object.entries(MARGIN).map(([side, mm]) => [side, `${mm}mm`]))
 	});
+
+	const doc = await PDFDocument.load(readFileSync(outFile), { updateMetadata: false });
+	shiftDests(doc, (pageIndex) => ({
+		right: MARGIN.left * POINTS_PER_MM,
+		down: (pageIndex === 0 ? FIRST_PAGE_TOP : MARGIN.top) * POINTS_PER_MM
+	}));
+	writeFileSync(outFile, await doc.save());
 	return images;
 }

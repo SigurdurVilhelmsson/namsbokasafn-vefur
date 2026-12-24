@@ -1,7 +1,7 @@
 import { error, isHttpError } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 import { books, getBook } from '$lib/types/book';
-import { sortGlossaryTerms, type GlossaryTerm } from '$lib/utils/printGlossary';
+import { loadGlossaryTerms } from '$lib/utils/printLoaders';
 
 export const prerender = true;
 
@@ -25,10 +25,9 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	const book = getBook(bookSlug);
 	if (!book) error(404, 'Bók fannst ekki');
 	try {
-		const res = await fetch(`/content/${bookSlug}/glossary.json`);
-		const glossary = res.ok ? await res.json() : { terms: [] };
-		const terms: GlossaryTerm[] = sortGlossaryTerms(glossary.terms ?? []);
-		return { bookTitle: book.title, bookSubtitle: book.subtitle, terms };
+		const terms = await loadGlossaryTerms(bookSlug, fetch);
+		const entries = terms.map((term, n) => ({ n, ...term }));
+		return { bookTitle: book.title, bookSubtitle: book.subtitle, entries };
 	} catch (e) {
 		if (isHttpError(e)) throw e;
 		console.error('Print glossary load error:', e);

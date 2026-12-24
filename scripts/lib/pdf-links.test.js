@@ -18,7 +18,10 @@ import {
 	namespacedDestName,
 	writeMergedDests,
 	anchorForSiteUrl,
-	linkSiteUrisToDests
+	linkSiteUrisToDests,
+	shiftDests,
+	assertTermsHaveEntries,
+	appendChapterGlossary
 } from './pdf-links.js';
 import table from '../../src/lib/utils/printLinks.cases.json';
 
@@ -399,5 +402,103 @@ describe('linkSiteUrisToDests', () => {
 		const { book, turned } = await bookWithSiteLinks(uris.map((uri) => ({ uri })));
 		expect(turned).toBe(0);
 		expect(linkActions(book).map((l) => l.uri)).toEqual(uris);
+	});
+});
+
+/** Where each named dest of `doc` lands after a save and a reload: { name: [pageIndex, left, top] } */
+async function landings(doc) {
+	const reloaded = await PDFDocument.load(await doc.save(), { updateMetadata: false });
+	return Object.fromEntries(
+		[...harvestDests(reloaded)].map(([name, { pageIndex, params }]) => [
+			name,
+			[pageIndex, ...params.slice(1, 3).map((p) => (p instanceof PDFNumber ? p.asNumber() : null))]
+		])
+	);
+}
+
+const xyz = (left, top) => [PDFName.of('XYZ'), PDFNumber.of(left), PDFNumber.of(top), PDFNumber.of(0)];
+
+describe('shiftDests', () => {
+	// A first page with a larger top margin than the others, as print.css sets it
+	const shiftOf = (pageIndex) => ({ right: 62, down: pageIndex === 0 ? 79 : 57 });
+
+	it("moves each destination by its own page's shift", async () => {
+		const doc = await makeDoc(2);
+		defineNamedDest(doc, 'first', doc.getPage(0).ref, xyz(0, 700));
+		defineNamedDest(doc, 'later', doc.getPage(1).ref, xyz(240, 700));
+		shiftDests(doc, shiftOf);
+		expect(await landings(doc)).toEqual({ first: [0, 62, 621], later: [1, 302, 643] });
+	});
+
+	it('moves a destination written as a dictionary', async () => {
+		const doc = await makeDoc(2);
+		defineNamedDest(doc, 'a', doc.getPage(1).ref, xyz(0, 700));
+		const dests = doc.context.lookup(doc.catalog.get(PDFName.of('Dests')));
+		dests.set(PDFName.of('a'), doc.context.obj({ D: dests.get(PDFName.of('a')) }));
+		shiftDests(doc, shiftOf);
+		expect(await landings(doc)).toEqual({ a: [1, 62, 643] });
+	});
+
+	it('leaves a destination without coordinates alone', async () => {
+		const doc = await makeDoc(1);
+		defineNamedDest(doc, 'page', doc.getPage(0).ref, [PDFName.of('Fit')]);
+		defineNamedDest(doc, 'open', doc.getPage(0).ref, [PDFName.of('XYZ'), PDFNumber.of(0), null, null]);
+		shiftDests(doc, shiftOf);
+		expect(await landings(doc)).toEqual({ page: [0], open: [0, 62, null] });
+	});
+
+	it('leaves a document without destinations alone', async () => {
+		const doc = await makeDoc(1);
+		shiftDests(doc, shiftOf);
+		expect(await landings(doc)).toEqual({});
+	});
+});
+
+describe('appendChapterGlossary', () => {
+	/** A chapter as Chromium prints one: each term link is its own target, beside a figure's */
+	async function chapterWithTerms(...names) {
+		const doc = await makeDoc(3);
+		defineNamedDest(doc, 'CNX_Fig', doc.getPage(2).ref, xyz(62, 500));
+		for (const name of names) {
+			defineNamedDest(doc, name, doc.getPage(1).ref, xyz(62, 400));
+			addGoToLink(doc, doc.getPage(1), [62, 390, 100, 400], name);
+		}
+		return doc;
+	}
+
+	/** Two pages with an entry for gloss-5 on the first and gloss-9 on the second */
+	async function glossary() {
+		const doc = await makeDoc(2);
+		defineNamedDest(doc, 'gloss-5', doc.getPage(0).ref, xyz(62, 700));
+		defineNamedDest(doc, 'gloss-9', doc.getPage(1).ref, xyz(303, 300));
+		return doc;
+	}
+
+	it("lands the chapter's term links on the entries, and leaves its other links alone", async () => {
+		const chapter = await chapterWithTerms('gloss-5', 'gloss-9');
+		await appendChapterGlossary(chapter, await glossary());
+		expect(chapter.getPageCount()).toBe(5);
+		expect(await landings(chapter)).toEqual({
+			CNX_Fig: [2, 62, 500],
+			'gloss-5': [3, 62, 700],
+			'gloss-9': [4, 303, 300]
+		});
+	});
+
+	it('refuses a glossary without an entry for a term the chapter links to', async () => {
+		const chapter = await chapterWithTerms('gloss-5', 'gloss-7');
+		await expect(appendChapterGlossary(chapter, await glossary())).rejects.toThrow(/gloss-7/);
+	});
+});
+
+describe('assertTermsHaveEntries', () => {
+	const entries = new Map([['gloss-5', {}]]);
+
+	it('passes when every term link has an entry, whatever else the part links to', () => {
+		expect(() => assertTermsHaveEntries(['gloss-5', 'CNX_Fig', 'fnref-1'], entries)).not.toThrow();
+	});
+
+	it('names the terms without one', () => {
+		expect(() => assertTermsHaveEntries(['gloss-5', 'gloss-6', 'gloss-8'], entries)).toThrow(/gloss-6, gloss-8/);
 	});
 });

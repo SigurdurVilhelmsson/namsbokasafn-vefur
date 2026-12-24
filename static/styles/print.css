@@ -786,6 +786,12 @@ button,
   line-height: 1.35;
 }
 
+/* A chapter's own, at the end of its PDF: under its title, not after a divider page */
+.print-chapter-glossary .print-glossary {
+  break-before: auto;
+  page-break-before: auto;
+}
+
 .print-glossary dl {
   margin: 0;
 }
@@ -846,14 +852,16 @@ article.cnx-module samp {
    text. */
 article.cnx-module :is(h1, h2, h3, h4),
 article.chapter-resource header h1,
-article.chapter-resource.summary section h2 {
+article.chapter-resource.summary section h2,
+.print-chapter-glossary h1 {
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 700;
 }
 
 article.cnx-module header h1,
 article.cnx-module > h1,
-article.chapter-resource header h1 {
+article.chapter-resource header h1,
+.print-chapter-glossary h1 {
   font-size: 20pt;
   line-height: 1.15;
   color: #c78c20;
@@ -872,7 +880,8 @@ article.chapter-resource.summary section h2 {
    Above the title too, since a chapter-end page follows on the same page as what
    comes before it, where a section starts a new one. */
 article.chapter-resource header h1,
-article.chapter-resource.summary section h2 {
+article.chapter-resource.summary section h2,
+.print-chapter-glossary h1 {
   margin-bottom: 10px;
 }
 

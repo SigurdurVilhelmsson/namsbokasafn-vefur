@@ -109,6 +109,20 @@ describe('scripts/generate-pdfs.js (source text)', () => {
 		}
 	});
 
+	it("gives each chapter PDF its terms' entries, before the pages are stamped and the colophon follows", () => {
+		// The book's glossary is not in a chapter's own PDF, so until 2026-12-24 a term link
+		// there opened the word it stands on.
+		expect(callArgs(code, 'appendChapterGlossary').map((args) => args[0])).toEqual(['standalone']);
+		const append = code.search(/\bappendChapterGlossary\s*\(\s*standalone/);
+		expect(append).toBeLessThan(code.search(/\bstampPages\s*\(\s*standalone/));
+		expect(append).toBeLessThan(code.search(/\bstandalone\.copyPages\s*\(\s*colDoc/));
+	});
+
+	it('stops the book when a term link has no entry in its glossary', () => {
+		expect(callArgs(code, 'assertTermsHaveEntries')).toHaveLength(1);
+		expect(code.search(/\bassertTermsHaveEntries\s*\(/)).toBeLessThan(code.search(/\bwriteMergedDests\s*\(\s*merged/));
+	});
+
 	it("renames each part's links with its namespaced anchors", () => {
 		// Without it, the merged book's footnote back links point at names it no
 		// longer has (36 of 36 in the 2026-11-04 run).

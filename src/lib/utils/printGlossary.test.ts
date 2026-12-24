@@ -16,6 +16,7 @@ import {
 	extractDataEnKey,
 	buildTermIndex,
 	linkGlossaryTerms,
+	linkedTermIndexes,
 	type GlossaryTerm
 } from './printGlossary';
 
@@ -164,6 +165,22 @@ describe('linkGlossaryTerms', () => {
 	it('adds nothing after the section', () => {
 		const out = linkGlossaryTerms('<article><dfn class="term">mól</dfn></article>', index);
 		expect(out).toMatch(/<\/article>$/);
+	});
+});
+
+describe('linkedTermIndexes', () => {
+	const link = (html: string) => linkGlossaryTerms(html, index);
+
+	it('lists each linked term once, in glossary order', () => {
+		const html = [
+			link('<p><dfn class="term">þynning</dfn> og <dfn class="term">mól</dfn></p>'),
+			link('<p><dfn class="term">mól</dfn></p>')
+		].join('');
+		expect(linkedTermIndexes(html)).toEqual([glossIndexOf('mól'), glossIndexOf('þynning')]);
+	});
+
+	it('lists nothing for a chapter without a linked term', () => {
+		expect(linkedTermIndexes(link('<p><dfn class="term">alkýlhalíð</dfn> <a href="#gloss">x</a></p>'))).toEqual([]);
 	});
 });
 

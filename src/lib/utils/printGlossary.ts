@@ -5,7 +5,9 @@
  * The chapter loader wraps each `<dfn class="term">` in `<a href="#gloss-N">`;
  * the glossary route renders `<dt id="gloss-N">` in the same sorted order (and
  * emits hidden target-links so Chromium creates the destinations). After the
- * merge, generate-pdfs.js's harvest/rebase makes the term links resolve.
+ * merge, generate-pdfs.js's harvest/rebase makes the term links resolve. A chapter's
+ * own PDF does not hold that glossary: it gets the entries it links to, under the same
+ * ids, from /print/<book>/kafli/<NN>/ordabok.
  *
  * Both must sort in Node: Chromium has no Icelandic collation, so an order made
  * there gives other numbers. The print pages run no script for that reason
@@ -132,4 +134,10 @@ export function linkGlossaryTerms(html: string, index: TermIndex): string {
 			return `<a class="glossary-link" id="gloss-${n}" href="#gloss-${n}">${match}</a>`;
 		}
 	);
+}
+
+/** The glossary entries (N of `gloss-N`) that HTML from `linkGlossaryTerms` links to, each once, in order. */
+export function linkedTermIndexes(html: string): number[] {
+	const linked = new Set([...html.matchAll(/<a class="glossary-link" id="gloss-(\d+)"/g)].map((m) => Number(m[1])));
+	return [...linked].sort((a, b) => a - b);
 }

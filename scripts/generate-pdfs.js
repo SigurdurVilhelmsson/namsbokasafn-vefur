@@ -21,7 +21,9 @@
  *     (scripts/lib/pdf-attribution.js)
  *
  * Standalone chapter PDFs are stamped with the same book-absolute page
- * numbers, so a printed chapter matches the full book and its TOC.
+ * numbers, so a printed chapter matches the full book and its TOC. Two parts
+ * follow the chapter there and are not in the book, so they carry no page
+ * number: the glossary entries the chapter links to, and a colophon.
  *
  * Each route is printed only once every image on it has loaded
  * (scripts/lib/pdf-print.js); one that fails or is still loading after the
@@ -74,7 +76,10 @@ import {
 	mergeChapterDests,
 	namespaceChapterLinks,
 	writeMergedDests,
-	linkSiteUrisToDests
+	linkSiteUrisToDests,
+	termLinkNames,
+	assertTermsHaveEntries,
+	appendChapterGlossary
 } from './lib/pdf-links.js';
 import { pdfBooks } from './lib/pdf-books.js';
 import { printToPdf } from './lib/pdf-print.js';
@@ -188,12 +193,14 @@ function encodableText(font, text) {
  *
  * pageInfo(i) is called for each page index and returns null (leave the page
  * untouched — e.g. front matter) or:
- *   { pageNumber, headerText | null }
+ *   { pageNumber, headerText | null, folio }
+ * folio: false leaves the number itself off, and pageNumber then only says which
+ * side of the sheet the page is.
  *
  * Book conventions: odd page numbers are recto (folio + header on the right),
  * even are verso (on the left). Chapter openers pass headerText: null.
  *
- * licenceLine is centred in the folio band of every page that gets a folio.
+ * licenceLine is centred in the folio band of every page that is stamped.
  * It is drawn as given, not through encodableText: a licence statement with a
  * character the font lacks must stop the run, not print a '?'.
  */
@@ -210,15 +217,17 @@ async function stampPages(doc, pageInfo, licenceLine) {
 		const { width } = page.getSize();
 		const isRecto = info.pageNumber % 2 === 1;
 
-		const folio = String(info.pageNumber);
-		const folioWidth = font.widthOfTextAtSize(folio, STAMP_FONT_SIZE);
-		page.drawText(folio, {
-			x: isRecto ? width - MARGIN_X - folioWidth : MARGIN_X,
-			y: FOOTER_BASELINE,
-			size: STAMP_FONT_SIZE,
-			font,
-			color: FOLIO_COLOR
-		});
+		if (info.folio !== false) {
+			const folio = String(info.pageNumber);
+			const folioWidth = font.widthOfTextAtSize(folio, STAMP_FONT_SIZE);
+			page.drawText(folio, {
+				x: isRecto ? width - MARGIN_X - folioWidth : MARGIN_X,
+				y: FOOTER_BASELINE,
+				size: STAMP_FONT_SIZE,
+				font,
+				color: FOLIO_COLOR
+			});
+		}
 
 		const licenceWidth = font.widthOfTextAtSize(licenceLine, LICENCE_FONT_SIZE);
 		page.drawText(licenceLine, {
@@ -321,12 +330,23 @@ async function generateForBook(context, baseUrl, bookSlug, bookConfig) {
 		const rawFile = join(bookTmpDir, `${bookSlug}-kafli-${chSlug}-raw.pdf`);
 		console.log(`  ${bookSlug} kafli ${chSlug}: ${chapter.title}`);
 		await printRoute(url, rawFile);
+		const raw = await PDFDocument.load(readFileSync(rawFile));
+
+		// The entries of the terms the chapter links to, for its own PDF: the book's
+		// glossary is not in it.
+		let glossaryFile = null;
+		if (termLinkNames(harvestDests(raw).keys()).length > 0) {
+			glossaryFile = join(bookTmpDir, `${bookSlug}-kafli-${chSlug}-ordabok-raw.pdf`);
+			await printRoute(`${url}ordabok/`, glossaryFile);
+		}
+
 		chapterParts.push({
 			chapterNum: chapter.number,
 			title: chapter.title,
 			rawFile,
+			glossaryFile,
 			outFile: `${bookSlug}-kafli-${chSlug}.pdf`,
-			pageCount: await getPdfPageCount(rawFile)
+			pageCount: raw.getPageCount()
 		});
 	}
 
@@ -415,16 +435,20 @@ async function generateForBook(context, baseUrl, bookSlug, bookConfig) {
 
 	const chapterEntries = [];
 	for (const part of chapterParts) {
-		const headerForPage = (localIndex) => ({
-			pageNumber: part.startPage + localIndex,
-			// Chapter opener (cover page) carries a folio but no running header.
-			headerText:
-				localIndex === 0
-					? null
-					: (part.startPage + localIndex) % 2 === 1
-						? `${part.chapterNum}. ${part.title}`
-						: bookTitle
-		});
+		const headerForPage = (localIndex) => {
+			const pageNumber = part.startPage + localIndex;
+			const chapterHeader = `${part.chapterNum}. ${part.title}`;
+			// The chapter's own glossary, after its last page: the book's next chapter has
+			// these numbers, so it carries none, and names the chapter on every page.
+			if (localIndex >= part.pageCount) {
+				return { pageNumber, headerText: chapterHeader, folio: false };
+			}
+			return {
+				pageNumber,
+				// Chapter opener (cover page) carries a folio but no running header.
+				headerText: localIndex === 0 ? null : pageNumber % 2 === 1 ? chapterHeader : bookTitle
+			};
+		};
 
 		// Standalone chapter file — book-absolute page numbers so a printed
 		// chapter matches the full book and its TOC.
@@ -433,6 +457,12 @@ async function generateForBook(context, baseUrl, bookSlug, bookConfig) {
 			standalone,
 			chapterDocInfo(bookInfo, { number: part.chapterNum, title: part.title })
 		);
+		if (part.glossaryFile) {
+			await appendChapterGlossary(
+				standalone,
+				await PDFDocument.load(readFileSync(part.glossaryFile))
+			);
+		}
 		await stampPages(standalone, headerForPage, bookInfo.licenceLine);
 		// Append the standalone-only colophon as an unstamped addendum page (so a
 		// chapter shared on its own still carries full CC-BY attribution). It is
@@ -478,6 +508,7 @@ async function generateForBook(context, baseUrl, bookSlug, bookConfig) {
 		destHarvest.push({ dests: harvestDests(src), mergedOffset, chapterNum: 90, pages: copied });
 	}
 
+	let glossaryDests = new Map();
 	if (glossaryPart) {
 		const mergedOffset = merged.getPageCount();
 		outlineItems.push({ title: 'Orðaskrá', pageIndex: mergedOffset });
@@ -485,7 +516,8 @@ async function generateForBook(context, baseUrl, bookSlug, bookConfig) {
 		const src = await PDFDocument.load(readFileSync(glossaryPart.rawFile));
 		const copied = await merged.copyPages(src, src.getPageIndices());
 		for (const p of copied) merged.addPage(p);
-		destHarvest.push({ dests: harvestDests(src), mergedOffset, chapterNum: 91, pages: copied });
+		glossaryDests = harvestDests(src);
+		destHarvest.push({ dests: glossaryDests, mergedOffset, chapterNum: 91, pages: copied });
 	}
 
 	// Rebuild the merged catalog /Dests: harvested content dests (rebased to the
@@ -495,12 +527,15 @@ async function generateForBook(context, baseUrl, bookSlug, bookConfig) {
 	// links to them are renamed with them, or they would point at nothing.
 	const collidingNames = findCollidingNames(destHarvest.map((h) => h.dests));
 	// `gloss-N` are intentionally shared: many chapters link the same glossary
-	// entry, and each chapter carries a hidden placeholder target for it (so
-	// Chromium emits the dfn link annotation). They must NOT be namespaced — the
-	// glossary part is harvested last, so its real gloss-N entry page wins.
-	for (const name of [...collidingNames]) {
-		if (name.startsWith('gloss-')) collidingNames.delete(name);
-	}
+	// entry, and each term link is its own placeholder target (so Chromium emits
+	// the link annotation). They must NOT be namespaced — the glossary part is
+	// harvested last, so its real gloss-N entry wins. One it lacks would keep a
+	// placeholder, so that stops the book.
+	for (const name of termLinkNames(collidingNames)) collidingNames.delete(name);
+	assertTermsHaveEntries(
+		destHarvest.flatMap(({ dests }) => [...dests.keys()]),
+		glossaryDests
+	);
 	const registry = new Map();
 	let renamedLinks = 0;
 	for (const { dests, mergedOffset, chapterNum, pages } of destHarvest) {
