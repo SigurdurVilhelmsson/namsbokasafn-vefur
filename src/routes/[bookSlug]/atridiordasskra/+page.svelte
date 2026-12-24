@@ -8,6 +8,7 @@
 	import type { PageData } from './$types';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
+	import { compareIcelandic } from '$lib/utils/icelandicOrder';
 	import { pagePath } from '$lib/utils/pagePath';
 	let { data }: { data: PageData } = $props();
 
@@ -55,8 +56,6 @@
 		}
 	});
 
-	// Collators for sorting
-	const icelandicCollator = new Intl.Collator('is', { sensitivity: 'base' });
 	const englishCollator = new Intl.Collator('en', { sensitivity: 'base' });
 
 	// Group entries by the active term (IS or EN), merging chapter refs
@@ -72,7 +71,7 @@
 		}>;
 	}
 
-	let collator = $derived(language === 'is' ? icelandicCollator : englishCollator);
+	let compareTerms = $derived(language === 'is' ? compareIcelandic : englishCollator.compare);
 
 	let groupedTerms = $derived.by(() => {
 		if (!indexData) return [];
@@ -125,7 +124,7 @@
 
 		// Sort groups by primary term
 		const sorted = Array.from(groups.values()).sort((a, b) =>
-			collator.compare(a.primaryTerm.toLowerCase(), b.primaryTerm.toLowerCase())
+			compareTerms(a.primaryTerm.toLowerCase(), b.primaryTerm.toLowerCase())
 		);
 
 		// Sort refs within each group by chapter/section
@@ -150,7 +149,7 @@
 			if (first) letterSet.add(first);
 		}
 
-		return [...letterSet].sort((a, b) => collator.compare(a, b));
+		return [...letterSet].sort(compareTerms);
 	});
 
 	function clearFilters() {
