@@ -774,6 +774,34 @@ article.cnx-module li {
   line-height: 1.44;
 }
 
+/* A step list (the steps of a worked example) counts 'Skref 1.', 'Skref 2.' and so
+   on, as OpenStax's counts 'Step 1.' ([USER]'s wording, 2026-12-24). The label is
+   the list's own marker, so the text and what is kept by its offsets, the reader's
+   highlights, stay as they were, and a screen reader gets it with the item. It
+   opens the item's first line (inside), as OpenStax's does: hung beside the text it
+   would take that width from every line, and a list that is a scroll box (below)
+   would cut it off. Safari before 17 has no @counter-style and shows '1.' there:
+   the type is set apart from the position so that only the type is lost. Lists
+   that efni gives no class keep '1.', as in OpenStax. */
+@counter-style skref {
+  system: extends decimal;
+  prefix: "Skref ";
+}
+
+article.cnx-module ol.stepwise,
+article.chapter-resource ol.stepwise {
+  list-style-position: inside;
+  list-style-type: skref;
+}
+
+/* Up to 768px, the printed page included, an example's paragraphs start 10px in, so
+   its steps do too. */
+@media (max-width: 768px) {
+  article.cnx-module aside.example > ol.stepwise {
+    padding-left: 10px;
+  }
+}
+
 /* ==============================================
    LINKS
    ============================================== */
