@@ -152,6 +152,10 @@ body {
   font-family: "Literata", Georgia, serif;
   font-size: 10.5pt;
   line-height: 1.45;
+  /* A word longer than the line breaks, as in the reader. page.pdf() shrinks a
+     whole print to fit whatever is wider than the page area: a web address in a
+     footnote of section 2.2 printed all of chapter 2 at 92% (2026-12-24). */
+  overflow-wrap: break-word;
 }
 
 body {
@@ -782,6 +786,12 @@ button,
   line-height: 1.35;
 }
 
+/* A chapter's own, at the end of its PDF: under its title, not after a divider page */
+.print-chapter-glossary .print-glossary {
+  break-before: auto;
+  page-break-before: auto;
+}
+
 .print-glossary dl {
   margin: 0;
 }
@@ -815,8 +825,11 @@ button,
    ===================================================================== */
 
 article.cnx-module {
-  /* Inherit the 10.5pt serif body set on <body>; this block used to re-assert
-     11pt sans, which fought the Phase 1 body change. */
+  /* Inherit the 10.5pt Literata set on <body>. content.css gives the section
+     articles both a size and a face of their own: the reader's chosen face, which
+     the print pages have none of, so its sans fallback. Section text printed in
+     that until 2026-12-24. */
+  font-family: inherit;
   font-size: inherit;
 }
 
@@ -834,24 +847,45 @@ article.cnx-module samp {
    (differentiated by size, à la OpenStax); dark for deeper levels. Content
    uses h1 (module title) → h2 (subsection) → h4 (worked-example bits); h3 is
    rare. Semantic boxes (objectives/notes) keep dark titles (overridden below
-   and in the callout section). */
-article.cnx-module :is(h1, h2, h3, h4) {
+   and in the callout section). The chapter-end pages' titles and the summary's
+   section headings are set as a section's: until 2026-12-24 they printed as plain
+   text. */
+article.cnx-module :is(h1, h2, h3, h4),
+article.chapter-resource header h1,
+article.chapter-resource.summary section h2,
+.print-chapter-glossary h1 {
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 700;
 }
 
 article.cnx-module header h1,
-article.cnx-module > h1 {
+article.cnx-module > h1,
+article.chapter-resource header h1,
+.print-chapter-glossary h1 {
   font-size: 20pt;
   line-height: 1.15;
   color: #c78c20;
   margin-top: 0;
 }
 
-article.cnx-module section h2 {
+article.cnx-module section h2,
+article.chapter-resource.summary section h2 {
   font-size: 15pt;
   line-height: 1.2;
   color: #c78c20;
+  margin-top: 1.1em;
+}
+
+/* content.css spaces a section's headings and not these: the same 10px below.
+   Above the title too, since a chapter-end page follows on the same page as what
+   comes before it, where a section starts a new one. */
+article.chapter-resource header h1,
+article.chapter-resource.summary section h2,
+.print-chapter-glossary h1 {
+  margin-bottom: 10px;
+}
+
+article.chapter-resource header h1 {
   margin-top: 1.1em;
 }
 
@@ -866,6 +900,13 @@ article.cnx-module h4 {
   line-height: 1.2;
   color: #1a1a1a;
   margin-bottom: 0.2em;
+}
+
+/* An example's title and its 'Svar:', in the plan's size for an h4: below a
+   section's headings (15pt). content.css's 24px for them outranks the rule above,
+   and they printed at 18pt until 2026-12-24. */
+article.cnx-module aside.example h4 {
+  font-size: 12.5pt;
 }
 
 /* Semantic boxes: dark, compact titles — not amber section headings. */
@@ -963,11 +1004,16 @@ article.cnx-module table tr {
   page-break-inside: avoid;
 }
 
-/* 20.1's alkanes table: at the type above it is 4 px wider than the page area, and as a scroll
-   box (content.css) it lost its right edge. By [USER]'s ruling of 2026-12-13 it prints in
-   smaller type, as on Ctrl+P (app.css): at 0.925em it needs 617 of the 627 px. Keyed on its id,
-   which comes from OpenStax's CNXML, so no other table changes; 2.3's and appendix M's tables,
-   which app.css also shrinks, fit here as they are. e2e/print-wide-tables.spec.ts checks it */
+/* 20.1's alkanes table and appendix M's: at the type above they are 38 and 2 px wider than the
+   page area, and as scroll boxes (content.css) they lose their right edge. By [USER]'s ruling of
+   2026-12-13 they print in smaller type, as on Ctrl+P (app.css), each in the largest half point at
+   which it fits the 627 px: they need 618 and 613. Keyed on their ids, which come from OpenStax's
+   CNXML, so no other table changes; 2.3's, which app.css also shrinks, fits here as it is.
+   e2e/print-wide-tables.spec.ts checks both */
 article.cnx-module table#fs-idp53743808 {
-  font-size: 0.925em;
+  font-size: 9pt;
+}
+
+article.cnx-module table#fs-idp343615296 {
+  font-size: 9.5pt;
 }

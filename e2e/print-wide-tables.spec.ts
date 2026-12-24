@@ -2,7 +2,8 @@
  * Three of chemistry's tables are wider than an A4 column in the type every other table prints in:
  * §2.3's (Tafla 2.4), §20.1's alkanes and appendix M's. Pressing Ctrl+P cut them at the page's
  * edge, by 68, 197 and 138 px: §20.1's lost its sixth column, appendix M's 29 of its formulas. On
- * the /print pages the PDFs are made from, §20.1's lost its right edge, 4 px. [USER]'s ruling
+ * the /print pages the PDFs are made from, §20.1's and appendix M's lose their right edge, 38 and
+ * 2 px, in the Literata that section text prints in there since 2026-12-24. [USER]'s ruling
  * (2026-12-13) is that they print in smaller type: app.css's print block and print.css size each
  * by its table's id. Each test prints the page at an A4 page area and checks, by the table's id,
  * that the table and its formulas lie inside it; a control puts the table back in the usual type
@@ -23,7 +24,7 @@ const chemistrySynced = syncedBooks().includes('efnafraedi-2e');
 const TABLES = [
 	['§2.3 (Tafla 2.4)', 'fs-idm87646592', false],
 	['§20.1', 'fs-idp53743808', true],
-	['appendix M', 'fs-idp343615296', false]
+	['appendix M', 'fs-idp343615296', true]
 ] as const;
 
 // A4 less app.css's 2 cm @page margins (the Ctrl+P surface), and less print.css's 22 mm side
@@ -135,7 +136,7 @@ test.describe('Ctrl+P on an A4 page prints the three widest tables whole', () =>
 	}
 });
 
-test.describe('The /print pages print §20.1\'s table whole', () => {
+test.describe("The /print pages print §20.1's and appendix M's tables whole", () => {
 	test.use({ viewport: A4_PDF_COLUMN, serviceWorkers: 'block' });
 
 	for (const [label, id, cutOnPrintPages] of TABLES) {
