@@ -296,6 +296,60 @@ describe('content.css reading-area scroll boxes', () => {
 	});
 });
 
+/** content.css without its @media blocks: what every surface gets, the reader, Ctrl+P and /print. */
+const EVERYWHERE = rulesOf(
+	blocksOf(CSS_WITHOUT_COMMENTS, '@media').reduce((css, block) => css.replace(block, ''), CSS_WITHOUT_COMMENTS)
+);
+
+/**
+ * MathJax's own rule for its drawings. The maths is pre-rendered, so MathJax never runs here to add
+ * its stylesheet, and without the rule a browser clips each drawing to its box: four × signs, in
+ * pieces 0.036ex wide, were drawn nowhere. e2e/formula-ink.spec.ts checks the pixels.
+ */
+describe('content.css formula drawings', () => {
+	const drawing = 'mjx-container[jax="SVG"] > svg';
+
+	it("shows the ink outside a drawing's box on every surface, print too", () => {
+		const rule = EVERYWHERE.find((r) => r.selectors.includes(drawing));
+		expect(decl(rule?.body ?? '', 'overflow')).toBe('visible');
+	});
+
+	// The print styles give drawings height: auto, so a piece 0.036ex wide widened to 1px grows 63px tall
+	it("leaves out the min-width and min-height of MathJax's rule", () => {
+		const sized = RULES.filter((r) => r.selectors.includes(drawing) && /min-(width|height|inline-size|block-size)/.test(r.body));
+		expect(sized).toEqual([]);
+	});
+
+	it('leaves the pieces MathJax nests in a drawing their own clip, which cuts them to length', () => {
+		const visible = RULES.filter((r) => decl(r.body, 'overflow') === 'visible').flatMap((r) => r.selectors);
+		expect(visible.filter((s) => /\bsvg\b/.test(s))).toEqual([drawing]);
+	});
+});
+
+/**
+ * An example box has no side padding of its own: its paragraphs bring theirs, and so must the lists
+ * beside them, or their text runs to the box's border. e2e/example-lists.spec.ts checks the edges.
+ */
+describe('content.css lists in examples', () => {
+	const paragraph = 'article.cnx-module aside.example p';
+	const list = 'article.cnx-module aside.example > :is(ol, ul)';
+	const phone = blocksOf(CSS_WITHOUT_COMMENTS, '@media')
+		.filter((block) => preludeOf(block) === '@media (max-width: 768px)')
+		.flatMap((block) => rulesOf(insideOf(block)));
+
+	for (const [where, rules] of [
+		['at every width', EVERYWHERE],
+		['up to 768px, where the paragraphs have less', phone]
+	] as const) {
+		it(`end where the paragraphs do, ${where}`, () => {
+			const body = (selector: string) => rules.find((r) => r.selectors.includes(selector))?.body ?? '';
+			const { right } = sides(decl(body(paragraph), 'padding'));
+			expect(right).toBeGreaterThan(0);
+			expect(inline(body(list), 'padding')[1]).toBe(right);
+		});
+	}
+});
+
 /** A rule body's declarations in source order, as [property, value]. */
 const declarations = (body: string): [string, string][] =>
 	body
