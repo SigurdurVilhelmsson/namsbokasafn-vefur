@@ -705,9 +705,12 @@ button,
 
 /* Invisible in-document targets that make Chromium emit the TOC link
    annotations (see bok/+page.svelte). Visually hidden but kept in layout so
-   they receive a destination. */
+   they receive a destination. At the top of the first page, not where they
+   stand: after text that ends flush with the last page they fell on a page of
+   their own, a blank one in the PDF (chemistry's chapter 8, 2026-12-24). */
 .toc-anchor-targets {
   position: absolute;
+  top: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

@@ -6,6 +6,10 @@
  * the glossary route renders `<dt id="gloss-N">` in the same sorted order (and
  * emits hidden target-links so Chromium creates the destinations). After the
  * merge, generate-pdfs.js's harvest/rebase makes the term links resolve.
+ *
+ * Both must sort in Node: Chromium has no Icelandic collation, so an order made
+ * there gives other numbers. The print pages run no script for that reason
+ * (src/routes/print/+layout.ts).
  */
 
 export interface GlossaryTerm {
@@ -104,14 +108,15 @@ export function buildTermIndex(sorted: GlossaryTerm[]): TermIndex {
  * First-occurrence-per-section is enforced via `seen`.
  *
  * Chromium only emits a Link annotation when the `#gloss-N` target exists in the
- * SAME document, so we also append a hidden `<span id="gloss-N">` per linked term
- * (like the clickable-TOC targets). generate-pdfs.js re-points every `gloss-N`
- * name to the real glossary entry page after the merge (and exempts `gloss-*`
- * from collision-namespacing so the glossary's dest wins over these placeholders).
+ * SAME document, so each link is its own target. (A hidden block of targets after
+ * the section could fall on a page of its own, a blank one in the PDF.)
+ * generate-pdfs.js re-points every `gloss-N` name to the real glossary entry page
+ * after the merge (and exempts `gloss-*` from collision-namespacing so the
+ * glossary's dest wins over these placeholders).
  */
 export function linkGlossaryTerms(html: string, index: TermIndex): string {
 	const seen = new Set<number>();
-	const linked = html.replace(
+	return html.replace(
 		/<dfn\b([^>]*\bclass="[^"]*\bterm\b[^"]*"[^>]*)>([\s\S]*?)<\/dfn>/gi,
 		(match, attrs, inner) => {
 			const text = inner.replace(/<[^>]*>/g, '');
@@ -124,10 +129,7 @@ export function linkGlossaryTerms(html: string, index: TermIndex): string {
 				index.byEnglish.get(extractDataEnKey(attrs));
 			if (n == null || seen.has(n)) return match;
 			seen.add(n);
-			return `<a class="glossary-link" href="#gloss-${n}">${match}</a>`;
+			return `<a class="glossary-link" id="gloss-${n}" href="#gloss-${n}">${match}</a>`;
 		}
 	);
-	if (seen.size === 0) return linked;
-	const targets = [...seen].map((n) => `<span id="gloss-${n}"></span>`).join('');
-	return `${linked}<div class="toc-anchor-targets" aria-hidden="true">${targets}</div>`;
 }
