@@ -567,6 +567,14 @@ article.cnx-module aside.example p {
   margin: 10px 0 0;
 }
 
+/* A list beside those paragraphs ends where they do. Its left padding holds its
+   numbers (article.cnx-module ol, below). Padding, not a margin: a list holding
+   inline maths is a scroll box in the reader, with margin-inline: 0 there, and its
+   padding also holds the focus ring. */
+article.cnx-module aside.example > :is(ol, ul) {
+  padding-right: 30px;
+}
+
 article.cnx-module aside.example .para-title {
   padding: 15px 30px 5px;
   margin: 0;
@@ -631,6 +639,21 @@ mjx-container[jax="SVG"][display="true"] {
 
 mjx-container[jax="SVG"]:not([display="true"]) {
   display: inline;
+}
+
+/* MathJax's own rule for its drawings (SVG.commonStyles in its output/svg.js,
+   4.1.3). The maths is pre-rendered, so MathJax never runs here to add it, and a
+   browser clips an inline <svg> to its box. MathJax draws outside that box: a
+   lone × can sit in a piece 0.036ex wide, and four in chapter 6 were drawn
+   nowhere; and a drawing whose box starts between two pixels lost a sliver off
+   its bottom edge. On every surface, so outside any @media. Only the drawing
+   itself (>): the pieces MathJax nests in one, the straight part of a tall bracket
+   or a long arrow, are cut to length by their own clip. MathJax's rule also sets
+   min-width and min-height: 1px, left out here: the print styles give drawings
+   height: auto, and a 0.036ex piece widened to 1px is then 63px tall.
+   e2e/formula-ink.spec.ts checks the pixels. */
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
 }
 
 article.cnx-module div.equation .equation-number {
@@ -1051,6 +1074,10 @@ article.cnx-module strong {
     padding: 0 10px 10px;
   }
 
+  article.cnx-module aside.example > :is(ol, ul) {
+    padding-right: 10px;
+  }
+
   article.cnx-module aside.note .note-type,
   article.cnx-module aside.example .example-label {
     padding: 8px 10px;
@@ -1082,14 +1109,14 @@ article.cnx-module strong {
    edge moves out and the text stays where it was. Not inside an example, which
    has no side padding of its own: there the edge would move out over the
    example's border, so the room is the padding alone. Room a box already has is
-   kept: a note's or an example's paragraphs have 10-30px of padding, and a
-   list's left padding holds its numbers.
-   Known costs: inside an example, the lines of a list or caption that is a box
-   are narrower and re-wrap, a list's by 6px at its end and a caption's by 12px,
-   6px at each side; the ring is still cut above and below, where what takes
-   focus is on a box's first or last line; a list that becomes a scroll box no
-   longer collapses margins through itself, so it can sit a few pixels taller;
-   and a word too long for its line breaks mid-word.
+   kept: a note's or an example's paragraphs have 10-30px of padding, a list
+   beside an example's paragraphs has as much at its end, and a list's left
+   padding holds its numbers.
+   Known costs: inside an example, the lines of a caption that is a box are 12px
+   narrower and re-wrap, 6px at each side; the ring is still cut above and
+   below, where what takes focus is on a box's first or last line; a list that
+   becomes a scroll box no longer collapses margins through itself, so it can
+   sit a few pixels taller; and a word too long for its line breaks mid-word.
    Screen only, and the reading area only: on paper a scroll box would cut its
    overflow off for good. Ctrl+P prints with print media; the PDFs are made from
    the /print pages under screen media, and those have no reading area. */
@@ -1151,8 +1178,8 @@ article.cnx-module strong {
   /* An example has no side padding (aside.example, above), so in one the
      negative margin would put a box's edge 6px past the example's padding edge,
      over its 2px border and 4px beyond, and maths that overflows the box would
-     paint there. Inside an example the room is the padding alone: the text moves
-     in by it. */
+     paint there. Inside an example the room is the padding alone: a caption's text
+     moves in by it, and a list has its own (aside.example > :is(ol, ul), above). */
   div.reading-content
     article.cnx-module
     aside.example

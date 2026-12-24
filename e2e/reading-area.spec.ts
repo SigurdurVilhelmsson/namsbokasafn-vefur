@@ -142,7 +142,8 @@ const boxesInExamples = (html: string): number => {
 };
 /**
  * The sections with a list or caption that is a box inside an example. An example has no side
- * padding of its own, so there a box's room is padding alone and its text moves in by it.
+ * padding of its own, so there a caption's room is padding alone and its text moves in by it; a
+ * list beside the example's paragraphs has padding like theirs, which holds the ring already.
  */
 const EXAMPLE_BOX_PAGES = sectionsScored(boxesInExamples, 8);
 
@@ -279,6 +280,7 @@ function textLayout(): {
 	runs: { sample: string; box: number[]; inExample: number }[];
 	padding: string[];
 	exampleBoxes: ExampleBox[];
+	exampleLists: number;
 } {
 	const article = document.querySelector('div.reading-content article')!;
 	const origin = article.getBoundingClientRect();
@@ -286,8 +288,11 @@ function textLayout(): {
 	const boxes = [...article.querySelectorAll('p, dd, figcaption, ol, ul')].filter(
 		(el) => getComputedStyle(el).overflowX === 'auto'
 	);
-	// A paragraph in an example keeps its own padding and gets no room: the lists and captions do
-	const inExamples = boxes.filter((el) => el.closest('aside.example') && !el.matches('p'));
+	// A paragraph or a list directly in an example keeps its own padding and gets no room: the
+	// captions do
+	const ownPadding = 'aside.example p, aside.example > :is(ol, ul)';
+	const inExamples = boxes.filter((el) => el.closest('aside.example') && !el.matches(ownPadding));
+	const exampleLists = boxes.filter((el) => el.matches('aside.example > :is(ol, ul)')).length;
 	const holder = (node: Node) => inExamples.findIndex((box) => box.contains(node));
 	const runs: { sample: string; box: number[]; inExample: number }[] = [];
 	const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
@@ -331,7 +336,7 @@ function textLayout(): {
 			bottom: r.bottom - origin.top
 		};
 	});
-	return { runs, padding, exampleBoxes };
+	return { runs, padding, exampleBoxes, exampleLists };
 }
 
 test.describe('Reading area: nothing cut off', () => {
@@ -588,7 +593,7 @@ test.describe('Reading area: a focus ring in a scroll box', () => {
 		expect(found).toEqual([]);
 	});
 
-	test('the room for it moves no text, except inside an example, where the text moves in by it', async ({
+	test('the room for it moves no text, except in a caption in an example, where the text moves in by it', async ({
 		browser
 	}) => {
 		test.setTimeout(480000);
@@ -596,6 +601,7 @@ test.describe('Reading area: a focus ring in a scroll box', () => {
 		const wrong: string[] = [];
 		const roomed = new Set<string>();
 		const inExamples: Record<string, number> = {};
+		let exampleLists = 0;
 		const px = (sides: number[]) => sides.map((v) => v.toFixed(1)).join('/');
 		const off = (a: number, b: number) => Math.abs(a - b) > 0.5;
 		for (const url of ROOM_PAGES) {
@@ -614,6 +620,7 @@ test.describe('Reading area: a focus ring in a scroll box', () => {
 				// Inside an example, which has no side padding of its own: the box keeps its edges, so
 				// it clips inside the example's border, and its text moves in by the room
 				const boxes = withRoom.exampleBoxes;
+				exampleLists += withRoom.exampleLists;
 				expect(withoutRoom.exampleBoxes.length, `${where}: the boxes in examples differ`).toBe(boxes.length);
 				boxes.forEach((box, i) => {
 					const bare = withoutRoom.exampleBoxes[i];
@@ -650,7 +657,8 @@ test.describe('Reading area: a focus ring in a scroll box', () => {
 		}
 		expect(roomed.size, 'no page has a box with room to take out').toBeGreaterThan(0);
 		expect(inExamples.figcaption ?? 0, 'no caption in an example was measured').toBeGreaterThan(0);
-		expect((inExamples.ol ?? 0) + (inExamples.ul ?? 0), 'no list in an example was measured').toBeGreaterThan(0);
+		// These lists are among the text that must not have moved: their room is their own padding
+		expect(exampleLists, 'no list in an example is a box').toBeGreaterThan(0);
 		expect(wrong).toEqual([]);
 		expect(moved).toEqual([]);
 	});
