@@ -75,7 +75,7 @@ article.cnx-module {
    (no utility of that name) they fell through to body's Literata. Reader only: the
    /print pages that the PDFs are made from set no --font-family-base, so there this
    rule's sans fallback would replace the Literata chapter-end pages get from
-   print.css (module pages there already take the fallback of the rule above); they
+   print.css (which also puts module pages back in it, after the rule above); they
    have no reading area, so the rule does not reach them. */
 div.reading-content article.chapter-resource {
   font-family: var(
