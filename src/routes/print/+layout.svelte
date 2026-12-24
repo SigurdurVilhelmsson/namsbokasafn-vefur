@@ -2,23 +2,13 @@
   Print layout — strips all interactive chrome and applies print.css for
   PDF rendering. The /print/* routes exist solely so Playwright can print
   them to file via page.pdf(); they are excluded from sitemap and robots.
+  They run no script (+layout.ts), so nothing can apply a reader's dark theme:
+  app.html's pre-paint script skips /print/, and print.css enforces white.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { browser } from '$app/env';
 
 	let { children }: { children: Snippet } = $props();
-
-	// Force light theme on the document. The root layout's $effect may have
-	// applied dark mode based on user preference; override it for print
-	// regardless. CSS in print.css also enforces white background as a
-	// belt-and-braces safety.
-	$effect(() => {
-		if (browser) {
-			document.documentElement.classList.remove('dark');
-			document.documentElement.setAttribute('data-theme', 'light');
-		}
-	});
 </script>
 
 <svelte:head>

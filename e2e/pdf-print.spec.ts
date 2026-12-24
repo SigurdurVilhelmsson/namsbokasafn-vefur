@@ -12,8 +12,10 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
+import { harvestDests } from '../scripts/lib/pdf-links.js';
 import { printToPdf } from '../scripts/lib/pdf-print.js';
 
 const ORIGIN = 'http://pdf-print.test';
@@ -89,5 +91,45 @@ test.describe('printToPdf waits for every image', () => {
 			/1 of 2 images did not load \(0 failed, 1 still loading\)[\s\S]*still loading after 1 s: http:\/\/pdf-print\.test\/stuck\.png/
 		);
 		expect(existsSync(out)).toBe(false);
+	});
+});
+
+/**
+ * Each print page ends with a hidden block of links to its own anchors, which gives every anchor a
+ * destination in the PDF. Where the text ended flush with its last page, that block fell on a page
+ * of its own: chemistry's chapter 8 had a blank page after it (2026-12-24).
+ */
+test.describe("print.css's hidden link targets", () => {
+	const PRINT_CSS = readFileSync(fileURLToPath(new URL('../static/styles/print.css', import.meta.url)), 'utf-8');
+	// A4 less print.css's margins on the first page (28 mm above, 22 mm below)
+	const PAGE_HEIGHT = '247mm';
+
+	/** Print text that ends flush with its first page, with or without the hidden block after it. */
+	async function printFlushPage(page: Page, targets: string) {
+		await page.route(`${ORIGIN}/**`, (route) =>
+			route.fulfill({
+				contentType: 'text/html',
+				body: `<!doctype html><html><head><style>${PRINT_CSS}</style></head><body><div class="print-document">
+					<article id="sec-1" style="height: ${PAGE_HEIGHT}">Texti</article>${targets}</div></body></html>`
+			})
+		);
+		await page.emulateMedia({ media: 'screen' }); // as generate-pdfs.js prints
+		const out = test.info().outputPath('flush.pdf');
+		await printToPdf(page, `${ORIGIN}/`, out);
+		return PDFDocument.load(readFileSync(out), { updateMetadata: false });
+	}
+
+	const TARGETS = '<div class="toc-anchor-targets" aria-hidden="true"><a href="#sec-1">·</a></div>';
+
+	test('control: text that fills one page prints one page', async ({ page }) => {
+		expect((await printFlushPage(page, '')).getPageCount()).toBe(1);
+	});
+
+	test('add no page after text that ends flush with the last one', async ({ page }) => {
+		expect((await printFlushPage(page, TARGETS)).getPageCount()).toBe(1);
+	});
+
+	test('still give the anchor a destination', async ({ page }) => {
+		expect([...harvestDests(await printFlushPage(page, TARGETS)).keys()]).toEqual(['sec-1']);
 	});
 });

@@ -35,6 +35,26 @@ function glossIndexOf(term: string): number {
 	return i;
 }
 
+describe('sortGlossaryTerms', () => {
+	// The order needs a runtime with Icelandic collation: Node has it, Chromium does not
+	// (it sorts á and æ with a, ó and ö with o), so the print pages sort only in Node.
+	it('sorts in Icelandic order', () => {
+		const shuffled = ['örvun', 'þynning', 'ál', 'zeólít', 'afoxun', 'æting', 'óson', 'atóm', 'orka'];
+		const order = sortGlossaryTerms(shuffled.map((term) => ({ term, definition: '' })));
+		expect(order.map((t) => t.term)).toEqual([
+			'afoxun',
+			'atóm',
+			'ál',
+			'orka',
+			'óson',
+			'zeólít',
+			'þynning',
+			'æting',
+			'örvun'
+		]);
+	});
+});
+
 describe('extractDataEnKey', () => {
 	it('reads the attribute and lowercases it', () => {
 		expect(extractDataEnKey(' id="term-00001" class="term" data-en="Formula Mass"')).toBe(
@@ -133,10 +153,17 @@ describe('linkGlossaryTerms', () => {
 		expect(out.match(/class="glossary-link"/g)).toHaveLength(1);
 	});
 
-	it('emits a hidden anchor target for each linked term', () => {
+	it('gives each link its own target', () => {
 		const n = glossIndexOf('mól');
 		const out = linkGlossaryTerms('<p><dfn class="term" data-en="mole">mól</dfn></p>', index);
-		expect(out).toContain(`<span id="gloss-${n}"></span>`);
+		expect(out).toContain(`<a class="glossary-link" id="gloss-${n}" href="#gloss-${n}">`);
+	});
+
+	// A hidden block of targets after the section fell on a page of its own where the
+	// section's text ended flush with the page.
+	it('adds nothing after the section', () => {
+		const out = linkGlossaryTerms('<article><dfn class="term">mól</dfn></article>', index);
+		expect(out).toMatch(/<\/article>$/);
 	});
 });
 
