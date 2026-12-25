@@ -168,7 +168,9 @@ deploy.
    ```
 
    Only `the backup matches the live build: <folder>` passes. The folder's name
-   holds the date and the version of the live build it copies. To roll back,
+   holds the date and the version of the live build it copies. The PDFs in
+   `downloads/` are not in it, and the script says so: no deploy touches them,
+   and the rollback below leaves them as they are. To roll back,
    copy that folder over `/var/www/namsbokasafn-vefur/build` with one rsync,
    run on the server. Keep the trailing slash on the folder, or the backup lands
    inside `build/`, and add `-n` first to see what it would copy:
@@ -401,8 +403,8 @@ lane checklist above puts them in order, with a runnable command for each
    publish new content (`node scripts/sync-content.js --source ../namsbokasafn-efni <book>`,
    and only when no hold stands; see `CLAUDE.md`, Current Development Status).
 2. **Back up the live build** on the server, so it can be restored with one rsync:
-   `cp -a /var/www/namsbokasafn-vefur/build ~/backups/namsbokasafn-build-<date>-v<version>`,
-   then compare file counts and checksums with the live copy.
+   `ssh siggi@kvenno.app 'bash -s' < scripts/backup-live-build.sh`. It leaves out
+   the PDFs in `downloads/` and compares file counts and checksums with the live copy.
 3. **Dry run** `scripts/deploy.js` (below) and read every deleted path.
 4. **Diff the sitemaps**: `curl -s https://namsbokasafn.is/sitemap.xml` against
    `build/sitemap.xml`. Any URL that disappears must be expected. The sitemap lists
