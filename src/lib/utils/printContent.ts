@@ -21,6 +21,42 @@ export function markMachineTranslated(articleHtml: string, reviewed: boolean): s
 	return articleHtml.replace(/(<article\b[^>]*\bclass=")/i, '$1mt-content ');
 }
 
+/**
+ * Puts each question that ends an example ('Prófaðu þekkingu þína') in a `div.check-knowledge`, from
+ * its title to its answer, so print.css can keep it on one page and let a page end before it.
+ * efni writes the title, the question and the answer as children of the example, beside the problem
+ * and the solution. The solution's title ('Lausn') is the same `p.para-title`, and only the answer
+ * has a class of its own, so a question starts at the last title before its answer.
+ */
+export function wrapExampleQuestions(html: string): string {
+	// The asides open at each point: the last title in each, and where the question starts that it answers
+	const open: { example: boolean; title?: number; answers?: number }[] = [];
+	const inserts = new Map<number, string>();
+	const insert = (at: number, tag: string) => inserts.set(at, (inserts.get(at) ?? '') + tag);
+	for (const { 0: tag, 1: name, index } of html.matchAll(/<(\/?aside|p)\b[^>]*>/gi)) {
+		const parent = open.at(-1);
+		if (name === 'p') {
+			if (parent && hasClass(tag, 'para-title')) parent.title = index;
+		} else if (name === 'aside') {
+			const answers = parent?.example && hasClass(tag, 'check-knowledge-answer') ? parent.title : undefined;
+			if (answers !== undefined) parent!.title = undefined;
+			open.push({ example: hasClass(tag, 'example'), answers });
+		} else {
+			const answers = open.pop()?.answers;
+			if (answers === undefined) continue;
+			insert(answers, '<div class="check-knowledge">');
+			insert(index + tag.length, '</div>'); // where the next question may start
+		}
+	}
+	let wrapped = '';
+	let from = 0;
+	for (const [at, tags] of inserts) {
+		wrapped += html.slice(from, at) + tags;
+		from = at;
+	}
+	return wrapped + html.slice(from);
+}
+
 const attrPatterns = new Map<string, RegExp>();
 
 /**
