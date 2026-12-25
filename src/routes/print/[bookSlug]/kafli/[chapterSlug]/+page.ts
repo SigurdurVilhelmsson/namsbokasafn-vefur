@@ -7,7 +7,7 @@ import {
 	getSectionPath
 } from '$lib/utils/contentLoader';
 import { books, getBook } from '$lib/types/book';
-import { extractArticle, markMachineTranslated } from '$lib/utils/printContent';
+import { extractArticle, markMachineTranslated, wrapExampleQuestions } from '$lib/utils/printContent';
 import { loadGlossaryTerms, loadLinkedSections } from '$lib/utils/printLoaders';
 import { linkExercisesToAnswers } from '$lib/utils/printAnswers';
 import { scopeFootnoteBackLinks } from '$lib/utils/printFootnotes';
@@ -75,7 +75,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
 			blocks.push({
 				title: section.title,
 				type: section.type ?? 'section',
-				content: markMachineTranslated(article, section.reviewed ?? false),
+				content: markMachineTranslated(wrapExampleQuestions(article), section.reviewed ?? false),
 				reviewed: section.reviewed ?? false
 			});
 		}

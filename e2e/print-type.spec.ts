@@ -10,6 +10,9 @@
  * The type's size depends on the page's width too. Where anything is wider than the page area,
  * page.pdf() shrinks the whole print to fit it, with no warning: a web address in a footnote of
  * §2.2 that did not break printed all of chapter 2 at 92% of its size, and at 82% in Literata.
+ *
+ * And a book is often copied in black and white, where the accent's amber is a pale grey: 2.9:1 on
+ * the paper and 2.5:1 in an example's box. That carries a large heading, not the small text.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -28,9 +31,10 @@ interface Toc {
 
 /**
  * The /print page of the first synced chapter that has a summary, the one of that book's
- * appendices, and all of that book's: every chapter's and its glossary's, and the appendices'
+ * appendices, all of that book's (every chapter's and its glossary's, and the appendices'), and
+ * the ones that are not a chapter's: the cover with the contents, the colophon and the glossary
  */
-function printPages(): { chapter?: string; appendices?: string; all: string[] } {
+function printPages(): { chapter?: string; appendices?: string; all: string[]; rest: string[] } {
 	for (const slug of syncedBooks()) {
 		const toc = JSON.parse(readFileSync(join(CONTENT, slug, 'toc.json'), 'utf-8')) as Toc;
 		const urlOf = (c: { number: number }) => `/print/${slug}/kafli/${String(c.number).padStart(2, '0')}/`;
@@ -41,10 +45,11 @@ function printPages(): { chapter?: string; appendices?: string; all: string[] } 
 		return {
 			chapter: urlOf(chapter),
 			appendices,
-			all: [...toc.chapters!.map(urlOf), ...(appendices ? [appendices] : []), ...glossaries]
+			all: [...toc.chapters!.map(urlOf), ...(appendices ? [appendices] : []), ...glossaries],
+			rest: ['bok', 'colophon', ...(toc.glossary ? ['ordabok'] : [])].map((route) => `/print/${slug}/${route}/`)
 		};
 	}
-	return { all: [] };
+	return { all: [], rest: [] };
 }
 
 const PAGES = printPages();
@@ -83,6 +88,52 @@ async function fontsDrawn(page: Page, selector: string): Promise<string[]> {
 	const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
 	return fonts.map((font) => font.familyName);
 }
+
+/**
+ * The small text that is paler than WCAG's 4.5:1 on the ground it stands on, as '<class or tag> <colour>',
+ * with its contrast and a sample. Small is under 14pt in bold and 18pt otherwise, by the size of the
+ * text a raised or lowered character belongs to
+ */
+const paleSmallText = (page: Page) =>
+	page.evaluate(() => {
+		const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+		const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+		const rgba = (colour: string) => {
+			ctx.clearRect(0, 0, 1, 1);
+			ctx.fillStyle = colour;
+			ctx.fillRect(0, 0, 1, 1);
+			return [...ctx.getImageData(0, 0, 1, 1).data];
+		};
+		const luminance = (colour: string) => {
+			const [r, g, b] = rgba(colour).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		};
+		const ground = (el: Element | null): string => {
+			for (; el; el = el.parentElement) {
+				const { backgroundColor } = getComputedStyle(el);
+				if (rgba(backgroundColor)[3] === 255) return backgroundColor;
+			}
+			return '#fff';
+		};
+		const pale: Record<string, { contrast: number; sample: string }> = {};
+		let read = 0;
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const text = node.textContent!.trim();
+			const el = node.parentElement!;
+			if (!text || el.closest('svg, math, script, style, .toc-anchor-targets') || !el.checkVisibility()) continue;
+			read++;
+			const { color, fontWeight } = getComputedStyle(el);
+			const size = parseFloat(getComputedStyle(el.closest(':not(sup, sub, sup *, sub *)')!).fontSize) * 0.75;
+			if (size >= 18 || (size >= 14 && Number(fontWeight) >= 700)) continue;
+			const [lighter, darker] = [luminance(color), luminance(ground(el))].sort((a, b) => b - a);
+			const contrast = (lighter + 0.05) / (darker + 0.05);
+			if (contrast < 4.5) {
+				pale[`${el.className || el.tagName.toLowerCase()} ${color}`] ??= { contrast: Number(contrast.toFixed(2)), sample: text.slice(0, 40) };
+			}
+		}
+		return { read, pale };
+	});
 
 const SECTION_HEADING = 'article.cnx-module section[id]:not(.footnotes) > h2';
 
@@ -130,6 +181,18 @@ test.describe("The PDFs' type", () => {
 			if (width > PAGE_AREA.width) tooWide[url] = width;
 		}
 		expect(tooWide).toEqual({});
+	});
+
+	test('is dark enough where it is small to read in black and white', async ({ page }) => {
+		test.skip(!PAGES.chapter, 'no synced chapter has a summary');
+		const pale: Record<string, unknown> = {};
+		for (const url of [PAGES.chapter!, ...(PAGES.appendices ? [PAGES.appendices] : []), ...PAGES.rest]) {
+			await openPrintPage(page, url);
+			const found = await paleSmallText(page);
+			expect(found.read, `${url} has no text`).toBeGreaterThan(0);
+			if (Object.keys(found.pale).length) pale[url] = found.pale;
+		}
+		expect(pale).toEqual({});
 	});
 
 	for (const [label, chapterEnd, section] of [
