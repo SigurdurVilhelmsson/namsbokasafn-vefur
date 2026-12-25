@@ -2487,9 +2487,16 @@ figure[data-figure-review]::before {
    * IMAGES AND FIGURES
    * ---------------------------------------- */
 
+  /* The height leaves room on an A4 page (25.7cm inside the margins) for a figure's
+     badge and caption, also in the largest text size and with the dark theme's card.
+     Without it, a tall picture took the column's width and more than a page, so its
+     badge or caption printed on another page. The width is still the column's, so
+     `contain` keeps the picture's shape inside a box that is now too wide for it. */
   img {
     max-width: 100% !important;
     height: auto !important;
+    max-height: 20cm;
+    object-fit: contain;
     page-break-inside: avoid;
   }
 
