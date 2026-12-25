@@ -389,9 +389,8 @@ run shows it wrong.
     Keep `$before` until the release has been live for a while. To roll back,
     restore the backup from step 8 (the train checklist's step 6 shows how).
 
-The PDFs are not part of this. They ship separately (see "Refreshing the
-PDFs"), and not before their links into the reader are fixed (CLAUDE.md,
-Known, not fixed).
+The PDFs are not part of this, and new content puts them out of date: make them
+again and upload them after the deploy (see "Refreshing the PDFs").
 
 ## Before you deploy
 
@@ -518,12 +517,30 @@ churn above.
 ### Refreshing the PDFs
 
 PDFs are regenerated only when content changes warrant it (needs Chromium;
-set `PDF_CHROMIUM_PATH` to use a system browser):
+set `PDF_CHROMIUM_PATH` to use a system browser). `npm run pdfs` makes them from
+the checkout's own `static/content/` and writes them to
+`static/downloads/<book>/`. That content must be what is live, which is the
+deploy lane's copy. Upload from the checkout that made them, dry run first:
 
 ```bash
-npm run build:full       # pdfs + build
-rsync -az --no-times --checksum build/downloads/ siggi@kvenno.app:/var/www/namsbokasafn-vefur/build/downloads/
+book=efnafraedi-2e
+npm run pdfs -- --book $book
+
+# Lists what it would send. Changes nothing.
+rsync -az --no-times --checksum --dry-run --itemize-changes \
+  --include="/$book/" --include="/$book/*" --exclude='*' \
+  static/downloads/ siggi@kvenno.app:/var/www/namsbokasafn-vefur/build/downloads/
+
+# Read the list, then upload.
+rsync -az --no-times --checksum \
+  --include="/$book/" --include="/$book/*" --exclude='*' \
+  static/downloads/ siggi@kvenno.app:/var/www/namsbokasafn-vefur/build/downloads/
 ```
+
+Upload from `static/downloads/`, not from `build/downloads/`: that is the copy
+the last `npm run build` made, so it can hold an older set (on 2026-12-25 the
+main checkout's was from November). The filters send that one book's folder and
+nothing else that lies beside it.
 
 Every deploy goes through `scripts/deploy.js`, which excludes `downloads/`
 and therefore never touches `/downloads/` — PDF refreshes are always this
