@@ -357,6 +357,21 @@ article.cnx-module figure[data-figure-review]::before {
   border-color: #6b6b6b;
   color: #444;
   font-size: 7.5pt;
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+/* The badge lies on the figure's own padding, not in a box above the picture. In
+   an example longer than a page every break is against a rule, and Chromium broke
+   between the two: Mynd 12.10's badge stood at the foot of one page and its
+   picture on the next, and a link to the figure opened at the badge. It does not
+   break inside padding, so the figure now moves whole. The padding is as tall as
+   the badge (its line, padding and border) and its margin, so nothing else moves.
+   The second selector outranks content.css's padding for a figure in a note. */
+article.cnx-module figure[data-figure-review],
+article.cnx-module aside.note figure[data-figure-review] {
+  position: relative;
+  padding-top: calc(1.5 * 7.5pt + 0.25rem + 2px + 0.5rem);
 }
 
 /* Table caption matches the figure caption (serif italic, left, below table). */

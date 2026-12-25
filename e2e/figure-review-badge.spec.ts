@@ -21,7 +21,9 @@
  * any other figure.
  */
 
+import { PDFDocument } from 'pdf-lib';
 import { test, expect, type Page } from '@playwright/test';
+import { harvestDests } from '../scripts/lib/pdf-links.js';
 import { sectionsContaining } from './helpers/content-fixtures';
 
 const BADGE = '"Vélþýtt"';
@@ -176,5 +178,75 @@ test.describe('Figure review badge — PDF route', () => {
 			background: await badgeStyle(page, id, 'background-color'),
 			color: await badgeStyle(page, id, 'color')
 		}).toEqual({ content: BADGE, background: 'rgba(0, 0, 0, 0)', color: 'rgb(68, 68, 68)' });
+	});
+
+	/** The print page of SECTION's chapter, for its stylesheets, with `html` in place of its content */
+	async function openPrintPageWith(page: Page, html: string) {
+		const [, book, , chapter] = SECTION.split('/');
+		await page.emulateMedia({ media: 'screen' });
+		await page.route(/\/content\/.*\.(svg|png|jpe?g|webp)$/i, (route) => route.abort()); // not needed here
+		await page.goto(`/print/${book}/kafli/${chapter}/`);
+		await page.evaluate((content) => (document.body.innerHTML = content), html);
+		await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));
+	}
+
+	const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200"/></svg>')}`;
+	const badgedFigure = (id: string) =>
+		`<figure id="${id}" data-figure-number="1.1" data-figure-review="mt-preview"><img id="${id}-picture" src="${PICTURE}" alt="" />
+		<figcaption><span class="figure-label">Mynd 1.1</span> Texti</figcaption></figure>`;
+
+	/**
+	 * An example is kept whole, and so is each figure in it. One longer than a page has to break
+	 * somewhere, and the break fell between a figure's badge and its picture: Mynd 12.10's badge stood
+	 * at the foot of one page and its picture on the next, where a link to the figure did not open
+	 * (chemistry, 2026-12-24). The link opens where the figure's box starts, which is at the badge.
+	 */
+	test("the badge is on the picture's page, wherever the page ends in an example", async ({ page }) => {
+		// An example per height of what stands above the figure, each from the top of a page (964 px)
+		const heights = Array.from({ length: 24 }, (_, i) => 500 + i * 20);
+		const examples = heights.map(
+			(height) => `<section style="break-before: page"><aside class="example">
+				<p class="example-label">Dæmi</p><div style="height: ${height / 2}px"></div><div style="height: ${height / 2}px"></div>
+				${badgedFigure(`above-${height}`)}<p>Texti</p><div style="height: 300px"></div></aside></section>`
+		);
+		const targets = heights.flatMap((height) => [`above-${height}`, `above-${height}-picture`]);
+		await openPrintPageWith(
+			page,
+			`<article class="cnx-module"><main>${examples.join('')}</main></article>
+			<div class="toc-anchor-targets">${targets.map((id) => `<a href="#${id}">·</a>`).join('')}</div>`
+		);
+		const dests = harvestDests(await PDFDocument.load(await page.pdf({ format: 'A4', preferCSSPageSize: true })));
+		const pageOf = (id: string) => dests.get(id)!.pageIndex;
+
+		// The page's end falls above, inside and below the figure
+		const starts = heights.map((height, i) => pageOf(`above-${height}`) - (i ? pageOf(`above-${heights[i - 1]}`) : 0));
+		expect(new Set(starts.slice(1)).size).toBeGreaterThan(1);
+		expect(heights.filter((height) => pageOf(`above-${height}`) !== pageOf(`above-${height}-picture`))).toEqual([]);
+	});
+
+	test('the badge stands above the picture, in the text, in an example and in a note', async ({ page }) => {
+		const figures = {
+			text: badgedFigure('text'),
+			example: `<aside class="example">${badgedFigure('example')}</aside>`,
+			note: `<aside class="note note-chemistry">${badgedFigure('note')}</aside>`
+		};
+		await openPrintPageWith(
+			page,
+			`<article class="cnx-module"><main><section>${Object.values(figures).join('')}</section></main></article>`
+		);
+		const gaps = await page.evaluate(
+			(ids) =>
+				Object.fromEntries(
+					ids.map((id) => {
+						const room =
+							document.getElementById(`${id}-picture`)!.getBoundingClientRect().top -
+							document.getElementById(id)!.getBoundingClientRect().top;
+						return [id, room - parseFloat(getComputedStyle(document.getElementById(id)!, '::before').height)];
+					})
+				),
+			Object.keys(figures)
+		);
+		// The badge's own margin: half a rem
+		for (const [place, gap] of Object.entries(gaps)) expect(gap, place).toBeGreaterThan(5);
 	});
 });
