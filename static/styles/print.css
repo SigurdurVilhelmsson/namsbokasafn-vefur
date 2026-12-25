@@ -358,7 +358,9 @@ article.cnx-module figure[data-figure-review]::before {
   color: #444;
   font-size: 7.5pt;
   position: absolute;
-  inset: 0 0 auto;
+  /* Not at the very top: in a print scaled by a hair (anything a hair too wide does
+     that), a badge at the top of a page left a sliver at the foot of the one before. */
+  inset: 1px 0 auto;
 }
 
 /* The badge lies on the figure's own padding, not in a box above the picture. In

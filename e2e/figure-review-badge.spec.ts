@@ -21,7 +21,7 @@
  * any other figure.
  */
 
-import { PDFDocument } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFName, decodePDFRawStream, type PDFPage, type PDFRawStream } from 'pdf-lib';
 import { test, expect, type Page } from '@playwright/test';
 import { harvestDests } from '../scripts/lib/pdf-links.js';
 import { sectionsContaining } from './helpers/content-fixtures';
@@ -222,6 +222,37 @@ test.describe('Figure review badge — PDF route', () => {
 		const starts = heights.map((height, i) => pageOf(`above-${height}`) - (i ? pageOf(`above-${heights[i - 1]}`) : 0));
 		expect(new Set(starts.slice(1)).size).toBeGreaterThan(1);
 		expect(heights.filter((height) => pageOf(`above-${height}`) !== pageOf(`above-${height}-picture`))).toEqual([]);
+	});
+
+	/** What Chromium draws on a page of a PDF, as PDF operators */
+	const drawing = (page: PDFPage) => {
+		const contents = page.doc.context.lookup(page.node.get(PDFName.of('Contents')));
+		const streams = contents instanceof PDFArray ? contents.asArray().map((ref) => page.doc.context.lookup(ref)) : [contents];
+		return streams
+			.map((stream) => new TextDecoder('latin1').decode(decodePDFRawStream(stream as PDFRawStream).decode()))
+			.join('\n');
+	};
+
+	/**
+	 * A print with something a hair too wide is scaled by a hair (chapters 5 and 16: 0.0025%), and a
+	 * badge at the very top of a page was then drawn on the page before as well: a short dash above
+	 * the footer of 14 pages, at some zoom levels (2026-12-25).
+	 */
+	test('the badge is drawn on its own page alone, in a print that is scaled a little', async ({ page }) => {
+		// Each figure is pushed to the top of the page after its section's first
+		const sections = Array.from(
+			{ length: 12 },
+			(_, i) => `<section style="break-before: page"><div style="height: ${700 + i * 7}px"></div>${badgedFigure(`pushed-${i}`)}</section>`
+		);
+		await openPrintPageWith(
+			page,
+			`<article class="cnx-module"><main><div style="width: calc(100% + 0.02px); height: 4px"></div>${sections.join('')}</main></article>`
+		);
+		const doc = await PDFDocument.load(await page.pdf({ format: 'A4', preferCSSPageSize: true }));
+		const pages = doc.getPages().map(drawing);
+		expect(pages[1], 'the print is not scaled').not.toMatch(/\b3\.125 0 0 3\.125 /);
+		// The badge's border, #6b6b6b, which nothing else on these pages has
+		expect(pages.filter((operators) => operators.includes('.4196 .4196 .4196 rg'))).toHaveLength(sections.length);
 	});
 
 	test('the badge stands above the picture, in the text, in an example and in a note', async ({ page }) => {
