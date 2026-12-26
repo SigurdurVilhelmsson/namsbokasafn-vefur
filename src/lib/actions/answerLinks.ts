@@ -14,8 +14,9 @@
  * gets an 'Æfing' button instead.
  *
  * On every page it is mounted on (section, appendix, answer key), arriving with a hash
- * scrolls the element with that id smoothly to the centre 100 ms after mount and
- * highlights it for 2 s, whatever the element is.
+ * scrolls smoothly to the element with that id 100 ms after mount and highlights it for
+ * 2 s, whatever the element is: to the centre if it fits the window, else to its top. It
+ * scrolls once more if the book's fonts come in afterwards and move the element.
  */
 
 import { browser } from '$app/env';
@@ -31,6 +32,45 @@ export interface AnswerLinksOptions {
 	chapterNumber?: number;  // Chapter number for answer key URLs
 	/** On an answer key: the slug of the chapter's (first) exercises page, from the table of contents */
 	exercisesSlug?: string;
+}
+
+/**
+ * Where in the window to put an element a hash names: in the middle if it fits between the
+ * header and the bottom corner controls (html's scroll-padding), else at the top. Centred, an
+ * element that does not fit loses its first lines: a worked example its title, a sub-section
+ * its heading and half its text.
+ */
+function blockForTarget(target: HTMLElement): 'center' | 'start' {
+	const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(document.documentElement);
+	const room = window.innerHeight - (parseFloat(scrollPaddingTop) || 0) - (parseFloat(scrollPaddingBottom) || 0);
+	return target.getBoundingClientRect().height > room ? 'start' : 'center';
+}
+
+/** What a reader who scrolls for themselves does first */
+const READER_MOVES = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+
+/**
+ * Scroll to the element a hash names, and again once the fonts are in if they moved it: text
+ * set in the fallback font wraps differently (§6.2's Dæmi 6.4 stands 715 px lower on a phone
+ * in Literata), and a scroll under way keeps the place it set out for. A reader who has
+ * scrolled meanwhile is left where they are.
+ */
+function scrollToTarget(target: HTMLElement) {
+	const place = () => target.getBoundingClientRect().top + window.scrollY;
+	const scroll = () => target.scrollIntoView({ behavior: scrollBehavior(), block: blockForTarget(target) });
+
+	const aimedAt = place();
+	scroll();
+
+	const readerMoved = new AbortController();
+	const { signal } = readerMoved;
+	for (const type of READER_MOVES) {
+		window.addEventListener(type, () => readerMoved.abort(), { passive: true, signal });
+	}
+	document.fonts?.ready.then(() => {
+		if (!signal.aborted && target.isConnected && Math.abs(place() - aimedAt) >= 1) scroll();
+		readerMoved.abort(); // the listeners go
+	});
 }
 
 /**
@@ -361,7 +401,7 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 			if (targetElement) {
 				// Scroll to element
 				setTimeout(() => {
-					targetElement.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+					scrollToTarget(targetElement);
 					targetElement.classList.add('answer-link-highlight');
 					setTimeout(() => {
 						targetElement.classList.remove('answer-link-highlight');
