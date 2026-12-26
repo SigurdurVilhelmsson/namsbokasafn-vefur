@@ -805,6 +805,13 @@
 		followLink(el, href, index);
 	}
 
+	/** Scroll to an element on the page shown, unless all of it is in view */
+	function bringIntoView(el: HTMLElement) {
+		const rect = el.getBoundingClientRect();
+		const view = readingView();
+		if (rect.top < view.top || rect.bottom > view.bottom) el.scrollIntoView({ block: 'start' });
+	}
+
 	/**
 	 * Follow an in-content link to an element on a page (S11.2, CODE-10). SvelteKit ignores a
 	 * click on a link whose hash equals the one it last saw, and the pager's turns rewrite the
@@ -826,9 +833,7 @@
 		if (index !== current) showPage(index, { keepHash: true });
 		// showPage parked the content top under the header: a target lower on a tall page, or on
 		// the page already shown, comes into view
-		const rect = el.getBoundingClientRect();
-		const view = readingView();
-		if (rect.top < view.top || rect.bottom > view.bottom) el.scrollIntoView({ block: 'start' });
+		bringIntoView(el);
 		// The link itself may now be on a hidden page (S9.2, UI-01)
 		keepFocusOnPage();
 	}
@@ -1079,6 +1084,10 @@
 			calibrate();
 			// calibrate() re-splits, and a re-split can fail
 			if (signal.aborted) return;
+			// Last, once nothing above moves the page again: the element the address names may stand
+			// below the window on a page taller than it. One that starts the page is left as it is,
+			// with the page's top where a turn puts it
+			if (target && !target.contains(shownAnchor())) bringIntoView(target);
 
 			// Late-loading images change heights — recompute around them
 			root.addEventListener('load', () => scheduleRecompute(), { capture: true, signal });

@@ -1218,6 +1218,32 @@ describe('position, address and links (S11.2)', () => {
 		expect(window.location.hash).toBe('#sub-0-p-1');
 	});
 
+	it('brings the target of the address into view when it stands below the window on its page', async () => {
+		const c = withIds();
+		const block = c.querySelector<HTMLElement>('#p-1-0')!;
+		block.innerHTML = 'x <span id="low">y</span>';
+		const low = block.querySelector<HTMLElement>('#low')!;
+		low.getBoundingClientRect = () => ({ top: 900, bottom: 930, height: 30 }) as DOMRect;
+		const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+		history.replaceState(null, '', '#low');
+		open(c);
+		await settle();
+		expect(label()).toBe('Hluti 2 af 3 · Síða 1 af 2');
+		expect(scrolled.mock.contexts).toEqual([low]);
+	});
+
+	it('leaves a page the address opens at its top, where a turn puts it, when the target starts the page', async () => {
+		const c = withIds();
+		// Taller than the window, so its end is out of view
+		c.querySelector<HTMLElement>('#p-0-1')!.dataset.h = '900';
+		const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+		history.replaceState(null, '', '#p-0-1');
+		open(c);
+		await settle();
+		expect(label()).toBe('Hluti 1 af 3 · Síða 2 af 3');
+		expect(scrolled).not.toHaveBeenCalled();
+	});
+
 	it('says which hashes are its page addresses, for the switch to scrolling', async () => {
 		const { pager } = open(withIds());
 		await settle();

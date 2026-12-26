@@ -1476,6 +1476,36 @@ test.describe('The way out and the section end (S9.3)', () => {
 		await expect(page.getByRole('button', { name: 'Merkja kafla sem lesinn' })).toBeVisible();
 	});
 
+	// While the pager has the section, answerLinks leaves an address's target to it; one that fails
+	// on arrival gives the section, and the target, back to scrolling
+	test('a pager that fails on arrival still leaves the reader at the target of the address', async ({ page }) => {
+		await forcePagerFailure(page);
+		await page.goto(`${SECTION}?lestur=skrun`); // scrolled, to pick a target from
+		await expect(page.locator('.reading-content article')).toBeVisible();
+		const id = await page.evaluate(() => {
+			const far = [...document.querySelectorAll<HTMLElement>('.reading-content p[id]')].filter((el) => {
+				const { top, bottom } = el.getBoundingClientRect();
+				const fits = bottom - top < innerHeight / 2;
+				return fits && top > 2 * innerHeight && bottom + innerHeight < document.documentElement.scrollHeight;
+			});
+			return far.at(-1)?.id ?? null;
+		});
+		test.skip(!id, 'No paragraph with an id two windows down');
+		const failed = page.waitForEvent('console', (m) => m.text().startsWith('Paged mode init failed'));
+		await page.goto('about:blank');
+		await page.goto(`${SECTION}#${id}`);
+		await failed;
+		await expect(page.locator('[data-paged-section]')).toHaveCount(0);
+		// In the middle, where a scrolled section shows a target that fits (hash-target.spec.ts). In
+		// view would say nothing: the browser keeps the page the pager had shown when it failed
+		const offCentre = () =>
+			page.evaluate((id) => {
+				const { top, bottom } = document.getElementById(id)!.getBoundingClientRect();
+				return Math.abs((top + bottom) / 2 - innerHeight / 2);
+			}, id!);
+		await expect.poll(offCentre, { message: 'the target, from the middle of the window' }).toBeLessThan(5);
+	});
+
 	// CODE-07: scrolled mode's continue-reading code ran under the pager. Every page turn
 	// scrolls, so the reader store rewrote itself on each one (the race that flaked
 	// data-erase.spec.ts), and leaving saved a scroll position whose percentage measured the

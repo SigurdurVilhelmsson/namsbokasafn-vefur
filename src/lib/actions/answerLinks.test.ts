@@ -114,19 +114,25 @@ describe("answerLinks — arriving at a page with a '#'", () => {
 		window.location.hash = '';
 	});
 
-	/** Arrives at '#fs-id1', a target of this height, and runs the action up to its scroll */
-	function arrive(height: number) {
+	/**
+	 * Arrives at '#fs-id1', a target of this height, and runs the action up to its scroll; with a
+	 * mark, in a section the pager has (data-paged-section on the content wrapper)
+	 */
+	function arrive(height: number, mark?: string) {
 		const target = document.createElement('aside');
 		target.id = 'fs-id1';
 		const box = { height, top: 5611 };
 		target.getBoundingClientRect = () => ({ ...box }) as DOMRect;
 		const node = document.createElement('div');
 		node.append(target);
-		document.body.append(node);
+		const wrapper = document.createElement('div');
+		if (mark) wrapper.setAttribute('data-paged-section', mark);
+		wrapper.append(node);
+		document.body.append(wrapper);
 		window.location.hash = '#fs-id1';
 		answerLinks(node, { bookSlug: 'efnafraedi-2e', chapterSlug: '06', sectionSlug: '6-2-likan-bohrs' });
 		vi.advanceTimersByTime(100);
-		return { target, box };
+		return { target, box, wrapper };
 	}
 
 	/** Where the action asks the browser to put a target of this height */
@@ -196,6 +202,62 @@ describe("answerLinks — arriving at a page with a '#'", () => {
 			box.top = 0;
 			await fontsIn();
 			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		});
+
+		it('leaves the page alone when the section has begun to page meanwhile', async () => {
+			const { box, wrapper } = arrive(1062);
+			wrapper.setAttribute('data-paged-section', 'pending');
+			box.top = 6326;
+			await fontsIn();
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	// The pager opens the target's page itself. A smooth scroll still moving when it does carries
+	// the page past the place it jumps to
+	describe('in a section the pager has', () => {
+		/** What a MutationObserver saw is delivered in a microtask */
+		const seen = () => Promise.resolve();
+
+		it.each(['pending', 'ready', 'end'])('leaves the scrolling to the pager (%s)', (mark) => {
+			arrive(1062, mark);
+			expect(scrollIntoView).not.toHaveBeenCalled();
+		});
+
+		it('still highlights the target', () => {
+			const { target } = arrive(1062, 'pending');
+			expect(target.classList).toContain('answer-link-highlight');
+		});
+
+		it('scrolls to the target when the pager fails on arrival, since the section then scrolls', async () => {
+			const { wrapper } = arrive(1062, 'pending');
+			wrapper.removeAttribute('data-paged-section');
+			await seen();
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		});
+
+		it('leaves that section to a reader who has moved it', async () => {
+			const { wrapper } = arrive(1062, 'pending');
+			window.dispatchEvent(new Event('wheel'));
+			wrapper.removeAttribute('data-paged-section');
+			await seen();
+			expect(scrollIntoView).not.toHaveBeenCalled();
+		});
+
+		it('leaves the reader where they are when a pager that had shown its page fails later', async () => {
+			const { wrapper } = arrive(1062, 'ready');
+			wrapper.removeAttribute('data-paged-section');
+			await seen();
+			expect(scrollIntoView).not.toHaveBeenCalled();
+		});
+
+		it('and when it showed its page only after the arrival', async () => {
+			const { wrapper } = arrive(1062, 'pending');
+			wrapper.setAttribute('data-paged-section', 'ready');
+			await seen();
+			wrapper.removeAttribute('data-paged-section');
+			await seen();
+			expect(scrollIntoView).not.toHaveBeenCalled();
 		});
 	});
 });
