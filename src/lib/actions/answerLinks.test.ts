@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { answerLinks } from './answerLinks';
 
 /** An .eoc-exercise element; omit `hasAnswer` to simulate a pre-re-render page. */
@@ -88,5 +88,114 @@ describe('answerLinks — addresses in their final form (SEO PR 3)', () => {
 
 	it("falls back to the chapter's {n}-exercises page when the page names none", () => {
 		expect(runOnAnswerKey(['a'])).toEqual(['/edlisfraedi-2e/kafli/04/4-exercises/#a']);
+	});
+});
+
+describe("answerLinks — arriving at a page with a '#'", () => {
+	const scrollIntoView = vi.fn();
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.stubGlobal('innerHeight', 664);
+		// app.css's scroll-padding: the header above, the corner controls below
+		vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+			scrollPaddingTop: '80px',
+			scrollPaddingBottom: '80px'
+		} as CSSStyleDeclaration);
+		Element.prototype.scrollIntoView = scrollIntoView;
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+		scrollIntoView.mockReset();
+		document.body.replaceChildren();
+		window.location.hash = '';
+	});
+
+	/** Arrives at '#fs-id1', a target of this height, and runs the action up to its scroll */
+	function arrive(height: number) {
+		const target = document.createElement('aside');
+		target.id = 'fs-id1';
+		const box = { height, top: 5611 };
+		target.getBoundingClientRect = () => ({ ...box }) as DOMRect;
+		const node = document.createElement('div');
+		node.append(target);
+		document.body.append(node);
+		window.location.hash = '#fs-id1';
+		answerLinks(node, { bookSlug: 'efnafraedi-2e', chapterSlug: '06', sectionSlug: '6-2-likan-bohrs' });
+		vi.advanceTimersByTime(100);
+		return { target, box };
+	}
+
+	/** Where the action asks the browser to put a target of this height */
+	function blockFor(height: number) {
+		arrive(height);
+		return scrollIntoView.mock.calls[0]?.[0].block;
+	}
+
+	it('centres a target that fits, so what surrounds it shows too', () => {
+		expect(blockFor(200)).toBe('center');
+	});
+
+	it('shows a target taller than the window from its top', () => {
+		expect(blockFor(1062)).toBe('start');
+	});
+
+	it('shows a target from its top when only the header and the corner controls leave too little room', () => {
+		expect(blockFor(560)).toBe('start');
+	});
+
+	describe('while the fonts are still loading', () => {
+		let fontsIn: () => Promise<void>;
+
+		beforeEach(() => {
+			let resolve = () => {};
+			const ready = new Promise<void>((r) => (resolve = r));
+			Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+			fontsIn = async () => {
+				resolve();
+				await ready;
+			};
+		});
+
+		afterEach(() => {
+			Reflect.deleteProperty(document, 'fonts');
+		});
+
+		it('scrolls at once, without waiting for them', () => {
+			arrive(1062);
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		});
+
+		it('scrolls again when they move the target', async () => {
+			const { box } = arrive(1062);
+			box.top = 6326;
+			await fontsIn();
+			expect(scrollIntoView).toHaveBeenCalledTimes(2);
+		});
+
+		it('leaves the page alone when they do not', async () => {
+			arrive(1062);
+			await fontsIn();
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		});
+
+		it.each(['wheel', 'touchstart', 'keydown', 'pointerdown'])('leaves the page to a reader who has moved it (%s)', async (type) => {
+			const { box } = arrive(1062);
+			window.dispatchEvent(new Event(type));
+			box.top = 6326;
+			await fontsIn();
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		});
+
+		it('leaves the page alone when the target has gone, as after a move to another section', async () => {
+			const { target, box } = arrive(1062);
+			target.remove();
+			box.top = 0;
+			await fontsIn();
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		});
 	});
 });
