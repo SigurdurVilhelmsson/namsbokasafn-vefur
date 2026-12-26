@@ -16,7 +16,8 @@
  * On every page it is mounted on (section, appendix, answer key), arriving with a hash
  * scrolls smoothly to the element with that id 100 ms after mount and highlights it for
  * 2 s, whatever the element is: to the centre if it fits the window, else to its top. It
- * scrolls once more if the book's fonts come in afterwards and move the element.
+ * scrolls once more if the book's fonts come in afterwards and move the element. In a section
+ * the pager has, it only highlights: the pager opens the element's page and scrolls.
  */
 
 import { browser } from '$app/env';
@@ -49,6 +50,19 @@ function blockForTarget(target: HTMLElement): 'center' | 'start' {
 /** What a reader who scrolls for themselves does first */
 const READER_MOVES = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
+/** Aborted by the reader's first move, or by its owner once the reader's moves no longer matter */
+function untilReaderMoves(): AbortController {
+	const reader = new AbortController();
+	for (const type of READER_MOVES) {
+		window.addEventListener(type, () => reader.abort(), { passive: true, signal: reader.signal });
+	}
+	return reader;
+}
+
+/** The section page's mark on the content wrapper while the pager has the section (CLAUDE.md) */
+const PAGED_MARK = 'data-paged-section';
+const pagedWrapper = (target: HTMLElement) => target.closest(`[${PAGED_MARK}]`);
+
 /**
  * Scroll to the element a hash names, and again once the fonts are in if they moved it: text
  * set in the fallback font wraps differently (§6.2's Dæmi 6.4 stands 715 px lower on a phone
@@ -62,15 +76,36 @@ function scrollToTarget(target: HTMLElement) {
 	const aimedAt = place();
 	scroll();
 
-	const readerMoved = new AbortController();
-	const { signal } = readerMoved;
-	for (const type of READER_MOVES) {
-		window.addEventListener(type, () => readerMoved.abort(), { passive: true, signal });
-	}
+	const reader = untilReaderMoves();
 	document.fonts?.ready.then(() => {
-		if (!signal.aborted && target.isConnected && Math.abs(place() - aimedAt) >= 1) scroll();
-		readerMoved.abort(); // the listeners go
+		const ours = !reader.signal.aborted && target.isConnected && !pagedWrapper(target);
+		if (ours && Math.abs(place() - aimedAt) >= 1) scroll();
+		reader.abort(); // the listeners go
 	});
+}
+
+/**
+ * Bring the element a hash names into view, unless the pager has the section: it opens the
+ * element's page and scrolls by itself, and a smooth scroll still moving when it jumps there
+ * carries the page past the place, by hundreds of pixels. Whatever the mark's value: from 'pending' on
+ * the pager is about to scroll. One that fails before it shows a page gives the section back to
+ * scrolling, and the element with it.
+ */
+function goToTarget(target: HTMLElement) {
+	const wrapper = pagedWrapper(target);
+	if (!wrapper) {
+		scrollToTarget(target);
+		return;
+	}
+	if (wrapper.getAttribute(PAGED_MARK) !== 'pending') return;
+
+	const reader = untilReaderMoves();
+	const settled = new MutationObserver(() => {
+		reader.abort(); // the observer and the listeners go
+		if (!wrapper.hasAttribute(PAGED_MARK)) scrollToTarget(target);
+	});
+	settled.observe(wrapper, { attributeFilter: [PAGED_MARK] });
+	reader.signal.addEventListener('abort', () => settled.disconnect(), { once: true });
 }
 
 /**
@@ -399,9 +434,8 @@ export function answerLinks(node: HTMLElement, options: AnswerLinksOptions) {
 			const targetId = window.location.hash.slice(1);
 			const targetElement = document.getElementById(targetId);
 			if (targetElement) {
-				// Scroll to element
 				setTimeout(() => {
-					scrollToTarget(targetElement);
+					goToTarget(targetElement);
 					targetElement.classList.add('answer-link-highlight');
 					setTimeout(() => {
 						targetElement.classList.remove('answer-link-highlight');
