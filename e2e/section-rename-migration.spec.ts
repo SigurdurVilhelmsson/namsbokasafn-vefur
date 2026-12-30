@@ -11,9 +11,9 @@
  * so the active case can skip there, like section-redirects.spec.ts.
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
-import { SECTION_REDIRECTS } from '../src/lib/data/sectionRedirects';
+import { SECTION_REDIRECTS, type SectionRedirect } from '../src/lib/data/sectionRedirects';
 
 function isPublished(book: string, chapter: string, slug: string): boolean {
 	const path = `static/content/${book}/toc.json`;
@@ -116,14 +116,8 @@ test('an inert rename moves nothing: its old page is still the live one', async 
 	expect(reader.bookmarks).toContain(oldKey);
 });
 
-// /prof snapshots its practice problems when it mounts. On a hard load the
-// migration used to land after that, so an answer was recorded against the
-// old id, found no record, and was silently dropped (review of 6832f48).
-test('an answer on /prof after a hard load is recorded under the renamed section', async ({
-	page
-}) => {
-	test.skip(!active, 'no redirect row has a published target in this content sync');
-	const r = active!;
+/** One practice problem, stored under the section's old slug before the page loads. */
+async function seedPracticeProblem(page: Page, r: SectionRedirect) {
 	const oldKey = `${r.bookSlug}/${r.fromChapter}/${r.fromSlug}#e2e-ans`;
 	const newKey = `${r.bookSlug}/${r.toChapter}/${r.toSlug}#e2e-ans`;
 
@@ -154,17 +148,56 @@ test('an answer on /prof after a hard load is recorded under the renamed section
 		},
 		{ oldKey, r }
 	);
+	return { oldKey, newKey };
+}
+
+const storedProblems = (page: Page) =>
+	page.evaluate(() => JSON.parse(localStorage.getItem('namsbokasafn:quiz')!).practiceProblemProgress);
+
+// /prof snapshots its practice problems when it mounts. On a hard load the
+// migration used to land after that, so an answer was recorded against the
+// old id, found no record, and was silently dropped (review of 6832f48).
+test('an answer on /prof after a hard load is recorded under the renamed section', async ({
+	page
+}) => {
+	test.skip(!active, 'no redirect row has a published target in this content sync');
+	const r = active!;
+	const { newKey } = await seedPracticeProblem(page, r);
 
 	await page.goto(`/${r.bookSlug}/prof/`);
 	await page.getByRole('button', { name: /Sýna svar/ }).click();
 	await page.getByRole('button', { name: /Rétt/ }).click();
 
 	await expect
-		.poll(() =>
-			page.evaluate(
-				(k) => JSON.parse(localStorage.getItem('namsbokasafn:quiz')!).practiceProblemProgress[k],
-				newKey
-			)
-		)
+		.poll(async () => (await storedProblems(page))[newKey])
 		.toMatchObject({ id: newKey, attempts: 2, successfulAttempts: 1 });
+});
+
+// The page's own load reads the table of contents before the quiz mounts. When that request
+// fails, the quiz mounts with the old id, and the header's request then moves the record.
+test('an answer on /prof is recorded when the first table-of-contents request fails', async ({
+	page
+}) => {
+	test.skip(!active, 'no redirect row has a published target in this content sync');
+	const r = active!;
+	const { oldKey, newKey } = await seedPracticeProblem(page, r);
+
+	let requests = 0;
+	await page.route(`**/content/${r.bookSlug}/toc.json`, (route) =>
+		++requests === 1 ? route.abort() : route.continue()
+	);
+
+	await page.goto(`/${r.bookSlug}/prof/`);
+	await expect(page.getByRole('button', { name: /Sýna svar/ })).toBeVisible();
+	// Answer only once a later request has moved the record, so the order never varies
+	await expect.poll(async () => Object.keys(await storedProblems(page))).toEqual([newKey]);
+	expect(requests).toBeGreaterThan(1);
+
+	await page.getByRole('button', { name: /Sýna svar/ }).click();
+	await page.getByRole('button', { name: /Rétt/ }).click();
+
+	await expect
+		.poll(async () => (await storedProblems(page))[newKey])
+		.toMatchObject({ id: newKey, attempts: 2, successfulAttempts: 1 });
+	expect(await storedProblems(page)).not.toHaveProperty([oldKey]);
 });

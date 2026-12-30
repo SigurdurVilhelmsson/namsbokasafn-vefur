@@ -8,6 +8,7 @@ import {
 	renameInAnalytics,
 	renameInObjectives,
 	renameInPracticeProblems,
+	storedProblemId,
 	type SectionRename
 } from './sectionRenames';
 
@@ -243,6 +244,31 @@ describe('renameInPracticeProblems', () => {
 		for (const [key, rec] of Object.entries(out)) expect(rec.id).toBe(key);
 		expect(out[`${NEW}#fs-2`]).toMatchObject({ sectionSlug: 'new', attempts: 1 });
 		expect(renameInPracticeProblems(out, R)).toBe(out);
+	});
+});
+
+describe('storedProblemId', () => {
+	const rows = [row('old', 'mid'), row('mid', 'new')];
+
+	it('keeps an id that is stored, even when its section has a redirect row', () => {
+		expect(storedProblemId({ [`${OLD}#fs-1`]: 1, [`${NEW}#fs-1`]: 1 }, `${OLD}#fs-1`, rows)).toBe(`${OLD}#fs-1`);
+	});
+
+	it('follows a chain of renames to the section that holds the record', () => {
+		expect(storedProblemId({ [`${NEW}#fs-1`]: 1 }, `${OLD}#fs-1`, rows)).toBe(`${NEW}#fs-1`);
+	});
+
+	it('returns an id that is stored nowhere as it is', () => {
+		expect(storedProblemId({ [`${NEW}#fs-2`]: 1 }, `${OLD}#fs-1`, rows)).toBe(`${OLD}#fs-1`);
+	});
+
+	it('does not take a longer sibling slug for the renamed section', () => {
+		expect(storedProblemId({ [`${NEW}#fs-1`]: 1 }, `${OLD}-2#fs-1`, rows)).toBe(`${OLD}-2#fs-1`);
+	});
+
+	it('survives a cycle', () => {
+		const cycle = [row('old', 'new'), row('new', 'old')];
+		expect(storedProblemId({}, `${OLD}#fs-1`, cycle)).toBe(`${OLD}#fs-1`);
 	});
 });
 

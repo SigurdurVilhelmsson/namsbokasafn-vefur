@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { QuizQuestion, QuizAnswer } from '$lib/types/quiz';
+import { SECTION_REDIRECTS } from '$lib/data/sectionRedirects';
 
 // Need to reset module between tests to get fresh store instances
 let quizStore: typeof import('./quiz').quizStore;
@@ -460,6 +461,57 @@ describe('quiz store', () => {
 			expect(mastery.attempts).toBe(0);
 			expect(mastery.level).toBe('novice');
 		});
+	});
+
+	// A study view keeps the problems it read when it mounted, so it answers with the old id
+	// after a rename has moved the record (lib/utils/sectionRenames.ts, storedProblemId)
+	describe('an id whose section was renamed after the view read it', () => {
+		const row = SECTION_REDIRECTS[0];
+		const oldId = `${row.bookSlug}/${row.fromChapter}/${row.fromSlug}#fs-1`;
+		const newId = `${row.bookSlug}/${row.toChapter}/${row.toSlug}#fs-1`;
+
+		beforeEach(() => {
+			quizStore.markPracticeProblemViewed(oldId, row.bookSlug, row.fromChapter, row.fromSlug, 'q', 'a');
+			quizStore.renameSections([row]);
+		});
+
+		it('records an attempt on the moved record', () => {
+			quizStore.markPracticeProblemAttempt(oldId, true);
+			expect(get(quizStore).practiceProblemProgress).toEqual({
+				[newId]: expect.objectContaining({ id: newId, attempts: 1, successfulAttempts: 1 })
+			});
+		});
+
+		it('records a completion on the moved record', () => {
+			quizStore.markPracticeProblemCompleted(oldId);
+			expect(get(quizStore).practiceProblemProgress).toEqual({
+				[newId]: expect.objectContaining({ id: newId, attempts: 1, isCompleted: true })
+			});
+		});
+
+		it("reads the moved record's progress and mastery", () => {
+			quizStore.markPracticeProblemAttempt(newId, true);
+			expect(quizStore.getPracticeProblemProgress(oldId)?.id).toBe(newId);
+			expect(quizStore.getProblemMastery(oldId).attempts).toBe(1);
+		});
+	});
+
+	it('records an attempt on a record that another tab moved', () => {
+		const row = SECTION_REDIRECTS[0];
+		const oldId = `${row.bookSlug}/${row.fromChapter}/${row.fromSlug}#fs-1`;
+		const newId = `${row.bookSlug}/${row.toChapter}/${row.toSlug}#fs-1`;
+		quizStore.markPracticeProblemViewed(oldId, row.bookSlug, row.fromChapter, row.fromSlug, 'q', 'a');
+		const { [oldId]: record } = get(quizStore).practiceProblemProgress;
+		const moved = { ...record, id: newId, chapterSlug: row.toChapter, sectionSlug: row.toSlug };
+		window.dispatchEvent(
+			new StorageEvent('storage', {
+				key: 'namsbokasafn:quiz',
+				newValue: JSON.stringify({ practiceProblemProgress: { [newId]: moved } })
+			})
+		);
+
+		quizStore.markPracticeProblemAttempt(oldId, true);
+		expect(get(quizStore).practiceProblemProgress[newId].attempts).toBe(1);
 	});
 
 	describe('answer dedupe by question', () => {

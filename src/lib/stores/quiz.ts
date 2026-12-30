@@ -4,7 +4,11 @@
  */
 
 import { writable, derived, get } from 'svelte/store';
-import { type SectionRename, renameInPracticeProblems } from '$lib/utils/sectionRenames';
+import {
+	type SectionRename,
+	renameInPracticeProblems,
+	storedProblemId
+} from '$lib/utils/sectionRenames';
 import { browser } from '$app/env';
 import { safeSetItem, onStorageChange } from '$lib/utils/localStorage';
 import { validateStoreData, isArray, isObject, isNumber, isBoolean } from '$lib/utils/storeValidation';
@@ -423,14 +427,15 @@ function createQuizStore() {
 
 		markPracticeProblemCompleted: (id: string) => {
 			update((state) => {
-				const problem = state.practiceProblemProgress[id];
+				const key = storedProblemId(state.practiceProblemProgress, id);
+				const problem = state.practiceProblemProgress[key];
 				if (!problem) return state;
 
 				return {
 					...state,
 					practiceProblemProgress: {
 						...state.practiceProblemProgress,
-						[id]: {
+						[key]: {
 							...problem,
 							isCompleted: true,
 							attempts: problem.attempts + 1,
@@ -444,14 +449,15 @@ function createQuizStore() {
 
 		markPracticeProblemAttempt: (id: string, success: boolean) => {
 			update((state) => {
-				const problem = state.practiceProblemProgress[id];
+				const key = storedProblemId(state.practiceProblemProgress, id);
+				const problem = state.practiceProblemProgress[key];
 				if (!problem) return state;
 
 				return {
 					...state,
 					practiceProblemProgress: {
 						...state.practiceProblemProgress,
-						[id]: {
+						[key]: {
 							...problem,
 							isCompleted: success ? true : problem.isCompleted,
 							attempts: problem.attempts + 1,
@@ -466,12 +472,14 @@ function createQuizStore() {
 		},
 
 		getPracticeProblemProgress: (id: string): PracticeProblem | undefined => {
-			return get({ subscribe }).practiceProblemProgress[id];
+			const { practiceProblemProgress } = get({ subscribe });
+			return practiceProblemProgress[storedProblemId(practiceProblemProgress, id)];
 		},
 
 		// Mastery tracking
 		getProblemMastery: (id: string): MasteryInfo => {
-			const problem = get({ subscribe }).practiceProblemProgress[id];
+			const { practiceProblemProgress } = get({ subscribe });
+			const problem = practiceProblemProgress[storedProblemId(practiceProblemProgress, id)];
 			if (!problem) {
 				return { level: 'novice', successRate: 0, attempts: 0 };
 			}
