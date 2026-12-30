@@ -313,8 +313,9 @@ interface ProblemLike {
 
 /**
  * Keys are `book/chapter/slug#<answer id>`, and each record's `id` must equal
- * its key: the study views record attempts by `id`, and an attempt on a stale
- * id is silently dropped.
+ * its key: the study views record attempts by `id`. A view that read its
+ * problems before the move still holds the old ids; storedProblemId() finds
+ * their records.
  */
 export function renameInPracticeProblems<P extends ProblemLike>(
 	record: Record<string, P>,
@@ -342,4 +343,33 @@ export function renameInPracticeProblems<P extends ProblemLike>(
 		}
 	}
 	return next;
+}
+
+/**
+ * The id a practice problem is stored under now. A study view keeps the
+ * problems it read when it mounted, so once a rename has moved their records (a
+ * table of contents that loaded late, or another tab) it still answers with the
+ * old ids. Follows the redirect rows from the old section to the first one that
+ * holds the record; an id stored nowhere comes back as it is.
+ *
+ * Reads every row, active or not, and moves nothing: a row is followed only when
+ * the old id has no record and the new one has.
+ */
+export function storedProblemId(
+	record: Record<string, unknown>,
+	id: string,
+	rows: SectionRedirect[] = SECTION_REDIRECTS
+): string {
+	let current = id;
+	const seen = new Set<string>();
+	while (!(current in record)) {
+		if (seen.has(current)) return id; // cycle guard
+		seen.add(current);
+		const row = rows.find((r) =>
+			current.startsWith(`${sectionKey(r.bookSlug, r.fromChapter, r.fromSlug)}#`)
+		);
+		if (!row) return id;
+		current = `${sectionKey(row.bookSlug, row.toChapter, row.toSlug)}${current.slice(current.indexOf('#'))}`;
+	}
+	return current;
 }

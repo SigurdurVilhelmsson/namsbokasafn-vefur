@@ -10,8 +10,9 @@ export const entries = bookEntries;
 /**
  * AdaptiveQuiz snapshots its practice problems when it mounts. Loading the
  * table of contents here runs the section-rename migration first: on a hard
- * load it otherwise landed later (from the header), and answers recorded
- * against the old ids were silently dropped.
+ * load it otherwise lands later (from the header), and the quiz answers with
+ * the old ids. The store finds those records too (storedProblemId), so a
+ * failed request here loses no answer.
  *
  * Browser only: while prerendering, a fetch here would inline the whole table of contents into
  * the page. SvelteKit runs this load again in the browser before it hydrates the page, so the
